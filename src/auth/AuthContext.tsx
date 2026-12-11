@@ -73,28 +73,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
-      try {
-        if (supabase) {
-          const { data } = await supabase.auth.getSession()
-          const token = data.session?.access_token
-          if (token) {
-            await hydrateAdmin(token)
-            if (!cancelled) setLoading(false)
-            return
+      ; (async () => {
+        try {
+          if (supabase) {
+            const { data } = await supabase.auth.getSession()
+            const token = data.session?.access_token
+            if (token) {
+              await hydrateAdmin(token)
+              if (!cancelled) setLoading(false)
+              return
+            }
           }
+          const saved = localStorage.getItem(EMP_TOKEN_KEY)
+          if (saved) {
+            await hydrateEmployee(saved)
+          }
+        } catch {
+          clearEmp()
+          if (supabase) await supabase.auth.signOut().catch(() => undefined)
+        } finally {
+          if (!cancelled) setLoading(false)
         }
-        const saved = localStorage.getItem(EMP_TOKEN_KEY)
-        if (saved) {
-          await hydrateEmployee(saved)
-        }
-      } catch {
-        clearEmp()
-        if (supabase) await supabase.auth.signOut().catch(() => undefined)
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
+      })()
 
     if (!supabase) return () => { cancelled = true }
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, session) => {
