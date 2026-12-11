@@ -1,0 +1,159 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import {
+  AlertCircle, CalendarCheck, ClipboardList, IndianRupee, Settings, Users,
+} from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
+import { LoadingState } from '../../components/ui'
+import { apiGet } from '../../lib/api'
+import { formatCurrency, monthLabel } from '../../lib/format'
+import { useWarehouse } from '../../lib/warehouse'
+
+type Dash = {
+  today: string
+  month: number
+  year: number
+  kpis: {
+    totalEmp: number
+    presentToday: number
+    notMarked: number
+    pendingReq: number
+    balanceDue: number
+  }
+  recentRequests: Array<{
+    id: string
+    request_type: string
+    date_from: string
+    employees?: { name: string; emp_code: string } | { name: string; emp_code: string }[]
+  }>
+}
+
+function empName(r: Dash['recentRequests'][0]) {
+  const e = r.employees
+  if (!e) return 'Employee'
+  return Array.isArray(e) ? e[0]?.name : e.name
+}
+
+export function DashboardPage() {
+  const { admin, adminToken } = useAuth()
+  const { activeWarehouseId, warehouseLabel } = useWarehouse()
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['dashboard', activeWarehouseId],
+    queryFn: () => {
+      const qs = activeWarehouseId ? `?warehouse_id=${activeWarehouseId}` : ''
+      return apiGet<Dash>(`/api/admin/dashboard${qs}`, adminToken!)
+    },
+    enabled: !!adminToken,
+  })
+
+  const [now] = useState(() => new Date())
+  const hour = now.getHours()
+  const greeting = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening'
+  const k = data?.kpis
+
+  const actions = [
+    { to: '/admin/attendance', icon: CalendarCheck, label: 'Mark Attendance', sub: "Today's attendance", tint: 'var(--tint-success)', fg: 'var(--tint-success-fg)' },
+    { to: '/admin/salary', icon: IndianRupee, label: 'Salary Sheet', sub: data ? monthLabel(data.month, data.year) : 'This month', tint: 'var(--tint-info)', fg: 'var(--tint-info-fg)' },
+    { to: '/admin/employees', icon: Users, label: 'Employees', sub: `${k?.totalEmp ?? '—'} active`, tint: 'var(--tint-purple)', fg: 'var(--tint-purple-fg)' },
+    { to: '/admin/requests', icon: ClipboardList, label: 'Requests', sub: `${k?.pendingReq ?? 0} pending`, tint: 'var(--tint-warn)', fg: 'var(--tint-warn-fg)' },
+  ]
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="page-head">
+        <div>
+          <p style={{ margin: 0 }}>
+            {now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+          </p>
+          <h1>Good {greeting}</h1>
+          <p>{warehouseLabel} · {admin?.email || admin?.role}</p>
+        </div>
+        <div className="page-head__actions desktop-only">
+          <Link to="/admin/attendance" className="btn btn--primary">
+            <CalendarCheck size={16} /> Mark Today
+          </Link>
+        </div>
+      </div>
+
+      {error && <div className="alert alert--danger">{(error as Error).message}</div>}
+      {isLoading && <LoadingState label="Loading dashboard…" rows={3} />}
+
+      {k && (
+        <div className="kpi-row">
+          {[
+            { label: 'Present today', value: k.presentToday, color: 'var(--tint-success-fg)' },
+            { label: 'Not marked', value: k.notMarked, color: k.notMarked > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
+            { label: 'Pending requests', value: k.pendingReq, color: k.pendingReq > 0 ? 'var(--tint-warn-fg)' : 'var(--tint-success-fg)' },
+            { label: 'Balance due', value: formatCurrency(k.balanceDue), color: k.balanceDue > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
+          ].map(item => (
+            <div key={item.label} className="kpi-card">
+              <div className="kpi-card__value" style={{ color: item.color }}>{item.value}</div>
+              <div className="kpi-card__label">{item.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {(k?.pendingReq ?? 0) > 0 && (
+        <Link to="/admin/requests" className="alert alert--warn" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+          <AlertCircle size={18} />
+          <div style={{ flex: 1 }}>
+            <div>{k!.pendingReq} pending request{k!.pendingReq > 1 ? 's' : ''} to review</div>
+            <div style={{ fontSize: 11, opacity: .85, marginTop: 2 }}>Open requests →</div>
+          </div>
+        </Link>
+      )}
+
+      <div className="dash-grid">
+        <div>
+          <div style={{ fontWeight: 800, fontSize: 12, color: 'var(--text-muted)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            Quick Actions
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            {actions.map(a => (
+              <Link key={a.to} to={a.to} className="action-tile" style={{ background: a.tint, color: a.fg }}>
+                <div className="action-tile__icon"><a.icon size={20} color={a.fg} /></div>
+                <div className="action-tile__title">{a.label}</div>
+                <div className="action-tile__sub">{a.sub}</div>
+              </Link>
+            ))}
+          </div>
+          <Link to="/admin/settings" className="panel" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, marginTop: 12, textDecoration: 'none' }}>
+            <Settings size={18} color="var(--text-muted)" />
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 800, fontSize: 14 }}>Attendance Settings</div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Custom types, OT rules, salary rules</div>
+            </div>
+            <span style={{ color: 'var(--gray-400)' }}>›</span>
+          </Link>
+        </div>
+
+        <div className="panel">
+          <div className="panel__head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>Pending requests</span>
+            <Link to="/admin/requests" style={{ color: 'var(--green-primary)', fontSize: 12, fontWeight: 700, textDecoration: 'none', textTransform: 'none', letterSpacing: 0 }}>
+              View all
+            </Link>
+          </div>
+          <div className="panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {(data?.recentRequests?.length ?? 0) === 0 && (
+              <div className="empty" style={{ padding: '20px 0' }}>No pending requests</div>
+            )}
+            {data?.recentRequests?.map(req => (
+              <div key={req.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: 13 }}>{empName(req)}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    {req.request_type} · {req.date_from}
+                  </div>
+                </div>
+                <span className="badge badge--warn">pending</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,110 @@
+import {
+  CalendarCheck, CalendarDays, ClipboardList, Home, IndianRupee, LogOut, Wallet,
+} from 'lucide-react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+
+const NAV = [
+  { to: '/employee', label: 'Home', icon: Home, end: true },
+  { to: '/employee/attendance', label: 'Attendance', icon: CalendarDays },
+  { to: '/employee/salary', label: 'Salary', icon: IndianRupee },
+  { to: '/employee/expenses', label: 'Expenses', icon: Wallet },
+  { to: '/employee/requests', label: 'Requests', icon: ClipboardList },
+]
+
+export function EmployeeLayout() {
+  const { employee, logout } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  async function onLogout() {
+    await logout()
+    navigate('/')
+  }
+
+  function isActive(to: string, end?: boolean) {
+    if (end) return location.pathname === to
+    return location.pathname === to || location.pathname.startsWith(to + '/')
+  }
+
+  return (
+    <div className="app-shell app-shell--employee">
+      <header className="app-shell__top emp-topbar">
+        <NavLink to="/employee" className="app-shell__brand" end>
+          <div className="app-shell__brand-icon"><CalendarCheck size={16} /></div>
+          <div>
+            <div className="app-shell__brand-title">My Attendance</div>
+            <div className="app-shell__brand-sub">Employee portal</div>
+          </div>
+        </NavLink>
+        <button type="button" className="btn emp-topbar__logout" onClick={onLogout} aria-label="Log out">
+          <LogOut size={16} />
+        </button>
+      </header>
+
+      <div className="app-shell__body">
+        <aside className="app-shell__sidebar" aria-label="Employee sidebar">
+          <NavLink to="/employee" className="app-shell__sidebar-brand" end>
+            <div className="app-shell__brand-icon"><CalendarCheck size={16} /></div>
+            <div className="app-shell__sidebar-brand-text">
+              <div className="app-shell__brand-title">My Attendance</div>
+              <div className="app-shell__brand-sub">Employee portal</div>
+            </div>
+          </NavLink>
+
+          <nav className="app-shell__sidebar-nav">
+            {NAV.map(item => {
+              const active = isActive(item.to, item.end)
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={`app-shell__side-link${active ? ' is-active' : ''}`}
+                >
+                  <item.icon size={18} strokeWidth={active ? 2.4 : 1.8} />
+                  <span>{item.label}</span>
+                </NavLink>
+              )
+            })}
+          </nav>
+
+          <div className="app-shell__sidebar-footer">
+            <div className="emp-sidebar-user">
+              <div className="emp-sidebar-user__name">{employee?.name}</div>
+              <div className="emp-sidebar-user__code">{employee?.emp_code}</div>
+            </div>
+            <button type="button" className="app-shell__side-link emp-logout-link" onClick={onLogout}>
+              <LogOut size={18} />
+              <span>Log out</span>
+            </button>
+          </div>
+        </aside>
+
+        <main className="app-shell__content emp-content">
+          <div key={location.pathname} className="page-view">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+
+      <nav className="app-shell__bottom" aria-label="Employee navigation">
+        {NAV.map(item => {
+          const active = isActive(item.to, item.end)
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={`app-shell__tab${active ? ' is-active' : ''}`}
+              aria-label={item.label}
+            >
+              <item.icon size={20} strokeWidth={active ? 2.5 : 1.8} />
+              {item.label}
+            </NavLink>
+          )
+        })}
+      </nav>
+    </div>
+  )
+}

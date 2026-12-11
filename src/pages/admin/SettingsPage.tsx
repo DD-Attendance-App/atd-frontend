@@ -1,0 +1,365 @@
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Pencil, Plus, Power, Trash2, X } from 'lucide-react'
+import { useAuth } from '../../auth/AuthContext'
+import { LoadingState, Spinner } from '../../components/ui'
+import { apiDelete, apiGet, apiPatch, apiPost } from '../../lib/api'
+import { invalidateAfterAttendanceSettings } from '../../lib/invalidate'
+import type { AttendanceSetting } from '../../types'
+import { LeaveBonusRulesPanel } from './LeaveBonusRulesPanel'
+
+const CALC_TYPES = [
+  { value: 'present', label: 'Present — no deduction' },
+  { value: 'absent', label: 'Absent — full day cut' },
+  { value: 'half', label: 'Half day — half cut' },
+  { value: 'ot_fixed', label: 'OT fixed ₹ per day' },
+  { value: 'per_day_multiply', label: 'Extra day (× per day)' },
+  { value: 'no_effect', label: 'No effect (WO / Holiday)' },
+]
+
+type FormState = {
+  code: string
+  label: string
+  calc_type: string
+  fixed_amount: string
+  multiplier: string
+  color: string
+  text_color: string
+}
+
+const EMPTY_FORM: FormState = {
+  code: '',
+  label: '',
+  calc_type: 'ot_fixed',
+  fixed_amount: '300',
+  multiplier: '2',
+  color: '#F97316',
+  text_color: '#FFFFFF',
+}
+
+function fromSetting(s: AttendanceSetting): FormState {
+  return {
+    code: s.code,
+    label: s.label,
+    calc_type: s.calc_type,
+    fixed_amount: String(s.fixed_amount ?? 0),
+    multiplier: String(s.multiplier ?? 1),
+    color: s.color || '#F97316',
+    text_color: s.text_color || '#FFFFFF',
+  }
+}
+
+export function SettingsPage() {
+  const { adminToken } = useAuth()
+  const qc = useQueryClient()
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  const [msg, setMsg] = useState('')
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['attendance-settings'],
+    queryFn: () => apiGet<{ settings: AttendanceSetting[] }>('/api/admin/attendance/settings', adminToken!),
+    enabled: !!adminToken,
+  })
+
+  const settings = data?.settings ?? []
+  const editing = editingId ? settings.find(s => s.id === editingId) : null
+  const formOpen = creating || !!editingId
+
+  function refresh() {
+    void invalidateAfterAttendanceSettings(qc)
+  }
+
+  function openCreate() {
+    setEditingId(null)
+    setCreating(true)
+    setForm(EMPTY_FORM)
+    setMsg('')
+  }
+
+  function openEdit(s: AttendanceSetting) {
+    setCreating(false)
+    setEditingId(s.id)
+    setForm(fromSetting(s))
+    setMsg('')
+  }
+
+  function closeForm() {
+    setCreating(false)
+    setEditingId(null)
+    setForm(EMPTY_FORM)
+  }
+
+  const saveMut = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        label: form.label.trim(),
+        calc_type: form.calc_type,
+        fixed_amount: Number(form.fixed_amount) || 0,
+        multiplier: Number(form.multiplier) || 1,
+        color: form.color,
+        text_color: form.text_color,
+      }
+      if (editingId) {
+        return apiPatch(`/api/admin/attendance/settings/${editingId}`, payload, adminToken!)
+      }
+      return apiPost('/api/admin/attendance/settings', {
+        ...payload,
+        code: form.code.trim().toUpperCase(),
+      }, adminToken!)
+    },
+    onSuccess: () => {
+      refresh()
+      closeForm()
+      setMsg(editingId ? 'Rule updated' : 'Type created')
+    },
+    onError: (e: Error) => setMsg(e.message),
+  })
+
+  async function toggleActive(s: AttendanceSetting) {
+    setBusyId(s.id)
+    setMsg('')
+    try {
+      await apiPatch(`/api/admin/attendance/settings/${s.id}`, { is_active: !s.is_active }, adminToken!)
+      refresh()
+      setMsg(s.is_active ? `${s.code} disabled` : `${s.code} enabled`)
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Update failed')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function removeSetting(s: AttendanceSetting) {
+    if (s.is_system) {
+      setMsg('System types cannot be deleted — disable them instead')
+      return
+    }
+    if (!window.confirm(`Delete "${s.label}" (${s.code})? This cannot be undone.`)) return
+    setBusyId(s.id)
+    setMsg('')
+    try {
+      await apiDelete(`/api/admin/attendance/settings/${s.id}`, adminToken!)
+      if (editingId === s.id) closeForm()
+      refresh()
+      setMsg(`${s.code} deleted`)
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Delete failed')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
+      <div className="page-head">
+        <div>
+          <h1>Settings</h1>
+          <p>Attendance types · leave bonus thresholds · salary rules</p>
+        </div>
+        <button type="button" className="btn btn--primary" onClick={openCreate}>
+          <Plus size={16} /> Add type
+        </button>
+      </div>
+
+      {error && <div className="alert alert--danger">{(error as Error).message}</div>}
+      {msg && (
+        <div className={`alert ${/fail|error|cannot|Cannot/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>
+          {msg}
+        </div>
+      )}
+
+      {isLoading && <LoadingState label="Loading settings…" rows={4} />}
+
+      <h2 style={{ fontSize: '1.1rem', margin: '4px 0 0' }}>Attendance types</h2>
+
+      <div className="stagger" style={{ display: 'grid', gap: 8 }}>
+        {settings.map(s => {
+          const rowBusy = busyId === s.id
+          return (
+            <div
+              key={s.id}
+              className="panel settings-row"
+              style={{
+                padding: 'var(--row-pad)',
+                opacity: s.is_active ? 1 : 0.72,
+                borderColor: editingId === s.id ? 'var(--green-primary)' : undefined,
+              }}
+            >
+              <span style={{
+                borderRadius: 'var(--radius-sm)',
+                padding: '7px 9px',
+                fontWeight: 800,
+                fontSize: 12,
+                background: s.color,
+                color: s.text_color,
+                minWidth: 48,
+                textAlign: 'center',
+              }}>
+                {s.code}
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 800, fontSize: '0.875rem' }}>{s.label}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                  {s.calc_type}
+                  {s.calc_type === 'ot_fixed' ? ` · ₹${s.fixed_amount}` : ''}
+                  {s.calc_type === 'per_day_multiply' ? ` · ×${s.multiplier}` : ''}
+                  {s.is_system ? ' · system' : ''}
+                </div>
+              </div>
+
+              <span className={`badge ${s.is_active ? 'badge--ok' : 'badge--muted'}`}>
+                {s.is_active ? 'On' : 'Off'}
+              </span>
+
+              <div className="settings-actions">
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  title="Edit"
+                  aria-label={`Edit ${s.code}`}
+                  onClick={() => openEdit(s)}
+                  disabled={rowBusy}
+                >
+                  <Pencil size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn--sm ${s.is_active ? 'btn--ghost' : 'btn--primary'}`}
+                  title={s.is_active ? 'Disable' : 'Enable'}
+                  aria-label={s.is_active ? `Disable ${s.code}` : `Enable ${s.code}`}
+                  onClick={() => toggleActive(s)}
+                  disabled={rowBusy}
+                >
+                  {rowBusy ? <Spinner size={14} /> : <Power size={14} />}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--danger btn--sm"
+                  title={s.is_system ? 'System types cannot be deleted' : 'Delete'}
+                  aria-label={`Delete ${s.code}`}
+                  onClick={() => removeSetting(s)}
+                  disabled={rowBusy || s.is_system}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '8px 0' }} />
+      <LeaveBonusRulesPanel />
+
+      {formOpen && (
+        <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={editing ? `Edit ${editing.code}` : 'New attendance type'}>
+          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={closeForm} />
+          <form
+            className="modal-sheet__panel modal-sheet__panel--wide"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault()
+              saveMut.mutate()
+            }}
+          >
+            <div className="modal-sheet__head">
+              <div>
+                <div className="modal-sheet__title">{editing ? `Edit ${editing.code}` : 'New attendance type'}</div>
+                <div className="modal-sheet__sub">Salary rule · badge colors</div>
+              </div>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={closeForm} aria-label="Close">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="modal-sheet__body">
+              <div className="field">
+                <label>Code</label>
+                <input
+                  required
+                  placeholder="OT"
+                  value={form.code}
+                  disabled={!!editing}
+                  onChange={e => setForm(f => ({ ...f, code: e.target.value }))}
+                />
+                {editing && (
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Code cannot be changed after create</span>
+                )}
+              </div>
+              <div className="field">
+                <label>Label</label>
+                <input
+                  required
+                  placeholder="Overtime"
+                  value={form.label}
+                  onChange={e => setForm(f => ({ ...f, label: e.target.value }))}
+                />
+              </div>
+              <div className="field">
+                <label>Salary rule</label>
+                <select
+                  value={form.calc_type}
+                  onChange={e => setForm(f => ({ ...f, calc_type: e.target.value }))}
+                >
+                  {CALC_TYPES.map(c => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </select>
+              </div>
+              {form.calc_type === 'ot_fixed' && (
+                <div className="field">
+                  <label>Fixed amount (₹)</label>
+                  <input
+                    type="number"
+                    value={form.fixed_amount}
+                    onChange={e => setForm(f => ({ ...f, fixed_amount: e.target.value }))}
+                  />
+                </div>
+              )}
+              {form.calc_type === 'per_day_multiply' && (
+                <div className="field">
+                  <label>Multiplier</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={form.multiplier}
+                    onChange={e => setForm(f => ({ ...f, multiplier: e.target.value }))}
+                  />
+                </div>
+              )}
+              <div className="modal-sheet__grid">
+                <div className="field">
+                  <label>Badge color</label>
+                  <input
+                    type="color"
+                    value={form.color}
+                    onChange={e => setForm(f => ({ ...f, color: e.target.value }))}
+                    style={{ height: 40, padding: 4 }}
+                  />
+                </div>
+                <div className="field">
+                  <label>Text color</label>
+                  <input
+                    type="color"
+                    value={form.text_color}
+                    onChange={e => setForm(f => ({ ...f, text_color: e.target.value }))}
+                    style={{ height: 40, padding: 4 }}
+                  />
+                </div>
+              </div>
+              {saveMut.error && <div className="alert alert--danger">{(saveMut.error as Error).message}</div>}
+            </div>
+            <div className="modal-sheet__foot">
+              <button type="button" className="btn btn--ghost" onClick={closeForm}>Cancel</button>
+              <button type="submit" className={`btn btn--primary${saveMut.isPending ? ' is-loading' : ''}`} disabled={saveMut.isPending}>
+                {saveMut.isPending && <Spinner size={14} />}
+                {editing ? 'Save changes' : 'Create type'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  )
+}
