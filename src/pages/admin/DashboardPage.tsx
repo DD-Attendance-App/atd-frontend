@@ -52,8 +52,17 @@ export function DashboardPage() {
   const greeting = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening'
   const k = data?.kpis
 
+  const attendanceDone = k != null && k.notMarked === 0 && k.totalEmp > 0
+  const attendanceSub = !k
+    ? "Today's attendance"
+    : attendanceDone
+      ? 'All marked today'
+      : k.notMarked === 1
+        ? '1 left to mark'
+        : `${k.notMarked} left to mark`
+
   const actions = [
-    { to: '/admin/attendance', icon: CalendarCheck, label: 'Mark Attendance', sub: "Today's attendance", tint: 'var(--tint-success)', fg: 'var(--tint-success-fg)' },
+    { to: '/admin/attendance', icon: CalendarCheck, label: attendanceDone ? 'Attendance' : 'Mark Attendance', sub: attendanceSub, tint: 'var(--tint-success)', fg: 'var(--tint-success-fg)' },
     { to: '/admin/salary', icon: IndianRupee, label: 'Salary Sheet', sub: data ? monthLabel(data.month, data.year) : 'This month', tint: 'var(--tint-info)', fg: 'var(--tint-info-fg)' },
     { to: '/admin/employees', icon: Users, label: 'Employees', sub: `${k?.totalEmp ?? '—'} active`, tint: 'var(--tint-purple)', fg: 'var(--tint-purple-fg)' },
     { to: '/admin/requests', icon: ClipboardList, label: 'Requests', sub: `${k?.pendingReq ?? 0} pending`, tint: 'var(--tint-warn)', fg: 'var(--tint-warn-fg)' },
@@ -70,9 +79,15 @@ export function DashboardPage() {
           <p>{warehouseLabel} · {admin?.email || admin?.role}</p>
         </div>
         <div className="page-head__actions desktop-only">
-          <Link to="/admin/attendance" className="btn btn--primary">
-            <CalendarCheck size={16} /> Mark Today
-          </Link>
+          {attendanceDone ? (
+            <Link to="/admin/attendance" className="btn btn--ghost">
+              <CalendarCheck size={16} /> View Attendance
+            </Link>
+          ) : (
+            <Link to="/admin/attendance" className="btn btn--primary">
+              <CalendarCheck size={16} /> Mark Today
+            </Link>
+          )}
         </div>
       </div>
 

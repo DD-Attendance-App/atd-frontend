@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileText, IndianRupee, Pencil, Plus, Users, X } from 'lucide-react'
+import {
+  Archive, FileText, IndianRupee, Pencil, Plus, RotateCcw, Trash2, Users, X,
+} from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { LoadingState, Spinner } from '../../components/ui'
 import { apiGet, apiPatch, apiPost } from '../../lib/api'
@@ -9,7 +11,7 @@ import { DateField } from '../../components/DateField'
 import { formatCurrency, todayISO } from '../../lib/format'
 import { invalidateAfterEmployee } from '../../lib/invalidate'
 import { useWarehouse } from '../../lib/warehouse'
-import type { Employee } from '../../types'
+import type { ArchiveReason, ArchivedEmployee, Employee } from '../../types'
 
 type FormState = {
   name: string
@@ -21,12 +23,33 @@ type FormState = {
   warehouse_id: string
 }
 
+const ARCHIVE_OPTIONS: { value: ArchiveReason; label: string; hint: string }[] = [
+  { value: 'long_leave', label: 'Long leave', hint: 'Away for a long period — keep on file' },
+  { value: 'exited', label: 'Exited', hint: 'Left the company — history stays' },
+  { value: 'archived', label: 'Remove from roster', hint: 'Hide from active list — records kept' },
+]
+
+function reasonLabel(reason: ArchiveReason) {
+  return ARCHIVE_OPTIONS.find(o => o.value === reason)?.label ?? 'Archived'
+}
+
+function qs(warehouseId: string | null | undefined, extra?: Record<string, string>) {
+  const p = new URLSearchParams()
+  if (warehouseId) p.set('warehouse_id', warehouseId)
+  if (extra) for (const [k, v] of Object.entries(extra)) p.set(k, v)
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+
 export function EmployeesPage() {
   const { adminToken } = useAuth()
   const { warehouses, activeWarehouseId, warehouseLabel } = useWarehouse()
   const qc = useQueryClient()
   const [creating, setCreating] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [archiving, setArchiving] = useState<Employee | null>(null)
+  const [archiveReason, setArchiveReason] = useState<ArchiveReason>('exited')
+  const [showArchive, setShowArchive] = useState(false)
   const EMPTY: FormState = {
     name: '', emp_code: '', phone: '', monthly_salary: '', joining_date: todayISO(), pin: '',
     warehouse_id: activeWarehouseId ?? '',
@@ -39,15 +62,26 @@ export function EmployeesPage() {
   const year = now.getFullYear()
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['employees', activeWarehouseId],
+    queryKey: ['employees', activeWarehouseId, 'active'],
     queryFn: () => apiGet<{ employees: Employee[] }>(
-      `/api/admin/employees${activeWarehouseId ? `?warehouse_id=${activeWarehouseId}` : ''}`,
+      `/api/admin/employees${qs(activeWarehouseId)}`,
       adminToken!,
     ),
     enabled: !!adminToken,
   })
 
+  const archivedQ = useQuery({
+    queryKey: ['employees', activeWarehouseId, 'inactive'],
+    queryFn: () => apiGet<{ employees: ArchivedEmployee[] }>(
+      `/api/admin/employees${qs(activeWarehouseId, { status: 'inactive' })}`,
+      adminToken!,
+    ),
+    enabled: !!adminToken && showArchive,
+  })
+
   const formOpen = creating || !!editingId
+  const employees = data?.employees ?? []
+  const archived = archivedQ.data?.employees ?? []
 
   function openCreate() {
     setEditingId(null)
@@ -105,135 +139,241 @@ export function EmployeesPage() {
     onError: (e: Error) => setMsg(e.message),
   })
 
-  const toggleMut = useMutation({
-    mutationFn: (emp: Employee) =>
-      apiPatch(`/api/admin/employees/${emp.id}`, { is_active: !emp.is_active }, adminToken!),
-    onSuccess: () => {
+  const archiveMut = useMutation({
+    mutationFn: ({ emp, reason }: { emp: Employee; reason: ArchiveReason }) =>
+      apiPost(`/api/admin/employees/${emp.id}/archive`, { reason }, adminToken!),
+    onSuccess: (_data, { emp, reason }) => {
       void invalidateAfterEmployee(qc)
+      void qc.invalidateQueries({ queryKey: ['employees', activeWarehouseId, 'inactive'] })
+      setArchiving(null)
+      setMsg(`${emp.name} moved to ${reasonLabel(reason).toLowerCase()} — records kept`)
+      setShowArchive(true)
     },
     onError: (e: Error) => setMsg(e.message),
   })
 
-  const active = (data?.employees ?? []).filter(e => e.is_active).length
+  const restoreMut = useMutation({
+    mutationFn: (emp: ArchivedEmployee) =>
+      apiPost(`/api/admin/employees/${emp.id}/restore`, {}, adminToken!),
+    onSuccess: (_data, emp) => {
+      void invalidateAfterEmployee(qc)
+      void qc.invalidateQueries({ queryKey: ['employees', activeWarehouseId, 'inactive'] })
+      setMsg(`${emp.name} restored to active list`)
+    },
+    onError: (e: Error) => setMsg(e.message),
+  })
+
+  function ActionButtons({ emp, labeled = false }: { emp: Employee; labeled?: boolean }) {
+    const busy = archiveMut.isPending && archiving?.id === emp.id
+    return (
+      <div className="emp-actions">
+        <Link
+          to={`/admin/employees/${emp.id}`}
+          className="btn btn--ghost btn--sm"
+          title="Track record · bank · leave bonus"
+          aria-label={`Record ${emp.name}`}
+        >
+          <FileText size={14} />
+          {labeled && <span>Record</span>}
+        </Link>
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          title="Edit profile / salary"
+          aria-label={`Edit ${emp.name}`}
+          onClick={() => openEdit(emp)}
+        >
+          <Pencil size={14} />
+          {labeled && <span>Edit</span>}
+        </button>
+        <Link
+          to={`/admin/salary/${emp.id}?month=${month}&year=${year}`}
+          className={`btn btn--sm ${labeled ? 'btn--primary' : 'btn--ghost'}`}
+          title="Salary · advances"
+          aria-label={`Salary ${emp.name}`}
+        >
+          <IndianRupee size={14} />
+          {labeled && <span>Pay sheet</span>}
+        </Link>
+        <button
+          type="button"
+          className="btn btn--danger btn--sm"
+          title="Archive / exit / long leave"
+          aria-label={`Archive ${emp.name}`}
+          disabled={busy}
+          onClick={() => {
+            setMsg('')
+            setArchiveReason('exited')
+            setArchiving(emp)
+          }}
+        >
+          <Trash2 size={14} />
+          {labeled && <span>Archive</span>}
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
       <div className="page-head">
         <div>
           <h1>Employees</h1>
-          <p>{warehouseLabel} · {data?.employees.length ?? 0} total · {active} active</p>
+          <p>{warehouseLabel} · {employees.length} active</p>
         </div>
-        <button type="button" className="btn btn--primary" onClick={openCreate}>
-          <Plus size={16} /> Add
-        </button>
+        <div className="page-head__actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={`btn btn--sm ${showArchive ? 'btn--primary' : 'btn--ghost'}`}
+            onClick={() => setShowArchive(v => !v)}
+          >
+            <Archive size={14} />
+            Past / leave
+          </button>
+          <button type="button" className="btn btn--primary" onClick={openCreate}>
+            <Plus size={16} /> Add
+          </button>
+        </div>
       </div>
 
       {msg && (
-        <div className={`alert ${/fail|error/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>{msg}</div>
+        <div className={`alert ${/fail|error|Run migrations/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>{msg}</div>
       )}
       {error && <div className="alert alert--danger">{(error as Error).message}</div>}
 
       {isLoading && <LoadingState label="Loading employees…" rows={5} />}
 
-      {!isLoading && (data?.employees.length ?? 0) === 0 && (
+      {!isLoading && employees.length === 0 && (
         <div className="panel empty">
           <Users size={28} style={{ marginBottom: 8, opacity: .5 }} />
-          <div style={{ fontWeight: 800, color: 'var(--text)' }}>No employees yet</div>
-          <div>Add your first employee to get started</div>
+          <div style={{ fontWeight: 800, color: 'var(--text)' }}>No active employees</div>
+          <div>Add someone, or check Past / leave for archived records</div>
         </div>
       )}
 
-      <div className="panel desktop-only" style={{ overflow: 'auto' }}>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Name</th>
-              <th>Warehouse</th>
-              <th>Monthly salary</th>
-              <th>PIN</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(data?.employees ?? []).map(emp => (
-              <tr key={emp.id}>
-                <td style={{ fontWeight: 700 }}>{emp.emp_code}</td>
-                <td style={{ fontWeight: 800 }}>{emp.name}</td>
-                <td style={{ fontSize: 12, fontWeight: 700 }}>{emp.warehouse?.name ?? '—'}</td>
-                <td style={{ fontWeight: 800, color: 'var(--green-primary)' }}>{formatCurrency(emp.monthly_salary)}</td>
-                <td>{emp.has_pin ? 'Set' : '—'}</td>
-                <td>
-                  <button type="button" className={`badge ${emp.is_active ? 'badge--ok' : 'badge--danger'}`}
-                    style={{ border: 'none', cursor: 'pointer' }}
-                    onClick={() => toggleMut.mutate(emp)}>
-                    {emp.is_active ? 'Active' : 'Inactive'}
-                  </button>
-                </td>
-                <td>
-                  <div className="settings-actions" style={{ marginLeft: 0 }}>
-                    <Link
-                      to={`/admin/employees/${emp.id}`}
-                      className="btn btn--ghost btn--sm"
-                      title="Track record · bank · leave bonus"
-                      style={{ width: 32, height: 32, padding: 0 }}
-                    >
-                      <FileText size={14} />
-                    </Link>
-                    <button type="button" className="btn btn--ghost btn--sm" title="Edit salary / profile"
-                      onClick={() => openEdit(emp)}>
-                      <Pencil size={14} />
-                    </button>
-                    <Link
-                      to={`/admin/salary/${emp.id}?month=${month}&year=${year}`}
-                      className="btn btn--ghost btn--sm"
-                      title="Salary · additional work · advances"
-                      style={{ width: 32, height: 32, padding: 0 }}
-                    >
-                      <IndianRupee size={14} />
-                    </Link>
-                  </div>
-                </td>
+      {employees.length > 0 && (
+        <div className="panel desktop-only" style={{ overflow: 'auto', padding: 0 }}>
+          <table className="data-table emp-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Warehouse</th>
+                <th>Monthly salary</th>
+                <th>PIN</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {employees.map(emp => (
+                <tr key={emp.id}>
+                  <td><span className="emp-code">{emp.emp_code}</span></td>
+                  <td>
+                    <div className="emp-name">{emp.name}</div>
+                    {emp.phone ? <div className="emp-meta">{emp.phone}</div> : null}
+                  </td>
+                  <td><span className="emp-wh">{emp.warehouse?.name ?? '—'}</span></td>
+                  <td className="emp-salary">{formatCurrency(emp.monthly_salary)}</td>
+                  <td>
+                    <span className={`emp-pin ${emp.has_pin ? 'emp-pin--set' : ''}`}>
+                      {emp.has_pin ? 'Set' : '—'}
+                    </span>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <ActionButtons emp={emp} />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="mobile-only" style={{ display: 'grid', gap: 10 }}>
-        {(data?.employees ?? []).map(emp => (
-          <div key={emp.id} className="panel" style={{ padding: 14, display: 'grid', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+        {employees.map(emp => (
+          <div key={emp.id} className="panel emp-card">
+            <div className="emp-card__top">
               <div>
-                <div style={{ fontWeight: 800 }}>{emp.name}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                <div className="emp-name">{emp.name}</div>
+                <div className="emp-meta">
                   {emp.emp_code} · {emp.warehouse?.name ?? 'No warehouse'} · {emp.has_pin ? 'PIN set' : 'No PIN'}
                 </div>
-                <div style={{ fontWeight: 800, color: 'var(--green-primary)', marginTop: 4 }}>
+                <div className="emp-salary" style={{ marginTop: 4 }}>
                   {formatCurrency(emp.monthly_salary)}
                 </div>
               </div>
-              <button type="button" className={`badge ${emp.is_active ? 'badge--ok' : 'badge--danger'}`}
-                style={{ border: 'none', cursor: 'pointer', height: 'fit-content' }}
-                onClick={() => toggleMut.mutate(emp)}>
-                {emp.is_active ? 'Active' : 'Inactive'}
-              </button>
             </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Link to={`/admin/employees/${emp.id}`} className="btn btn--ghost btn--sm">
-                <FileText size={14} /> Record
-              </Link>
-              <button type="button" className="btn btn--ghost btn--sm" onClick={() => openEdit(emp)}>
-                <Pencil size={14} /> Edit
-              </button>
-              <Link to={`/admin/salary/${emp.id}?month=${month}&year=${year}`} className="btn btn--primary btn--sm">
-                <IndianRupee size={14} /> Pay sheet
-              </Link>
-            </div>
+            <ActionButtons emp={emp} labeled />
           </div>
         ))}
       </div>
+
+      {showArchive && (
+        <div className="panel emp-archive">
+          <div className="panel__head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <span>Past · long leave · exited</span>
+            <span className="emp-archive__meta">
+              Records kept · joining, attendance, salary, payments
+            </span>
+          </div>
+          <div className="panel__body" style={{ paddingTop: 0 }}>
+            {archivedQ.isLoading && <LoadingState label="Loading archive…" rows={3} />}
+            {archivedQ.error && (
+              <div className="alert alert--danger">{(archivedQ.error as Error).message}</div>
+            )}
+            {!archivedQ.isLoading && archived.length === 0 && (
+              <div className="empty" style={{ padding: '20px 0' }}>No archived employees</div>
+            )}
+            <div className="emp-archive-list">
+              {archived.map(emp => (
+                <div key={emp.id} className="emp-archive-row">
+                  <div className="emp-archive-row__main">
+                    <div className="emp-name">{emp.name}</div>
+                    <div className="emp-meta">
+                      {emp.emp_code}
+                      {emp.warehouse?.name ? ` · ${emp.warehouse.name}` : ''}
+                      {' · joined '}
+                      {emp.joining_date?.slice(0, 10) || '—'}
+                    </div>
+                  </div>
+                  <span className={`badge ${emp.archive_reason === 'long_leave' ? 'badge--warn' : emp.archive_reason === 'exited' ? 'badge--muted' : 'badge--danger'}`}>
+                    {reasonLabel(emp.archive_reason)}
+                  </span>
+                  <div className="emp-actions">
+                    <Link
+                      to={`/admin/employees/${emp.id}`}
+                      className="btn btn--ghost btn--sm"
+                      title="View full history"
+                    >
+                      <FileText size={14} />
+                      <span>Record</span>
+                    </Link>
+                    <Link
+                      to={`/admin/salary/${emp.id}?month=${month}&year=${year}`}
+                      className="btn btn--ghost btn--sm"
+                      title="Salary history"
+                    >
+                      <IndianRupee size={14} />
+                    </Link>
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--sm"
+                      title="Restore to active"
+                      disabled={restoreMut.isPending}
+                      onClick={() => restoreMut.mutate(emp)}
+                    >
+                      {restoreMut.isPending ? <Spinner size={14} /> : <RotateCcw size={14} />}
+                      <span>Restore</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {formOpen && (
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={editingId ? 'Edit employee' : 'New employee'}>
@@ -292,6 +432,84 @@ export function EmployeesPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {archiving && (
+        <div className="modal-sheet" role="dialog" aria-modal="true" aria-label="Archive employee">
+          <button
+            type="button"
+            className="modal-sheet__backdrop"
+            aria-label="Close"
+            disabled={archiveMut.isPending}
+            onClick={() => setArchiving(null)}
+          />
+          <div className="modal-sheet__panel">
+            <div className="modal-sheet__head">
+              <div>
+                <div className="modal-sheet__title">Move off active list</div>
+                <div className="modal-sheet__sub">History is kept — joining, attendance, salary, payments</div>
+              </div>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                aria-label="Close"
+                disabled={archiveMut.isPending}
+                onClick={() => setArchiving(null)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="modal-sheet__body">
+              <div className="emp-delete-preview">
+                <div className="emp-name">{archiving.name}</div>
+                <div className="emp-meta">
+                  {archiving.emp_code}
+                  {archiving.warehouse?.name ? ` · ${archiving.warehouse.name}` : ''}
+                  {' · '}
+                  {formatCurrency(archiving.monthly_salary)}
+                </div>
+              </div>
+              <div className="emp-reason-grid" role="radiogroup" aria-label="Archive reason">
+                {ARCHIVE_OPTIONS.map(opt => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={archiveReason === opt.value}
+                    className={`emp-reason ${archiveReason === opt.value ? 'emp-reason--on' : ''}`}
+                    onClick={() => setArchiveReason(opt.value)}
+                  >
+                    <div className="emp-reason__label">{opt.label}</div>
+                    <div className="emp-reason__hint">{opt.hint}</div>
+                  </button>
+                ))}
+              </div>
+              <p className="emp-delete-warn">
+                They leave the active roster and attendance marking. Login stays blocked while archived. Open Past / leave anytime to view or restore.
+              </p>
+            </div>
+            <div className="modal-sheet__foot">
+              <button
+                type="button"
+                className="btn btn--ghost"
+                disabled={archiveMut.isPending}
+                onClick={() => setArchiving(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={`btn btn--danger${archiveMut.isPending ? ' is-loading' : ''}`}
+                disabled={archiveMut.isPending}
+                onClick={() => archiveMut.mutate({ emp: archiving, reason: archiveReason })}
+              >
+                {archiveMut.isPending && <Spinner size={14} />}
+                <Archive size={14} />
+                Confirm
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

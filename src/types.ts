@@ -4,6 +4,8 @@ export type WarehouseRef = {
   name: string
 }
 
+export type ArchiveReason = 'long_leave' | 'exited' | 'archived'
+
 export type Employee = {
   id: string
   emp_code: string
@@ -13,9 +15,22 @@ export type Employee = {
   per_day_rate: number
   joining_date: string
   is_active: boolean
+  archive_reason?: ArchiveReason | null
+  archived_at?: string | null
   warehouse_id?: string | null
   warehouse?: WarehouseRef | null
   has_pin?: boolean
+}
+
+/** Lean row for archived / inactive roster */
+export type ArchivedEmployee = {
+  id: string
+  emp_code: string
+  name: string
+  joining_date: string
+  archive_reason: ArchiveReason
+  archived_at?: string | null
+  warehouse?: WarehouseRef | null
 }
 
 export type AttendanceSetting = {
