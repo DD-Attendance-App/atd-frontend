@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { ProcessOverlay, Spinner } from '../../components/ui'
-import { ApiError } from '../../lib/api'
+import { ApiError, apiDownload } from '../../lib/api'
 import { useWarehouse } from '../../lib/warehouse'
 
 const REPORTS = [
@@ -25,34 +25,23 @@ export function ReportsPage() {
   const [msg, setMsg] = useState('')
 
   async function exportReport(type: string) {
+    if (!adminToken) {
+      setMsg('Not signed in')
+      return
+    }
     setLoading(type)
     setMsg('')
     try {
       const qs = new URLSearchParams({ type, month: String(month), year: String(year) })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
-      const res = await fetch(`/api/admin/reports?${qs}`, {
-        headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : undefined,
-      })
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}))
-        throw new ApiError(d.error ?? 'Export failed', res.status)
-      }
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      const cd = res.headers.get('Content-Disposition') ?? ''
-      a.download = cd.match(/filename="(.+)"/)?.[1] ?? `DDW_${type}_${year}_${month}.xlsx`
-      a.href = url
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
-      setMsg('Downloaded')
+      const fallback = `Attivro_${type}_${year}_${month}.xlsx`
+      await apiDownload(`/api/admin/reports?${qs}`, adminToken, fallback)
+      setMsg('Downloaded — check Downloads or the share sheet on mobile')
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Export failed')
+      setMsg(e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Export failed')
     } finally {
       setLoading(null)
-      setTimeout(() => setMsg(''), 2500)
+      setTimeout(() => setMsg(''), 4000)
     }
   }
 
@@ -99,7 +88,7 @@ export function ReportsPage() {
       </div>
 
       {msg && (
-        <div className={`alert ${msg === 'Downloaded' ? 'alert--ok' : 'alert--danger'}`}>{msg}</div>
+        <div className={`alert ${msg.startsWith('Downloaded') ? 'alert--ok' : 'alert--danger'}`}>{msg}</div>
       )}
 
       <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>

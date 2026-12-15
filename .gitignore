@@ -25,5 +25,17 @@ dist-ssr
 
 .env
 .env.local
+.env.production.local
 !.env.example
+
+# Capacitor / Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.keystore
+!public/releases/.gitkeep
+!public/releases/attivro-release.json
 

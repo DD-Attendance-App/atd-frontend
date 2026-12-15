@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Calculator, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
+import { ModalPortal } from '../../components/ModalPortal'
 import { LoadingState, Spinner } from '../../components/ui'
 import { DateField } from '../../components/DateField'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../lib/api'
@@ -214,6 +215,7 @@ export function LeaveBonusRulesPanel() {
       </div>
 
       {formOpen && (
+        <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={editingId ? 'Edit leave bonus rule' : 'New leave bonus rule'}>
           <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={closeForm} />
           <form
@@ -290,6 +292,7 @@ export function LeaveBonusRulesPanel() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
     </section>
   )

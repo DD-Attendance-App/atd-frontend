@@ -4,12 +4,13 @@ import { useAuth } from '../../auth/AuthContext'
 import { DateField } from '../../components/DateField'
 import { LoadingState, Spinner } from '../../components/ui'
 import { apiGet, apiPost } from '../../lib/api'
-import { formatDateLong, todayISO } from '../../lib/format'
+import { formatDateRange, todayISO } from '../../lib/format'
 
 type EmpRequest = {
   id: string
   request_type: string
   date_from: string
+  date_to?: string | null
   reason?: string
   status: string
 }
@@ -141,7 +142,7 @@ export function EmployeeRequestsPage() {
             <div>
               <div style={{ fontWeight: 800, fontSize: 13 }}>{r.request_type.replace('_', ' ')}</div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                {formatDateLong(r.date_from)}{r.reason ? ` · ${r.reason}` : ''}
+                {formatDateRange(r.date_from, r.date_to)}{r.reason ? ` · ${r.reason}` : ''}
               </div>
             </div>
             <span className={`badge ${

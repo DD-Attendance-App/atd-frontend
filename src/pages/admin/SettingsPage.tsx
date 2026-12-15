@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Power, Trash2, X } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
+import { ModalPortal } from '../../components/ModalPortal'
 import { LoadingState, Spinner } from '../../components/ui'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../lib/api'
 import { invalidateAfterAttendanceSettings } from '../../lib/invalidate'
@@ -255,6 +256,7 @@ export function SettingsPage() {
       <LeaveBonusRulesPanel />
 
       {formOpen && (
+        <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={editing ? `Edit ${editing.code}` : 'New attendance type'}>
           <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={closeForm} />
           <form
@@ -359,6 +361,7 @@ export function SettingsPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
     </div>
   )

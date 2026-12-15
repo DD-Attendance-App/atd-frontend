@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, MapPin, Plus, Search, Wallet, X } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { DateField } from '../../components/DateField'
+import { ModalPortal } from '../../components/ModalPortal'
 import { LoadingState, Spinner } from '../../components/ui'
 import { apiGet, apiPost, apiUpload } from '../../lib/api'
 import { formatCurrency, formatDateLong, todayISO } from '../../lib/format'
@@ -342,6 +343,7 @@ export function ExpensesPage() {
       </div>
 
       {creating && (
+        <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label="New expense trip">
           <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={() => setCreating(false)} />
           <form
@@ -444,6 +446,7 @@ export function ExpensesPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
     </div>
   )

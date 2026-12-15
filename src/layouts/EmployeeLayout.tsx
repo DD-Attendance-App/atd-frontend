@@ -3,6 +3,7 @@ import {
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { useNativeSystemBars } from '../hooks/useNativeSystemBars'
 
 const NAV = [
   { to: '/employee', label: 'Home', icon: Home, end: true },
@@ -16,6 +17,7 @@ export function EmployeeLayout() {
   const { employee, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  useNativeSystemBars('on-dark-surface')
 
   async function onLogout() {
     await logout()

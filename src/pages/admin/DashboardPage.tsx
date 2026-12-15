@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { LoadingState } from '../../components/ui'
 import { apiGet } from '../../lib/api'
-import { formatCurrency, monthLabel } from '../../lib/format'
+import { formatCurrency, formatDateRange, monthLabel } from '../../lib/format'
 import { useWarehouse } from '../../lib/warehouse'
 
 type Dash = {
@@ -25,6 +25,7 @@ type Dash = {
     id: string
     request_type: string
     date_from: string
+    date_to?: string | null
     employees?: { name: string; emp_code: string } | { name: string; emp_code: string }[]
   }>
 }
@@ -125,7 +126,7 @@ export function DashboardPage() {
           <div style={{ fontWeight: 800, fontSize: 12, color: 'var(--text-muted)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Quick Actions
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="dash-actions stagger-children">
             {actions.map(a => (
               <Link key={a.to} to={a.to} className="action-tile" style={{ background: a.tint, color: a.fg }}>
                 <div className="action-tile__icon"><a.icon size={20} color={a.fg} /></div>
@@ -160,7 +161,7 @@ export function DashboardPage() {
                 <div>
                   <div style={{ fontWeight: 800, fontSize: 13 }}>{empName(req)}</div>
                   <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                    {req.request_type} · {req.date_from}
+                    {req.request_type.replace(/_/g, ' ')} · {formatDateRange(req.date_from, req.date_to)}
                   </div>
                 </div>
                 <span className="badge badge--warn">pending</span>

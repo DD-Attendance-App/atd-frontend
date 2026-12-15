@@ -28,7 +28,7 @@ function BootScreen() {
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
           <Spinner size={16} />
-          Starting DDW…
+          Starting Attivro…
         </div>
       </div>
     </div>

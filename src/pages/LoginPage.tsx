@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router-dom'
-import { CalendarCheck, Eye, EyeOff, Lock, UserRound } from 'lucide-react'
+import { Link, Navigate } from 'react-router-dom'
+import { CalendarCheck, Eye, EyeOff, Lock, Smartphone, UserRound } from 'lucide-react'
+import { isNativeApp } from '../lib/platform'
 import { useAuth } from '../auth/AuthContext'
 import { Spinner } from '../components/ui'
 import { useTheme } from '../hooks/useTheme'
@@ -33,7 +34,7 @@ export function LoginPage() {
           </div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
             <Spinner size={16} />
-            Starting DDW…
+            Starting Attivro…
           </div>
         </div>
       </div>
@@ -64,7 +65,7 @@ export function LoginPage() {
           <div className="login-brand__mark">
             <CalendarCheck size={28} strokeWidth={2.2} />
           </div>
-          <div className="login-brand__name">DDW Attendance</div>
+          <div className="login-brand__name">Attivro</div>
           <p className="login-brand__tag">
             Multi-warehouse attendance, salary & field expenses — one place for every site.
           </p>
@@ -202,6 +203,13 @@ export function LoginPage() {
               {busy ? 'Signing in…' : 'Continue'}
             </button>
           </form>
+
+          {!isNativeApp() && (
+            <Link to="/download" className="login-android-pill">
+              <Smartphone size={16} />
+              Get the Android app
+            </Link>
+          )}
 
           <div className="login-theme-row">
             <span className="login-theme-row__hint">Theme · {resolved}</span>

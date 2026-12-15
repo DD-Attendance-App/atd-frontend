@@ -173,12 +173,12 @@ export function AttendancePage() {
   return (
     <div className="attendance-page">
       <PageSticky>
-        <div className="page-head">
-          <div>
+        <div className="page-head page-head--row">
+          <div className="page-head__main" style={{ flex: '1 1 160px', minWidth: 0 }}>
             <h1>Attendance</h1>
             <p>{warehouseLabel} · tap to cycle · first tap = P · {marked}/{activeEmps.length} marked</p>
           </div>
-          <div className="date-input-wrap" style={{ position: 'relative' }}>
+          <div className="date-input-wrap page-head__actions" style={{ position: 'relative' }}>
             <input
               type="date"
               value={date}

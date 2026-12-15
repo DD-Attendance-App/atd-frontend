@@ -54,26 +54,26 @@ export function SalaryPage() {
           <h1>Salary</h1>
           <p>{warehouseLabel} · open a row for pay sheet, extras & advances</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(-1)} aria-label="Prev">
+        <div className="page-head__actions salary-month-nav">
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(-1)} aria-label="Previous month">
             <ChevronLeft size={18} />
           </button>
-          <div style={{ fontWeight: 900, minWidth: 110, textAlign: 'center' }}>{monthLabel(month, year)}</div>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(1)} aria-label="Next">
+          <div className="salary-month-nav__label">{monthLabel(month, year)}</div>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(1)} aria-label="Next month">
             <ChevronRight size={18} />
           </button>
         </div>
       </div>
 
       {data && (
-        <div className="kpi-row" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+        <div className="kpi-row kpi-row--salary">
           {[
             { label: 'Total Payable', value: formatCurrency(data.totals.payable), color: 'var(--tint-success-fg)' },
             { label: 'Total Paid', value: formatCurrency(data.totals.paid), color: 'var(--tint-info-fg)' },
             { label: 'Balance Due', value: formatCurrency(data.totals.balance), color: data.totals.balance > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
           ].map(k => (
             <div key={k.label} className="kpi-card">
-              <div className="kpi-card__value" style={{ color: k.color, fontSize: 18 }}>{k.value}</div>
+              <div className="kpi-card__value kpi-card__value--md" style={{ color: k.color }}>{k.value}</div>
               <div className="kpi-card__label">{k.label}</div>
             </div>
           ))}
@@ -124,7 +124,7 @@ export function SalaryPage() {
         </table>
       </div>
 
-      <div className="mobile-only" style={{ display: 'grid', gap: 10 }}>
+      <div className="mobile-only salary-card-grid">
         {(data?.summaries ?? []).map(s => {
           const st = statusOf(s)
           return (

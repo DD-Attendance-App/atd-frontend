@@ -24,6 +24,18 @@ export function formatDateLong(iso: string | null | undefined) {
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+/** Single day or inclusive range (date-only ISO strings). */
+export function formatDateRange(
+  from: string | null | undefined,
+  to?: string | null | undefined,
+) {
+  if (!from) return '—'
+  const start = String(from).trim().slice(0, 10)
+  const end = to ? String(to).trim().slice(0, 10) : start
+  if (!end || end === start) return formatDateLong(start)
+  return `${formatDateLong(start)} – ${formatDateLong(end)}`
+}
+
 export function todayISO() {
   const d = new Date()
   const m = String(d.getMonth() + 1).padStart(2, '0')

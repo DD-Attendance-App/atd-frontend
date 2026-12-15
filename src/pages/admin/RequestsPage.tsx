@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../auth/AuthContext'
 import { LoadingState } from '../../components/ui'
 import { apiGet, apiPatch } from '../../lib/api'
-import { formatDateLong } from '../../lib/format'
+import { formatDateRange } from '../../lib/format'
 import { invalidateAfterAttendance } from '../../lib/invalidate'
 import { useWarehouse } from '../../lib/warehouse'
 
@@ -11,6 +11,7 @@ type RequestRow = {
   id: string
   request_type: string
   date_from: string
+  date_to?: string | null
   reason?: string
   status: string
   employees?: { name: string; emp_code: string } | { name: string; emp_code: string }[]
@@ -62,7 +63,7 @@ export function RequestsPage() {
   })
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="req-page">
       <div className="page-head">
         <div>
           <h1>Requests</h1>
@@ -70,11 +71,16 @@ export function RequestsPage() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="filter-chips" role="tablist" aria-label="Request status">
         {['pending', 'approved', 'rejected'].map(s => (
-          <button key={s} type="button" onClick={() => setFilter(s)}
-            className={`btn btn--sm ${filter === s ? 'btn--primary' : 'btn--ghost'}`}
-            style={{ textTransform: 'capitalize' }}>
+          <button
+            key={s}
+            type="button"
+            role="tab"
+            aria-selected={filter === s}
+            onClick={() => setFilter(s)}
+            className={`filter-chips__btn${filter === s ? ' is-active' : ''}`}
+          >
             {s}
           </button>
         ))}
@@ -88,32 +94,33 @@ export function RequestsPage() {
       {isLoading && <LoadingState label="Loading requests…" rows={4} />}
       {error && <div className="alert alert--danger">{(error as Error).message}</div>}
 
-      <div style={{ display: 'grid', gap: 10 }}>
+      <div className="req-list stagger-children">
         {(data?.requests ?? []).map(r => {
           const emp = empLabel(r)
           return (
-            <div key={r.id} className="panel" style={{ padding: 14 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+            <div key={r.id} className="req-card panel">
+              <div className="req-card__head">
                 <div>
-                  <div style={{ fontWeight: 900 }}>{emp.name}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                    {emp.code} · {r.request_type} · {formatDateLong(r.date_from)}
+                  <div className="req-card__name">{emp.name}</div>
+                  <div className="req-card__meta">
+                    {emp.code} · {r.request_type.replace(/_/g, ' ')}
                   </div>
+                  <div className="req-card__dates">{formatDateRange(r.date_from, r.date_to)}</div>
                 </div>
                 <span className={`badge ${
                   r.status === 'approved' ? 'badge--ok'
                     : r.status === 'rejected' ? 'badge--danger' : 'badge--warn'
                 }`}>{r.status}</span>
               </div>
-              {r.reason && <p style={{ margin: '0 0 10px', fontSize: 13 }}>{r.reason}</p>}
+              {r.reason && <p className="req-card__reason">{r.reason}</p>}
               {r.status === 'pending' && (
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" className="btn btn--danger" style={{ flex: 1 }}
+                <div className="req-card__actions">
+                  <button type="button" className="btn btn--danger"
                     disabled={reviewMut.isPending}
                     onClick={() => reviewMut.mutate({ id: r.id, status: 'rejected' })}>
                     Reject
                   </button>
-                  <button type="button" className="btn btn--primary" style={{ flex: 1 }}
+                  <button type="button" className="btn btn--primary"
                     disabled={reviewMut.isPending}
                     onClick={() => reviewMut.mutate({ id: r.id, status: 'approved' })}>
                     Approve

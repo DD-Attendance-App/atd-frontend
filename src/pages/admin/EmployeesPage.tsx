@@ -5,6 +5,7 @@ import {
   Archive, FileText, IndianRupee, Pencil, Plus, RotateCcw, Trash2, Users, X,
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
+import { ModalPortal } from '../../components/ModalPortal'
 import { LoadingState, Spinner } from '../../components/ui'
 import { apiGet, apiPatch, apiPost } from '../../lib/api'
 import { DateField } from '../../components/DateField'
@@ -291,7 +292,7 @@ export function EmployeesPage() {
         </div>
       )}
 
-      <div className="mobile-only" style={{ display: 'grid', gap: 10 }}>
+      <div className="mobile-only emp-card-grid">
         {employees.map(emp => (
           <div key={emp.id} className="panel emp-card">
             <div className="emp-card__top">
@@ -376,6 +377,7 @@ export function EmployeesPage() {
       )}
 
       {formOpen && (
+        <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={editingId ? 'Edit employee' : 'New employee'}>
           <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={closeForm} />
           <form
@@ -433,9 +435,11 @@ export function EmployeesPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {archiving && (
+        <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label="Archive employee">
           <button
             type="button"
@@ -511,6 +515,7 @@ export function EmployeesPage() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   )

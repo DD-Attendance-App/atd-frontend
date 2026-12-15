@@ -84,37 +84,32 @@ function AdminLayoutInner() {
         <NavLink to="/admin" className="app-shell__brand" end>
           <div className="app-shell__brand-icon"><CalendarCheck size={16} /></div>
           <div>
-            <div className="app-shell__brand-title">DDW</div>
+            <div className="app-shell__brand-title">Attivro</div>
             <div className="app-shell__brand-sub">{whName}</div>
           </div>
         </NavLink>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="app-shell__top-tools">
           {warehouses.length > 0 && (
             <select
               aria-label="Warehouse"
+              className="app-shell__wh-select"
               value={activeWarehouseId ?? ''}
               onChange={e => setActiveWarehouseId(e.target.value || null)}
-              style={{
-                maxWidth: 140, height: 36, fontSize: 12, fontWeight: 700,
-                borderRadius: 10, border: '1px solid var(--border)', background: 'var(--panel)', color: 'var(--text)',
-              }}
             >
               {warehouses.map(w => (
                 <option key={w.id} value={w.id}>{w.name}</option>
               ))}
             </select>
           )}
-          <NavLink to="/admin/appearance" className="btn btn--ghost btn--sm" aria-label="Appearance"
-            style={{ width: 36, height: 36, padding: 0 }}>
+          <NavLink to="/admin/appearance" className="btn btn--ghost btn--sm app-shell__icon-btn desktop-only" aria-label="Appearance">
             <Palette size={16} />
           </NavLink>
-          <NavLink to="/admin/settings" className="btn btn--ghost btn--sm" aria-label="Settings"
-            style={{ width: 36, height: 36, padding: 0 }}>
+          <NavLink to="/admin/settings" className="btn btn--ghost btn--sm app-shell__icon-btn desktop-only" aria-label="Settings">
             <Settings size={16} />
           </NavLink>
-          <button type="button" className="btn btn--danger btn--sm" onClick={onLogout} aria-label="Log out"
-            style={{ padding: '7px 10px', minHeight: 36 }}>
-            <LogOut size={13} /> Out
+          <button type="button" className="btn btn--danger btn--sm app-shell__logout-btn" onClick={onLogout} aria-label="Log out">
+            <LogOut size={16} />
+            <span className="desktop-only"> Out</span>
           </button>
         </div>
       </header>
@@ -124,7 +119,7 @@ function AdminLayoutInner() {
           <NavLink to="/admin" className="app-shell__sidebar-brand" end>
             <div className="app-shell__brand-icon"><CalendarCheck size={16} /></div>
             <div className="app-shell__sidebar-brand-text">
-              <div className="app-shell__brand-title">DDW Attendance</div>
+              <div className="app-shell__brand-title">Attivro</div>
               <div className="app-shell__brand-sub">{warehouseLabel}</div>
             </div>
           </NavLink>
@@ -211,17 +206,27 @@ function AdminLayoutInner() {
               </button>
             </div>
             <div className="more-sheet__grid">
-              {MORE.map(item => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={`more-sheet__item${isActive(item.to) ? ' is-active' : ''}`}
-                  onClick={() => setMoreOpen(false)}
-                >
-                  <item.icon size={20} />
-                  {item.label}
-                </NavLink>
-              ))}
+              {MORE.map(item => {
+                const itemBadge = item.to === '/admin/requests' ? pendingCount : 0
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className={`more-sheet__item${isActive(item.to) ? ' is-active' : ''}${itemBadge > 0 ? ' more-sheet__item--alert' : ''}`}
+                    onClick={() => setMoreOpen(false)}
+                  >
+                    <span className="more-sheet__item-icon">
+                      <item.icon size={20} />
+                      {itemBadge > 0 && (
+                        <span className="app-shell__badge more-sheet__item-badge">
+                          {itemBadge > 99 ? '99+' : itemBadge}
+                        </span>
+                      )}
+                    </span>
+                    {item.label}
+                  </NavLink>
+                )
+              })}
             </div>
           </div>
         </div>

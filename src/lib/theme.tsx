@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useNativeSystemBars } from '../hooks/useNativeSystemBars'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type Density = 'compact' | 'comfortable' | 'spacious'
@@ -95,6 +96,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const resolved = resolveTheme(prefs.theme, system)
+  useNativeSystemBars(resolved)
 
   useEffect(() => {
     applyDom(prefs, resolved)

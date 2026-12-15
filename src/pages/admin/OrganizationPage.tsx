@@ -4,6 +4,7 @@ import {
   Building2, Eye, EyeOff, Pencil, Plus, Trash2, UserPlus, Users, X,
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
+import { ModalPortal } from '../../components/ModalPortal'
 import { LoadingState, Spinner } from '../../components/ui'
 import { apiDelete, apiFetch, apiGet, apiPatch, apiPost } from '../../lib/api'
 import { invalidateAfterWarehouse } from '../../lib/invalidate'
@@ -450,6 +451,7 @@ export function OrganizationPage() {
 
       {/* Create / Edit user modal */}
       {userModal && (
+        <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={userModal === 'create' ? 'New user' : 'Edit user'}>
           <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={closeUserModal} />
           <form className="modal-sheet__panel" onSubmit={onUserSubmit}>
@@ -551,10 +553,12 @@ export function OrganizationPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {/* Assign warehouse */}
       {assignFor && (
+        <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true">
           <button type="button" className="modal-sheet__backdrop" onClick={() => setAssignFor(null)} aria-label="Close" />
           <form className="modal-sheet__panel" onSubmit={(e: FormEvent) => { e.preventDefault(); assignMut.mutate() }}>
@@ -589,10 +593,12 @@ export function OrganizationPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {/* Create warehouse */}
       {whModal && (
+        <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true">
           <button type="button" className="modal-sheet__backdrop" onClick={() => setWhModal(false)} aria-label="Close" />
           <form className="modal-sheet__panel" onSubmit={(e: FormEvent) => { e.preventDefault(); createWh.mutate() }}>
@@ -619,10 +625,12 @@ export function OrganizationPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {/* Edit warehouse */}
       {editWh && (
+        <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true">
           <button type="button" className="modal-sheet__backdrop" onClick={() => setEditWh(null)} aria-label="Close" />
           <form className="modal-sheet__panel" onSubmit={(e: FormEvent) => { e.preventDefault(); saveWh.mutate() }}>
@@ -649,6 +657,7 @@ export function OrganizationPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
     </div>
   )

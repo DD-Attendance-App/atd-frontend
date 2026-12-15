@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AppRouter } from './components/AppRouter'
 import { AuthProvider } from './auth/AuthContext'
 import { RequireAdmin, RequireEmployee } from './auth/RequireAuth'
 import { ThemeProvider } from './lib/theme'
@@ -25,6 +26,8 @@ import { EmployeeSalaryPage } from './pages/employee/SalaryPage'
 import { EmployeeRequestsPage } from './pages/employee/RequestsPage'
 import { EmployeeExpensesPage } from './pages/employee/ExpensesPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { DownloadAppPage } from './pages/DownloadAppPage'
+import { useMobileShellScroll } from './hooks/useMobileShellScroll'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -38,14 +41,17 @@ const queryClient = new QueryClient({
 })
 
 export default function App() {
+  useMobileShellScroll()
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <BrowserRouter>
+          <AppRouter>
             <Routes>
               <Route path="/" element={<LoginPage />} />
               <Route path="/login" element={<Navigate to="/" replace />} />
+              <Route path="/download" element={<DownloadAppPage />} />
+              <Route path="/app" element={<Navigate to="/download" replace />} />
 
               <Route element={<RequireAdmin />}>
                 <Route path="/admin" element={<AdminLayout />}>
@@ -77,7 +83,7 @@ export default function App() {
 
               <Route path="*" element={<PlaceholderPage title="Not found" />} />
             </Routes>
-          </BrowserRouter>
+          </AppRouter>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
