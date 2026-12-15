@@ -7,8 +7,9 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { apiGet, apiPost } from '../lib/api'
-import { supabase, supabaseConfigured } from '../lib/supabase'
+import { ApiError, apiGet, apiPost } from '../lib/api'
+import { normalizeIndiaPhone } from '../lib/auth-redirect'
+import { oauthRedirectUrl, supabase, supabaseConfigured } from '../lib/supabase'
 
 const EMP_TOKEN_KEY = 'atd-emp-token'
 
@@ -34,6 +35,10 @@ type AuthState = {
   employee: EmployeeUser | null
   empToken: string | null
   loginAdmin: (email: string, password: string) => Promise<void>
+  registerAdmin: (email: string, password: string, displayName?: string) => Promise<void>
+  loginWithGoogle: () => Promise<void>
+  sendPhoneOtp: (phone: string) => Promise<void>
+  verifyPhoneOtp: (phone: string, otp: string) => Promise<void>
   loginEmployee: (emp_code: string, pin: string) => Promise<void>
   logout: () => Promise<void>
 }
@@ -53,13 +58,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setEmployee(null)
   }, [])
 
+  const ensureAdminProfile = useCallback(async (token: string) => {
+    await apiPost<{ ok: boolean }>('/api/auth/bootstrap-profile', {}, token)
+  }, [])
+
   const hydrateAdmin = useCallback(async (token: string) => {
-    const me = await apiGet<{ type: string; user: AdminUser }>('/api/auth/me', token)
-    if (me.type !== 'admin') throw new Error('Not an admin session')
-    setAdmin(me.user)
-    setAdminToken(token)
-    clearEmp()
-  }, [clearEmp])
+    const loadMe = () => apiGet<{ type: string; user: AdminUser }>('/api/auth/me', token)
+    try {
+      const me = await loadMe()
+      if (me.type !== 'admin') throw new Error('Not an admin session')
+      setAdmin(me.user)
+      setAdminToken(token)
+      clearEmp()
+      return
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 403 || /profile missing/i.test(e.message))) {
+        await ensureAdminProfile(token)
+        const me = await loadMe()
+        if (me.type !== 'admin') throw new Error('Not an admin session')
+        setAdmin(me.user)
+        setAdminToken(token)
+        clearEmp()
+        return
+      }
+      throw e
+    }
+  }, [clearEmp, ensureAdminProfile])
 
   const hydrateEmployee = useCallback(async (token: string) => {
     const me = await apiGet<{ type: string; user: EmployeeUser }>('/api/auth/me', token)
@@ -70,6 +94,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAdmin(null)
     setAdminToken(null)
   }, [])
+
+  const finishSupabaseSession = useCallback(async (accessToken: string) => {
+    await ensureAdminProfile(accessToken)
+    await hydrateAdmin(accessToken)
+  }, [ensureAdminProfile, hydrateAdmin])
 
   useEffect(() => {
     let cancelled = false
@@ -103,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAdminToken(null)
         return
       }
-      if (session?.access_token) {
+      if (session?.access_token && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
         try {
           await hydrateAdmin(session.access_token)
         } catch {
@@ -125,8 +154,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw new Error(error.message)
     if (!data.session?.access_token) throw new Error('No session returned')
-    await hydrateAdmin(data.session.access_token)
-  }, [hydrateAdmin])
+    await finishSupabaseSession(data.session.access_token)
+  }, [finishSupabaseSession])
+
+  const registerAdmin = useCallback(async (email: string, password: string, displayName?: string) => {
+    if (!supabase || !supabaseConfigured) {
+      throw new Error('Supabase is not configured')
+    }
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: oauthRedirectUrl(),
+        data: displayName ? { display_name: displayName.trim() } : undefined,
+      },
+    })
+    if (error) throw new Error(error.message)
+    if (data.session?.access_token) {
+      await finishSupabaseSession(data.session.access_token)
+      return
+    }
+    throw new Error('Account created. Check your email to confirm, then sign in.')
+  }, [finishSupabaseSession])
+
+  const loginWithGoogle = useCallback(async () => {
+    if (!supabase || !supabaseConfigured) {
+      throw new Error('Supabase is not configured')
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: oauthRedirectUrl(),
+        queryParams: { access_type: 'offline', prompt: 'consent' },
+      },
+    })
+    if (error) throw new Error(error.message)
+  }, [])
+
+  const sendPhoneOtp = useCallback(async (phone: string) => {
+    if (!supabase || !supabaseConfigured) throw new Error('Supabase is not configured')
+    const e164 = normalizeIndiaPhone(phone)
+    const { error } = await supabase.auth.signInWithOtp({ phone: e164 })
+    if (error) throw new Error(error.message)
+  }, [])
+
+  const verifyPhoneOtp = useCallback(async (phone: string, otp: string) => {
+    if (!supabase || !supabaseConfigured) throw new Error('Supabase is not configured')
+    const e164 = normalizeIndiaPhone(phone)
+    const { data, error } = await supabase.auth.verifyOtp({
+      phone: e164,
+      token: otp.trim(),
+      type: 'sms',
+    })
+    if (error) throw new Error(error.message)
+    if (!data.session?.access_token) throw new Error('No session returned')
+    await finishSupabaseSession(data.session.access_token)
+  }, [finishSupabaseSession])
 
   const loginEmployee = useCallback(async (emp_code: string, pin: string) => {
     const res = await apiPost<{ token: string; employee: EmployeeUser & Record<string, unknown> }>(
@@ -151,10 +234,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       employee,
       empToken,
       loginAdmin,
+      registerAdmin,
+      loginWithGoogle,
+      sendPhoneOtp,
+      verifyPhoneOtp,
       loginEmployee,
       logout,
     }),
-    [loading, admin, adminToken, employee, empToken, loginAdmin, loginEmployee, logout],
+    [
+      loading, admin, adminToken, employee, empToken,
+      loginAdmin, registerAdmin, loginWithGoogle, sendPhoneOtp, verifyPhoneOtp,
+      loginEmployee, logout,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

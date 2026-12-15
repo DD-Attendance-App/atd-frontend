@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { getAuthRedirectUrl } from './auth-redirect'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -6,5 +7,16 @@ const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const supabaseConfigured = Boolean(url && anon)
 
 export const supabase = supabaseConfigured
-  ? createClient(url!, anon!)
+  ? createClient(url!, anon!, {
+    auth: {
+      detectSessionInUrl: true,
+      flowType: 'pkce',
+      persistSession: true,
+      autoRefreshToken: true,
+    },
+  })
   : null
+
+export function oauthRedirectUrl() {
+  return getAuthRedirectUrl()
+}
