@@ -7,6 +7,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { apiGet } from '../lib/api'
+import { HolidayMarkPrompt } from '../components/HolidayMarkPrompt'
 import { WarehouseProvider, useWarehouse } from '../lib/warehouse'
 
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean }
@@ -266,6 +267,7 @@ function AdminLayoutInner() {
 
       {/* keep admin email available for a11y without crowding sidebar brand on mobile */}
       <span className="sr-only">{admin?.email}</span>
+      <HolidayMarkPrompt />
     </div>
   )
 }

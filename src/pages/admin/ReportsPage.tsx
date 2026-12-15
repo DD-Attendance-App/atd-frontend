@@ -1,10 +1,17 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
-  Calendar, Download, FileSpreadsheet, IndianRupee, Settings2, Wallet,
+  Calendar, Download, FileSpreadsheet, History, IndianRupee, Settings2, Trash2, Wallet,
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { ProcessOverlay, Spinner } from '../../components/ui'
 import { ApiError, apiDownload } from '../../lib/api'
+import {
+  clearReportDownloads,
+  listReportDownloads,
+  pushReportDownload,
+  type ReportDownloadRecord,
+} from '../../lib/report-downloads'
+import { isNativeApp } from '../../lib/platform'
 import { useWarehouse } from '../../lib/warehouse'
 
 const REPORTS = [
@@ -14,7 +21,17 @@ const REPORTS = [
   { type: 'advances', label: 'Advances register', desc: 'Advance payments & status', icon: FileSpreadsheet, color: '#7C3AED' },
   { type: 'settings', label: 'Attendance types', desc: 'Custom codes & calc rules', icon: Settings2, color: '#D97706' },
   { type: 'full', label: 'Full pack', desc: 'Attendance + Salary + Advances + Bank', icon: Download, color: '#94A3B8' },
-]
+] as const
+
+function labelForType(type: string) {
+  return REPORTS.find(r => r.type === type)?.label ?? type
+}
+
+function viaLabel(via: ReportDownloadRecord['via']) {
+  if (via === 'filesystem') return 'Saved in app folder'
+  if (via === 'share') return 'Share sheet'
+  return 'Browser download'
+}
 
 export function ReportsPage() {
   const { adminToken } = useAuth()
@@ -23,6 +40,10 @@ export function ReportsPage() {
   const [year, setYear] = useState(() => new Date().getFullYear())
   const [loading, setLoading] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
+  const [history, setHistory] = useState(() => listReportDownloads())
+
+  const years = useMemo(() => [year - 1, year, year + 1], [year])
+  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => i + 1), [])
 
   async function exportReport(type: string) {
     if (!adminToken) {
@@ -35,21 +56,35 @@ export function ReportsPage() {
       const qs = new URLSearchParams({ type, month: String(month), year: String(year) })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
       const fallback = `Attivro_${type}_${year}_${month}.xlsx`
-      await apiDownload(`/api/admin/reports?${qs}`, adminToken, fallback)
-      setMsg('Downloaded — check Downloads or the share sheet on mobile')
+      const result = await apiDownload(`/api/admin/reports?${qs}`, adminToken, fallback)
+      pushReportDownload({
+        type,
+        typeLabel: labelForType(type),
+        month,
+        year,
+        warehouseLabel,
+        filename: result.filename,
+        savedTo: result.savedTo,
+        via: result.via,
+      })
+      setHistory(listReportDownloads())
+      if (isNativeApp() && result.savedTo) {
+        setMsg(`Saved: Documents/${result.savedTo}. Use the share sheet to copy to Downloads or Drive.`)
+      } else if (result.via === 'share') {
+        setMsg('Choose where to save the file in the share sheet.')
+      } else {
+        setMsg('Download started — check your Downloads folder.')
+      }
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Export failed')
     } finally {
       setLoading(null)
-      setTimeout(() => setMsg(''), 4000)
+      setTimeout(() => setMsg(''), 8000)
     }
   }
 
-  const years = [year - 1, year, year + 1]
-  const months = Array.from({ length: 12 }, (_, i) => i + 1)
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="page-stack">
       <div className="page-head">
         <div>
           <h1>Reports</h1>
@@ -59,7 +94,7 @@ export function ReportsPage() {
 
       <div className="panel">
         <div className="panel__head">Filters</div>
-        <div className="panel__body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
+        <div className="panel__body filter-grid">
           <div className="field">
             <label>Warehouse</label>
             <select value={activeWarehouseId ?? ''} onChange={e => setActiveWarehouseId(e.target.value || null)}>
@@ -88,35 +123,73 @@ export function ReportsPage() {
       </div>
 
       {msg && (
-        <div className={`alert ${msg.startsWith('Downloaded') ? 'alert--ok' : 'alert--danger'}`}>{msg}</div>
+        <div className={`alert ${msg.startsWith('Saved') || msg.includes('Download') || msg.includes('share') ? 'alert--ok' : 'alert--danger'}`}>
+          {msg}
+        </div>
       )}
 
-      <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
+      <div className="report-grid stagger">
         {REPORTS.map(({ type, label, desc, icon: Icon, color }) => (
           <button
             key={type}
             type="button"
-            className="panel"
+            className="report-tile"
             disabled={loading !== null}
             onClick={() => exportReport(type)}
-            style={{
-              padding: 16, textAlign: 'left', cursor: loading ? 'wait' : 'pointer',
-              border: '1px solid var(--border)', width: '100%',
-            }}
           >
-            <div style={{
-              width: 40, height: 40, borderRadius: 12, marginBottom: 12,
-              background: `${color}22`, color, display: 'grid', placeItems: 'center',
-            }}>
+            <div className="report-tile__icon" style={{ background: `${color}18`, color }}>
               {loading === type ? <Spinner size={18} /> : <Icon size={20} />}
             </div>
-            <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--text)' }}>{label}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, marginBottom: 12 }}>{desc}</div>
-            <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--green-primary)' }}>
+            <div className="report-tile__title">{label}</div>
+            <div className="report-tile__desc">{desc}</div>
+            <div className="report-tile__action">
               {loading === type ? 'Exporting…' : 'Download Excel'}
             </div>
           </button>
         ))}
+      </div>
+
+      <div className="panel report-history">
+        <div className="panel__head report-history__head">
+          <span className="report-history__title">
+            <History size={16} /> Recent downloads
+          </span>
+          {history.length > 0 && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => { clearReportDownloads(); setHistory([]) }}
+            >
+              <Trash2 size={14} /> Clear
+            </button>
+          )}
+        </div>
+        <div className="panel__body report-history__body">
+          {history.length === 0 && (
+            <p className="empty report-history__empty">No exports yet — download a report above.</p>
+          )}
+          {history.map(row => (
+            <div key={row.id} className="report-history__row">
+              <div>
+                <div className="report-history__name">{row.typeLabel}</div>
+                <div className="report-history__meta">
+                  {row.warehouseLabel} ·{' '}
+                  {new Date(row.year, row.month - 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' })}
+                </div>
+                <div className="report-history__file">{row.filename}</div>
+                {row.savedTo && isNativeApp() && (
+                  <div className="report-history__path">Documents/{row.savedTo}</div>
+                )}
+              </div>
+              <div className="report-history__side">
+                <span className="badge badge--muted">{viaLabel(row.via)}</span>
+                <span className="report-history__time">
+                  {new Date(row.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       <ProcessOverlay show={loading !== null} label="Preparing export…" />

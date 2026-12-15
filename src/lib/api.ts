@@ -1,4 +1,13 @@
+import { Capacitor } from '@capacitor/core'
+import { Directory, Filesystem } from '@capacitor/filesystem'
+import { Share } from '@capacitor/share'
 import { isNativeApp } from './platform'
+
+export type DownloadResult = {
+  filename: string
+  savedTo?: string
+  via: 'share' | 'anchor' | 'filesystem'
+}
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
@@ -82,22 +91,83 @@ function parseFilename(cd: string, fallback: string) {
   }
 }
 
-async function downloadBlob(blob: Blob, filename: string) {
+async function blobToBase64(blob: Blob): Promise<string> {
+  const buffer = await blob.arrayBuffer()
+  const bytes = new Uint8Array(buffer)
+  let binary = ''
+  const chunk = 0x8000
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  }
+  return btoa(binary)
+}
+
+async function saveNativeReport(blob: Blob, filename: string): Promise<DownloadResult> {
+  const safeName = filename.replace(/[^\w.\-() ]+/g, '_')
+  const relPath = `Attivro/Reports/${safeName}`
+  const base64 = await blobToBase64(blob)
+  const mime = blob.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+  await Filesystem.writeFile({
+    path: relPath,
+    data: base64,
+    directory: Directory.Documents,
+    recursive: true,
+  })
+
+  const { uri } = await Filesystem.getUri({
+    path: relPath,
+    directory: Directory.Documents,
+  })
+
+  try {
+    await Share.share({
+      title: safeName,
+      text: 'Attivro Excel report',
+      files: [uri],
+      dialogTitle: 'Save or share report',
+    })
+    return { filename: safeName, savedTo: relPath, via: 'share' }
+  } catch (e) {
+    if (e instanceof Error && e.name === 'AbortError') {
+      return { filename: safeName, savedTo: relPath, via: 'filesystem' }
+    }
+    if (Capacitor.getPlatform() === 'android') {
+      try {
+        const file = new File([blob], safeName, { type: mime })
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file], title: safeName })
+          return { filename: safeName, savedTo: relPath, via: 'share' }
+        }
+      } catch {
+        /* fall through */
+      }
+    }
+    return { filename: safeName, savedTo: relPath, via: 'filesystem' }
+  }
+}
+
+async function downloadBlob(blob: Blob, filename: string): Promise<DownloadResult> {
+  if (isNativeApp() && Capacitor.isNativePlatform()) {
+    return saveNativeReport(blob, filename)
+  }
+
   const file = new File([blob], filename, {
     type: blob.type || 'application/octet-stream',
   })
 
   if (
-    isNativeApp()
-    && typeof navigator !== 'undefined'
+    typeof navigator !== 'undefined'
     && typeof navigator.share === 'function'
     && navigator.canShare?.({ files: [file] })
   ) {
     try {
       await navigator.share({ files: [file], title: filename })
-      return
+      return { filename, via: 'share' }
     } catch (e) {
-      if (e instanceof Error && e.name === 'AbortError') return
+      if (e instanceof Error && e.name === 'AbortError') {
+        return { filename, via: 'share' }
+      }
     }
   }
 
@@ -110,10 +180,15 @@ async function downloadBlob(blob: Blob, filename: string) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
+  return { filename, via: 'anchor' }
 }
 
 /** Binary download (Excel etc.) */
-export async function apiDownload(path: string, token?: string, fallbackName = 'download.bin') {
+export async function apiDownload(
+  path: string,
+  token?: string,
+  fallbackName = 'download.bin',
+): Promise<DownloadResult> {
   const res = await safeFetch(resolveApiUrl(path), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   })
@@ -121,7 +196,7 @@ export async function apiDownload(path: string, token?: string, fallbackName = '
   const blob = await res.blob()
   const cd = res.headers.get('Content-Disposition') || ''
   const filename = parseFilename(cd, fallbackName)
-  await downloadBlob(blob, filename)
+  return downloadBlob(blob, filename)
 }
 
 export function apiGet<T>(path: string, token?: string) {

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { CalendarCheck, Eye, EyeOff, Lock, Smartphone, UserRound } from 'lucide-react'
+import { CalendarCheck, Eye, EyeOff, Lock, ShieldCheck, Smartphone, UserRound } from 'lucide-react'
 import { isNativeApp } from '../lib/platform'
 import { useAuth } from '../auth/AuthContext'
 import { Spinner } from '../components/ui'
@@ -49,76 +49,76 @@ export function LoginPage() {
       if (tab === 'admin') await loginAdmin(email.trim(), password)
       else await loginEmployee(empCode.trim(), pin)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed')
+      const raw = err instanceof Error ? err.message : 'Login failed'
+      if (/invalid login|invalid credentials/i.test(raw)) {
+        setError(tab === 'admin'
+          ? 'Invalid email or password. Accounts are created only by your organization admin.'
+          : 'Invalid code or PIN. Ask your admin if you were added as an employee.')
+      } else {
+        setError(raw)
+      }
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="login-page">
-      <div className="login-page__glow" aria-hidden />
-      <div className="login-page__grid" aria-hidden />
+    <div className="login-v2">
+      <div className="login-v2__aurora" aria-hidden />
+      <div className="login-v2__grain" aria-hidden />
 
-      <div className="login-shell">
-        <aside className="login-brand" aria-hidden={false}>
-          <div className="login-brand__mark">
-            <CalendarCheck size={28} strokeWidth={2.2} />
+      <div className="login-v2__frame">
+        <header className="login-v2__brand">
+          <div className="login-v2__logo">
+            <CalendarCheck size={26} strokeWidth={2.2} />
           </div>
-          <div className="login-brand__name">Attivro</div>
-          <p className="login-brand__tag">
-            Multi-warehouse attendance, salary & field expenses — one place for every site.
-          </p>
-          <ul className="login-brand__points">
-            <li>Day-wise marking & Excel reports</li>
-            <li>Warehouse-scoped admins & managers</li>
-            <li>Employee PIN portal</li>
-          </ul>
-        </aside>
-
-        <div className="panel login-card">
-          <div className="login-card__hero">
-            <div className="login-card__icon desktop-hide">
-              <CalendarCheck size={22} />
-            </div>
-            <div className="login-card__eyebrow">Welcome back</div>
-            <h1 className="login-card__title">Sign in</h1>
-            <p className="login-card__sub">
-              {tab === 'admin' ? 'Admin email & password' : 'Employee code & PIN'}
-            </p>
+          <div>
+            <h1 className="login-v2__name">Attivro</h1>
+            <p className="login-v2__tag">Attendance · salary · expenses for every warehouse</p>
           </div>
+        </header>
 
-          <div className="login-tabs" role="tablist" aria-label="Sign in as">
+        <div className="login-v2__card">
+          <div className="login-v2__tabs" role="tablist" aria-label="Sign in as">
             <button
               type="button"
               role="tab"
               aria-selected={tab === 'admin'}
+              className={`login-v2__tab${tab === 'admin' ? ' is-active' : ''}`}
               onClick={() => { setTab('admin'); setError('') }}
-              className={`login-tabs__btn${tab === 'admin' ? ' is-active' : ''}`}
             >
-              <Lock size={15} />
+              <Lock size={16} />
               Admin
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={tab === 'employee'}
+              className={`login-v2__tab${tab === 'employee' ? ' is-active' : ''}`}
               onClick={() => { setTab('employee'); setError('') }}
-              className={`login-tabs__btn${tab === 'employee' ? ' is-active' : ''}`}
             >
-              <UserRound size={15} />
+              <UserRound size={16} />
               Employee
             </button>
           </div>
 
-          <form onSubmit={onSubmit} className="login-form">
+          <div className="login-v2__invite">
+            <ShieldCheck size={16} />
+            <span>
+              {tab === 'admin'
+                ? 'Invite-only access. Your admin creates team logins — no public sign-up.'
+                : 'Use the employee code & PIN your admin set when you were added.'}
+            </span>
+          </div>
+
+          <form onSubmit={onSubmit} className="login-v2__form">
             {tab === 'admin' ? (
               <>
                 {!supabaseConfigured && (
                   <div className="alert alert--warn">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY</div>
                 )}
                 <div className="field">
-                  <label htmlFor="login-email">Email</label>
+                  <label htmlFor="login-email">Work email</label>
                   <input
                     id="login-email"
                     type="email"
@@ -196,29 +196,29 @@ export function LoginPage() {
 
             <button
               type="submit"
-              className={`btn btn--primary login-submit${busy ? ' is-loading' : ''}`}
+              className={`btn btn--primary login-v2__submit${busy ? ' is-loading' : ''}`}
               disabled={busy || loading}
             >
               {busy && <Spinner size={16} />}
-              {busy ? 'Signing in…' : 'Continue'}
+              {busy ? 'Signing in…' : 'Sign in securely'}
             </button>
           </form>
 
           {!isNativeApp() && (
-            <Link to="/download" className="login-android-pill">
+            <Link to="/download" className="login-v2__apk">
               <Smartphone size={16} />
-              Get the Android app
+              Install Android app
             </Link>
           )}
 
-          <div className="login-theme-row">
-            <span className="login-theme-row__hint">Theme · {resolved}</span>
-            <div className="login-theme-row__btns" role="group" aria-label="Theme">
+          <div className="login-v2__theme">
+            <span>Theme · {resolved}</span>
+            <div role="group" aria-label="Theme">
               {(['light', 'dark', 'system'] as const).map(t => (
                 <button
                   key={t}
                   type="button"
-                  className={`login-theme-chip${theme === t ? ' is-on' : ''}`}
+                  className={`login-v2__theme-btn${theme === t ? ' is-on' : ''}`}
                   onClick={() => setTheme(t)}
                 >
                   {t}
@@ -227,6 +227,8 @@ export function LoginPage() {
             </div>
           </div>
         </div>
+
+        <p className="login-v2__legal">Authorized staff only · activity may be audited per company policy</p>
       </div>
     </div>
   )
