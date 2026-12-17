@@ -75,7 +75,7 @@ APK binaries are **not** in git. **Path B:** GitHub Actions workflow `release-an
 
 **Signed release (required for CI):** `ANDROID_KEYSTORE_BASE64` (base64 of your `.jks`/`.keystore`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` — reuse the **same** keystore for every publish so users can install updates over the existing app.
 
-Trigger: push to `main` / `master` when mobile-related files change (manifest-only commits and `*.md` are ignored). Manual: **Actions → Release Android APK → Run workflow** with **patch / minor / major** bump.
+Trigger: push to `main` / `master` when mobile-related paths change. Manifest-only bot commits use **`[skip ci]`** so they do not start another release. Manual: **Actions → Release Android APK → Run workflow** with **patch / minor / major** bump.
 
 ### Versioning
 
