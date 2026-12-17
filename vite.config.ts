@@ -2,8 +2,9 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-export default defineConfig({
-  base: './',
+/** Web (Vercel): absolute `/` so `/auth/callback` loads JS. Capacitor: relative `./`. */
+export default defineConfig(({ mode }) => ({
+  base: mode === 'mobile' ? './' : '/',
   plugins: [react(), tailwindcss()],
   build: {
     rollupOptions: {
@@ -31,4 +32,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

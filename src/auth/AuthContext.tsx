@@ -118,9 +118,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const finishSupabaseSession = useCallback(async (accessToken: string) => {
-    await ensureAdminProfile(accessToken)
     await hydrateAdmin(accessToken)
-  }, [ensureAdminProfile, hydrateAdmin])
+  }, [hydrateAdmin])
 
   useEffect(() => {
     let cancelled = false
