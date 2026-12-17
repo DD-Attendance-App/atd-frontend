@@ -1,42 +1,130 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw, Smartphone } from 'lucide-react'
-import { getInstalledAppVersion, isAndroidInAppUpdatesEnabled } from '../../lib/releases/update-service'
+import { Link } from 'react-router-dom'
+import {
+  checkForAppUpdate,
+  getInstalledAppVersion,
+  getUpdateCheckSnapshot,
+  isAndroidInAppUpdatesEnabled,
+  subscribeUpdateChecks,
+  subscribeUpdateSnapshot,
+  type UpdateCheckResult,
+} from '../../lib/releases/update-service'
+
+function formatCheckedAt(ms: number | null): string {
+  if (ms == null) return 'Never'
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(ms)
+  } catch {
+    return new Date(ms).toLocaleString()
+  }
+}
 
 export function AppUpdateSettingsPanel() {
-  const [installed, setInstalled] = useState<string>('')
+  const [versionName, setVersionName] = useState('…')
+  const [versionCode, setVersionCode] = useState<number | null>(null)
+  const [statusLabel, setStatusLabel] = useState(getUpdateCheckSnapshot().statusLabel)
+  const [lastCheckedAt, setLastCheckedAt] = useState<number | null>(getUpdateCheckSnapshot().lastCheckedAt)
+  const [latestLabel, setLatestLabel] = useState('—')
   const [busy, setBusy] = useState(false)
+  const [toast, setToast] = useState('')
 
   useEffect(() => {
     if (!isAndroidInAppUpdatesEnabled()) return
     void getInstalledAppVersion().then(v => {
-      setInstalled(`${v.versionName} (build ${v.versionCode})`)
+      setVersionName(v.versionName)
+      setVersionCode(v.versionCode)
     })
   }, [])
 
+  useEffect(() => {
+    if (!isAndroidInAppUpdatesEnabled()) return
+
+    const unsubSnap = subscribeUpdateSnapshot(snap => {
+      setStatusLabel(snap.statusLabel)
+      setLastCheckedAt(snap.lastCheckedAt)
+      if (snap.latestRelease) {
+        setLatestLabel(`${snap.latestRelease.versionName} (build ${snap.latestRelease.versionCode})`)
+      }
+    })
+
+    const unsubCheck = subscribeUpdateChecks((result: UpdateCheckResult) => {
+      if (result.status === 'up_to_date') {
+        setToast('You are on the latest Attivro build.')
+      } else if (result.status === 'error') {
+        setToast(result.message)
+      } else if (result.status === 'update_available') {
+        setToast(`Update ${result.release.versionName} is available.`)
+      }
+    })
+
+    return () => {
+      unsubSnap()
+      unsubCheck()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(''), 4500)
+    return () => clearTimeout(t)
+  }, [toast])
+
   if (!isAndroidInAppUpdatesEnabled()) return null
 
-  function checkNow() {
+  async function checkNow() {
     setBusy(true)
-    window.dispatchEvent(new Event('attivro:check-updates'))
-    setTimeout(() => setBusy(false), 800)
+    try {
+      await checkForAppUpdate({ manual: true })
+    } finally {
+      setTimeout(() => setBusy(false), 600)
+    }
   }
 
   return (
-    <div className="panel glass-card">
+    <div className="panel glass-card app-update-settings">
       <div className="panel__head">App updates</div>
       <div className="panel__body appearance-stack">
-        <p className="text-muted">
-          Installed: <strong>{installed || '…'}</strong>
-        </p>
-        <p className="text-muted">
-          Attivro checks for updates on launch and when you return to the app. You stay signed in when you update.
-        </p>
-        <button type="button" className="btn btn--secondary" disabled={busy} onClick={checkNow}>
-          <RefreshCw size={16} /> Check for updates
+        <dl className="app-update-settings__grid">
+          <div>
+            <dt>Installed version</dt>
+            <dd>{versionName}</dd>
+          </div>
+          <div>
+            <dt>Installed build</dt>
+            <dd>{versionCode != null ? versionCode : '…'}</dd>
+          </div>
+          <div>
+            <dt>Latest available</dt>
+            <dd>{latestLabel}</dd>
+          </div>
+          <div>
+            <dt>Update status</dt>
+            <dd>{statusLabel}</dd>
+          </div>
+          <div className="app-update-settings__wide">
+            <dt>Last checked</dt>
+            <dd>{formatCheckedAt(lastCheckedAt)}</dd>
+          </div>
+        </dl>
+
+        <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => void checkNow()}>
+          <RefreshCw size={16} className={busy ? 'spin' : undefined} /> Check for updates
         </button>
+
+        {toast && (
+          <p role="status" className="text-muted" style={{ margin: 0 }} aria-live="polite">
+            {toast}
+          </p>
+        )}
+
         <p className="text-muted app-update-dialog__hint">
-          <Smartphone size={14} style={{ verticalAlign: 'middle' }} /> If install is blocked, enable
-          &quot;Install unknown apps&quot; for Attivro in Android settings, or use the website download page.
+          <Smartphone size={14} style={{ verticalAlign: 'middle' }} /> Attivro checks for updates when you open or
+          return to the app. If install is blocked, enable &quot;Install unknown apps&quot; for Attivro, or use{' '}
+          <Link to="/download">the download page</Link>.
         </p>
       </div>
     </div>

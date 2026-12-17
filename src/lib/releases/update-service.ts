@@ -17,7 +17,14 @@ export type UpdateCheckResult =
   | { status: 'update_available'; installed: AppVersionInfo; release: ReleaseManifest; mandatory: boolean }
   | { status: 'error'; message: string }
 
+export type UpdateCheckSnapshot = {
+  lastCheckedAt: number | null
+  statusLabel: string
+  latestRelease: ReleaseManifest | null
+}
+
 type Listener = (result: UpdateCheckResult) => void
+type SnapshotListener = (snapshot: UpdateCheckSnapshot) => void
 
 let lastAutoCheckAt = 0
 let remindLaterUntil = 0
@@ -25,9 +32,38 @@ let dismissedVersionCode = 0
 let dialogOpen = false
 let checkInFlight: Promise<UpdateCheckResult> | null = null
 const listeners = new Set<Listener>()
+const snapshotListeners = new Set<SnapshotListener>()
+
+let snapshot: UpdateCheckSnapshot = {
+  lastCheckedAt: null,
+  statusLabel: 'Not checked yet',
+  latestRelease: null,
+}
+
+function emitSnapshot() {
+  const copy = { ...snapshot, latestRelease: snapshot.latestRelease }
+  for (const l of snapshotListeners) l(copy)
+}
+
+function patchSnapshot(patch: Partial<UpdateCheckSnapshot>) {
+  snapshot = { ...snapshot, ...patch }
+  emitSnapshot()
+}
 
 export function isAndroidInAppUpdatesEnabled(): boolean {
   return isNativeApp() && nativePlatform() === 'android'
+}
+
+export function getUpdateCheckSnapshot(): UpdateCheckSnapshot {
+  return { ...snapshot, latestRelease: snapshot.latestRelease }
+}
+
+export function subscribeUpdateSnapshot(listener: SnapshotListener) {
+  snapshotListeners.add(listener)
+  listener(getUpdateCheckSnapshot())
+  return () => {
+    snapshotListeners.delete(listener)
+  }
 }
 
 export function setUpdateDialogOpen(open: boolean) {
@@ -41,7 +77,9 @@ export function remindUpdateLater(versionCode?: number) {
 
 export function subscribeUpdateChecks(listener: Listener) {
   listeners.add(listener)
-  return () => listeners.delete(listener)
+  return () => {
+    listeners.delete(listener)
+  }
 }
 
 function notify(result: UpdateCheckResult) {
@@ -65,6 +103,10 @@ export async function checkForAppUpdate(options?: {
 
   const manual = options?.manual === true
   const now = Date.now()
+  if (manual) {
+    patchSnapshot({ statusLabel: 'Checking for updates…' })
+  }
+
   if (!manual && !options?.bypassThrottle) {
     if (dialogOpen) return { status: 'up_to_date', installed: await getInstalledAppVersion() }
     if (now < remindLaterUntil) return { status: 'up_to_date', installed: await getInstalledAppVersion() }
@@ -85,22 +127,42 @@ export async function checkForAppUpdate(options?: {
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Update check failed'
         const result: UpdateCheckResult = { status: 'error', message }
+        patchSnapshot({
+          lastCheckedAt: Date.now(),
+          statusLabel: message,
+        })
         if (manual) notify(result)
         return result
       }
 
+      patchSnapshot({
+        lastCheckedAt: Date.now(),
+        latestRelease: release,
+      })
+
       const cmp = compareVersionCode(installed.versionCode, release.versionCode)
       if (cmp !== 'upgrade') {
+        const label =
+          cmp === 'same'
+            ? 'You are on the latest Attivro build'
+            : 'Installed build is newer than the published release'
+        patchSnapshot({ statusLabel: label })
         const result: UpdateCheckResult = { status: 'up_to_date', installed }
         if (manual) notify(result)
         return result
       }
 
       if (!manual && release.versionCode === dismissedVersionCode && now < remindLaterUntil) {
+        patchSnapshot({ statusLabel: `Update ${release.versionName} postponed` })
         return { status: 'up_to_date', installed }
       }
 
       const mandatory = isExplicitlyMandatoryUpdate(release)
+      patchSnapshot({
+        statusLabel: mandatory
+          ? `Required update: ${release.versionName} (build ${release.versionCode})`
+          : `Update available: ${release.versionName} (build ${release.versionCode})`,
+      })
       const result: UpdateCheckResult = {
         status: 'update_available',
         installed,

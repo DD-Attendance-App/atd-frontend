@@ -25,6 +25,20 @@ function isTrustedApkUrl(apkUrl) {
   }
 }
 
+function compareVersionCode(installed, remote) {
+  if (remote > installed) return 'upgrade'
+  if (remote < installed) return 'downgrade'
+  return 'same'
+}
+
+describe('version comparison', () => {
+  it('requires remote versionCode above installed for upgrades', () => {
+    assert.equal(compareVersionCode(2, 2), 'same')
+    assert.equal(compareVersionCode(2, 3), 'upgrade')
+    assert.equal(compareVersionCode(3, 2), 'downgrade')
+  })
+})
+
 describe('release manifest helpers', () => {
   it('normalizes legacy manifest', () => {
     const m = normalizeReleaseManifest({

@@ -9,6 +9,7 @@ import { invalidateAfterAttendanceSettings } from '../../lib/invalidate'
 import type { AttendanceSetting } from '../../types'
 import { LeaveBonusRulesPanel } from './LeaveBonusRulesPanel'
 import { tenantQueryKey } from '../../lib/tenant-query'
+import { AppUpdateSettingsPanel } from '../../components/updates/AppUpdateSettingsPanel'
 
 const CALC_TYPES = [
   { value: 'present', label: 'Present — no deduction' },
@@ -170,6 +171,8 @@ export function SettingsPage() {
 
       {error && <Alert variant="danger">{(error as Error).message}</Alert>}
       {msg && <Alert variant={/fail|error|cannot|Cannot/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>}
+
+      <AppUpdateSettingsPanel />
 
       {isLoading && <LoadingState label="Loading settings…" rows={4} />}
 

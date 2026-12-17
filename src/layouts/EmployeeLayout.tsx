@@ -1,5 +1,5 @@
 import {
-  CalendarCheck, CalendarDays, ClipboardList, Home, IndianRupee, LogOut, Wallet,
+  CalendarCheck, CalendarDays, ClipboardList, Home, IndianRupee, LogOut, Settings, Wallet,
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -39,9 +39,14 @@ export function EmployeeLayout() {
             <div className="app-shell__brand-sub">Employee portal</div>
           </div>
         </NavLink>
-        <button type="button" className="btn emp-topbar__logout" onClick={onLogout} aria-label="Log out">
-          <LogOut size={16} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <NavLink to="/employee/settings" className="btn btn--ghost btn--sm app-shell__icon-btn" aria-label="Settings">
+            <Settings size={16} />
+          </NavLink>
+          <button type="button" className="btn emp-topbar__logout" onClick={onLogout} aria-label="Log out">
+            <LogOut size={16} />
+          </button>
+        </div>
       </header>
 
       <div className="app-shell__body">
@@ -72,6 +77,13 @@ export function EmployeeLayout() {
           </nav>
 
           <div className="app-shell__sidebar-footer">
+            <NavLink
+              to="/employee/settings"
+              className={`app-shell__side-link${isActive('/employee/settings') ? ' is-active' : ''}`}
+            >
+              <Settings size={18} />
+              <span>Settings</span>
+            </NavLink>
             <div className="emp-sidebar-user">
               <div className="emp-sidebar-user__name">{employee?.name}</div>
               <div className="emp-sidebar-user__code">{employee?.emp_code}</div>

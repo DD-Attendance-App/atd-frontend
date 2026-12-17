@@ -40,6 +40,7 @@ const EmployeeAttendancePage = lazy(() => import('./pages/employee/AttendancePag
 const EmployeeSalaryPage = lazy(() => import('./pages/employee/SalaryPage').then(m => ({ default: m.EmployeeSalaryPage })))
 const EmployeeRequestsPage = lazy(() => import('./pages/employee/RequestsPage').then(m => ({ default: m.EmployeeRequestsPage })))
 const EmployeeExpensesPage = lazy(() => import('./pages/employee/ExpensesPage').then(m => ({ default: m.EmployeeExpensesPage })))
+const EmployeeSettingsPage = lazy(() => import('./pages/employee/SettingsPage').then(m => ({ default: m.EmployeeSettingsPage })))
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage').then(m => ({ default: m.PlaceholderPage })))
 const DownloadAppPage = lazy(() => import('./pages/DownloadAppPage').then(m => ({ default: m.DownloadAppPage })))
 const PlatformDashboardPage = lazy(() => import('./pages/platform/PlatformDashboardPage').then(m => ({ default: m.PlatformDashboardPage })))
@@ -125,6 +126,7 @@ export default function App() {
                   <Route path="salary" element={<L><EmployeeSalaryPage /></L>} />
                   <Route path="expenses" element={<L><EmployeeExpensesPage /></L>} />
                   <Route path="requests" element={<L><EmployeeRequestsPage /></L>} />
+                  <Route path="settings" element={<L><EmployeeSettingsPage /></L>} />
                 </Route>
               </Route>
 

@@ -167,6 +167,13 @@ public class AttivroAppUpdatePlugin extends Plugin {
             int flags = Build.VERSION.SDK_INT >= 28
                     ? PackageManager.GET_SIGNING_CERTIFICATES
                     : PackageManager.GET_SIGNATURES;
+
+            PackageInfo installedInfo = pm.getPackageInfo(getContext().getPackageName(), flags);
+            long installedVc = Build.VERSION.SDK_INT >= 28
+                    ? installedInfo.getLongVersionCode()
+                    : installedInfo.versionCode;
+            String installedSigning = readSigningSha256(installedInfo);
+
             PackageInfo archive = pm.getPackageArchiveInfo(path, flags);
             if (archive == null) {
                 JSObject bad = new JSObject();
@@ -187,23 +194,37 @@ public class AttivroAppUpdatePlugin extends Plugin {
                 return;
             }
             long vc = Build.VERSION.SDK_INT >= 28 ? archive.getLongVersionCode() : archive.versionCode;
+            if ((int) vc <= (int) installedVc) {
+                JSObject bad = new JSObject();
+                bad.put("ok", false);
+                bad.put("reason", "downgrade_blocked");
+                call.resolve(bad);
+                return;
+            }
             if ((int) vc != expectedVersionCode.intValue()) {
                 JSObject bad = new JSObject();
                 bad.put("ok", false);
-                bad.put("reason", (int) vc < expectedVersionCode ? "downgrade_blocked" : "version_mismatch");
+                bad.put("reason", "version_mismatch");
                 call.resolve(bad);
                 return;
             }
 
             String signingSha = readSigningSha256(archive);
-            if (expectedSigning != null && !expectedSigning.isEmpty()) {
-                if (signingSha == null || !expectedSigning.equalsIgnoreCase(signingSha)) {
-                    JSObject bad = new JSObject();
-                    bad.put("ok", false);
-                    bad.put("reason", "signing_mismatch");
-                    call.resolve(bad);
-                    return;
-                }
+            if (installedSigning == null || signingSha == null
+                    || !installedSigning.equalsIgnoreCase(signingSha)) {
+                JSObject bad = new JSObject();
+                bad.put("ok", false);
+                bad.put("reason", "signing_mismatch");
+                call.resolve(bad);
+                return;
+            }
+            if (expectedSigning != null && !expectedSigning.isEmpty()
+                    && !expectedSigning.equalsIgnoreCase(signingSha)) {
+                JSObject bad = new JSObject();
+                bad.put("ok", false);
+                bad.put("reason", "signing_mismatch");
+                call.resolve(bad);
+                return;
             }
 
             JSObject ok = new JSObject();

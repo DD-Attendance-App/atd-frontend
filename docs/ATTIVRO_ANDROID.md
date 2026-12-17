@@ -87,7 +87,7 @@ Trigger: push to `main` / `master` when mobile-related paths change. Manifest-on
 ### In-app updates (Android shell only)
 
 - Native app reads the same manifest URL as the website (`VITE_RELEASE_MANIFEST_URL` optional override).
-- Checks on launch / resume (throttled) plus **Appearance → App updates → Check for updates**.
+- Checks on launch / resume (throttled) plus **Settings → App updates → Check for updates** (admin and employee).
 - Downloads only from trusted `*.supabase.co/.../app-releases/` HTTPS URLs; verifies SHA-256, package, version, and signing cert before install.
 - `mandatory` stays **false** unless explicitly set in the manifest.
 
