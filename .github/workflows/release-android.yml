@@ -12,9 +12,6 @@ on:
       - 'package-lock.json'
       - 'vite.config.ts'
       - '.github/workflows/release-android.yml'
-    paths-ignore:
-      - 'public/releases/attivro-release.json'
-      - '**/*.md'
   workflow_dispatch:
     inputs:
       bump:
