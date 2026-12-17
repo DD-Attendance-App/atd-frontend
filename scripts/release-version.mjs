@@ -73,7 +73,15 @@ let nextName
 if (gradleCode > publishedCode) {
   nextCode = gradleCode
   nextName = gradleName
-  console.log(`Reusing pre-bumped Gradle version ${nextName} (${nextCode})`)
+  if (nextName === publishedName) {
+    nextName = bumpSemver(publishedName || gradleName, bump)
+  }
+  if (nextName !== gradleName) {
+    writeGradle(text, nextName, nextCode)
+    console.log(`Aligned Gradle versionName to ${nextName} (${nextCode})`)
+  } else {
+    console.log(`Reusing pre-bumped Gradle version ${nextName} (${nextCode})`)
+  }
 } else {
   nextCode = publishedCode + 1
   nextName = bumpSemver(publishedName || gradleName, bump)

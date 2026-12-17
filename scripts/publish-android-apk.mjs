@@ -84,7 +84,14 @@ const { error: uploadError } = await supabase.storage.from(bucket).upload(object
 })
 
 if (uploadError) {
-  console.error('Upload failed:', uploadError.message)
+  const detail = uploadError.message || String(uploadError)
+  if (/already exists|duplicate/i.test(detail)) {
+    console.error(
+      `Upload rejected (object exists): ${objectKey}. Bump versionCode/versionName — never overwrite published APKs.`,
+    )
+  } else {
+    console.error('Upload failed:', detail)
+  }
   process.exit(1)
 }
 
