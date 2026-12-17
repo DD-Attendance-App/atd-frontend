@@ -9,6 +9,9 @@ import {
 import type { ReleaseManifest } from '../../lib/releases/manifest'
 import type { AppVersionInfo } from '../../plugins/attivro-app-update'
 import { AppUpdateDialog } from './AppUpdateDialog'
+import { UpdateErrorBoundary } from './UpdateErrorBoundary'
+
+const STARTUP_DEFER_MS = 250
 
 export function AppUpdateHost() {
   const [dialog, setDialog] = useState<{
@@ -20,7 +23,14 @@ export function AppUpdateHost() {
 
   useEffect(() => {
     if (!isAndroidInAppUpdatesEnabled()) return
-    return startAndroidUpdateLifecycle()
+    let cleanup: (() => void) | undefined
+    const timer = window.setTimeout(() => {
+      cleanup = startAndroidUpdateLifecycle()
+    }, STARTUP_DEFER_MS)
+    return () => {
+      window.clearTimeout(timer)
+      cleanup?.()
+    }
   }, [])
 
   useEffect(() => {
@@ -45,7 +55,7 @@ export function AppUpdateHost() {
 
   useEffect(() => {
     const onManual = () => {
-      void checkForAppUpdate({ manual: true })
+      void checkForAppUpdate({ manual: true }).catch(() => {})
     }
     window.addEventListener('attivro:check-updates', onManual)
     return () => window.removeEventListener('attivro:check-updates', onManual)
@@ -60,7 +70,7 @@ export function AppUpdateHost() {
   if (!isAndroidInAppUpdatesEnabled()) return null
 
   return (
-    <>
+    <UpdateErrorBoundary>
       {manualMessage && (
         <div role="status" className="app-update-toast" aria-live="polite">
           {manualMessage}
@@ -75,6 +85,6 @@ export function AppUpdateHost() {
           onClose={() => setDialog(null)}
         />
       )}
-    </>
+    </UpdateErrorBoundary>
   )
 }

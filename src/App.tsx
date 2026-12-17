@@ -72,9 +72,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <AppUpdateHost />
           <TenantCacheBridge>
           <AppRouter>
+            <AppUpdateHost />
             <Routes>
               <Route path="/" element={<LoginPage />} />
               <Route path="/login" element={<Navigate to="/" replace />} />

@@ -120,7 +120,17 @@ export async function checkForAppUpdate(options?: {
   checkInFlight = (async () => {
     try {
       lastAutoCheckAt = Date.now()
-      const installed = await getInstalledAppVersion()
+      let installed: AppVersionInfo
+      try {
+        installed = await getInstalledAppVersion()
+      } catch {
+        const result: UpdateCheckResult = {
+          status: 'error',
+          message: 'Could not read installed app version',
+        }
+        if (manual) notify(result)
+        return result
+      }
       let release: ReleaseManifest
       try {
         release = await fetchReleaseManifest()
@@ -171,6 +181,12 @@ export async function checkForAppUpdate(options?: {
       }
       notify(result)
       return result
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Update check failed'
+      const result: UpdateCheckResult = { status: 'error', message }
+      patchSnapshot({ lastCheckedAt: Date.now(), statusLabel: message })
+      if (manual) notify(result)
+      return result
     } finally {
       checkInFlight = null
     }
@@ -182,10 +198,10 @@ export async function checkForAppUpdate(options?: {
 export function startAndroidUpdateLifecycle() {
   if (!isAndroidInAppUpdatesEnabled()) return () => {}
 
-  void checkForAppUpdate({ bypassThrottle: true })
+  void checkForAppUpdate({ bypassThrottle: true }).catch(() => {})
 
   const sub = App.addListener('appStateChange', ({ isActive }) => {
-    if (isActive) void checkForAppUpdate()
+    if (isActive) void checkForAppUpdate().catch(() => {})
   })
 
   return () => {

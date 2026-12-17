@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CalendarCheck, Download, Smartphone, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import type { ReleaseManifest } from '../../lib/releases/manifest'
+import { isNativeApp } from '../../lib/platform'
 import type { AppVersionInfo } from '../../plugins/attivro-app-update'
 import { AttivroAppUpdate } from '../../plugins/attivro-app-update'
 import { remindUpdateLater, setUpdateDialogOpen } from '../../lib/releases/update-service'
@@ -150,7 +150,12 @@ export function AppUpdateDialog({ open, mandatory, installed, release, onClose }
 
             <p className="text-muted app-update-dialog__fallback">
               Prefer the browser?{' '}
-              <Link to="/download" onClick={onClose}>Open the download page</Link>
+              <a
+                href={isNativeApp() ? '#/download' : '/download'}
+                onClick={() => onClose()}
+              >
+                Open the download page
+              </a>
             </p>
           </div>
         </div>
