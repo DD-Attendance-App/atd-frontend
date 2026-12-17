@@ -44,6 +44,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Use CI-friendly Gradle JDK settings
+        run: |
+          sed -i '/^org.gradle.java.home=/d' android/gradle.properties
+          sed -i '/^org.gradle.java.installations.paths=/d' android/gradle.properties
+
       - name: Build mobile web assets
         run: npm run build:mobile && npx cap sync android
         env:
@@ -53,11 +58,6 @@ jobs:
           VITE_APP_SIGNUP: ${{ secrets.VITE_APP_SIGNUP }}
           VITE_AUTH_GOOGLE: ${{ secrets.VITE_AUTH_GOOGLE }}
           VITE_PUBLIC_REGISTRATION: ${{ secrets.VITE_PUBLIC_REGISTRATION }}
-
-      - name: Use CI-friendly Gradle JDK settings
-        run: |
-          sed -i '/^org.gradle.java.home=/d' android/gradle.properties
-          sed -i '/^org.gradle.java.installations.paths=/d' android/gradle.properties
 
       - name: Prepare release keystore
         env:
