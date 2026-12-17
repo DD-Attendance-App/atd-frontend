@@ -176,21 +176,21 @@ export function LoginPage() {
           </div>
           <h1>Run attendance &amp; payroll in 3 simple steps</h1>
           <ul className="auth-gate__steps">
-            <li className="auth-gate__step">
+            <li className="auth-gate__step" style={{ ['--i' as string]: 0 }}>
               <div className="auth-gate__step-icon" aria-hidden><Building2 size={20} /></div>
               <div>
                 <strong>Create workspace</strong>
                 <span>Sign up and set up your company in minutes.</span>
               </div>
             </li>
-            <li className="auth-gate__step">
+            <li className="auth-gate__step" style={{ ['--i' as string]: 1 }}>
               <div className="auth-gate__step-icon" aria-hidden><Users size={20} /></div>
               <div>
                 <strong>Add sites &amp; team</strong>
                 <span>Employees, roles, and warehouse locations.</span>
               </div>
             </li>
-            <li className="auth-gate__step">
+            <li className="auth-gate__step" style={{ ['--i' as string]: 2 }}>
               <div className="auth-gate__step-icon" aria-hidden><ClipboardCheck size={20} /></div>
               <div>
                 <strong>Mark &amp; export</strong>
@@ -241,32 +241,13 @@ export function LoginPage() {
               </button>
             </nav>
 
-            {portalTab === 'admin' && regOpen && (
-              <nav className="auth-gate__account-pills" role="tablist" aria-label="Account">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={adminAccountTab === 'signin'}
-                  className={adminAccountTab === 'signin' ? 'is-active' : ''}
-                  onClick={() => { setAdminAccountTab('signin'); setError(''); setInfo('') }}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={adminAccountTab === 'register'}
-                  className={adminAccountTab === 'register' ? 'is-active' : ''}
-                  onClick={() => { setAdminAccountTab('register'); setError(''); setInfo('') }}
-                >
-                  Create account
-                </button>
-              </nav>
-            )}
             </div>
 
             <div className="auth-gate__form-scroll">
-            <div className="auth-gate__form-slot">
+            <div
+              className="auth-gate__form-slot"
+              key={`${portalTab}-${adminAccountTab}-${adminMode}`}
+            >
             {portalTab === 'admin' ? (
               adminAccountTab === 'register' && regOpen ? (
                 <AdminRegisterForm
@@ -406,16 +387,6 @@ export function LoginPage() {
                     </button>
                   )}
 
-                  {regOpen ? (
-                    <p className="auth-gate__swap">
-                      Don&apos;t have an account?{' '}
-                      <button type="button" onClick={() => { setAdminAccountTab('register'); setError(''); setInfo('') }}>
-                        Sign up now
-                      </button>
-                    </p>
-                  ) : (
-                    <p className="auth-gate__swap">Need access? Ask your organization admin for an invite.</p>
-                  )}
                 </>
               )
             ) : (
@@ -474,21 +445,34 @@ export function LoginPage() {
                 <div className="auth-gate__balance-oauth" />
                 {showPhone && <div className="auth-gate__balance-otp" />}
               </div>
-              <p className="auth-gate__swap auth-gate__swap--employee">
-                PIN reset? Contact your site admin.
-              </p>
               </>
             )}
-
-            {portalTab === 'admin' && adminAccountTab === 'register' && regOpen && (
-              <p className="auth-gate__swap">
-                Already have an account?{' '}
-                <button type="button" onClick={() => { setAdminAccountTab('signin'); setError('') }}>
-                  Login
-                </button>
-              </p>
-            )}
             </div>
+            </div>
+
+            <div className="auth-gate__form-swap" aria-live="polite">
+              {portalTab === 'admin' && regOpen && adminAccountTab === 'signin' ? (
+                <p className="auth-gate__swap">
+                  New here?{' '}
+                  <button
+                    type="button"
+                    onClick={() => { setAdminAccountTab('register'); setError(''); setInfo('') }}
+                  >
+                    Create an account
+                  </button>
+                </p>
+              ) : portalTab === 'admin' && regOpen && adminAccountTab === 'register' ? (
+                <p className="auth-gate__swap">
+                  Already have an account?{' '}
+                  <button type="button" onClick={() => { setAdminAccountTab('signin'); setError('') }}>
+                    Sign in
+                  </button>
+                </p>
+              ) : portalTab === 'admin' && !regOpen ? (
+                <p className="auth-gate__swap">Need access? Ask your organization admin for an invite.</p>
+              ) : portalTab === 'employee' ? (
+                <p className="auth-gate__swap auth-gate__swap--employee">PIN reset? Contact your site admin.</p>
+              ) : null}
             </div>
 
             {!isNativeApp() && (
