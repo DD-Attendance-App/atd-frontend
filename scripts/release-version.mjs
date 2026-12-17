@@ -1,5 +1,6 @@
 /**
  * Allocate the next Android release version before CI builds the APK.
+ * CI invokes this on each release job after syncing with origin/main.
  * Usage: node scripts/release-version.mjs --bump patch|minor|major
  */
 import { readFileSync, writeFileSync } from 'node:fs'
