@@ -28,6 +28,7 @@ export type AdminUser = {
   company_id?: string | null
   company_ids?: string[]
   company_role?: string | null
+  company_name?: string | null
   email_verified?: boolean
 }
 
@@ -54,6 +55,8 @@ type AuthState = {
   updatePassword: (password: string) => Promise<void>
   resendSignupEmail: (email: string) => Promise<void>
   logout: () => Promise<void>
+  /** Reload /api/auth/me after profile or workspace changes */
+  refreshAdminProfile: () => Promise<void>
   /** After OAuth / magic link — profile + /me before routing into /admin */
   bootstrapAdminSession: (accessToken: string) => Promise<void>
 }
@@ -77,9 +80,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await apiPost<{ ok: boolean }>('/api/auth/bootstrap-profile', {}, token)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : ''
-      if (/duplicate|already set up|23505/i.test(msg)) return
+      const probe = await apiGet<{ type: string; user: AdminUser }>('/api/auth/me', token).catch(() => null)
+      if (probe?.type === 'admin' && probe.user?.id) return
       throw e
+    }
+    const me = await apiGet<{ type: string; user: AdminUser }>('/api/auth/me', token)
+    if (me.type !== 'admin' || !me.user?.id) {
+      throw new Error('Profile provisioning failed for authenticated user')
     }
   }, [])
 
@@ -330,6 +337,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await hydrateEmployee(res.token)
   }, [hydrateEmployee])
 
+  const refreshAdminProfile = useCallback(async () => {
+    const token = adminToken ?? (supabase ? (await supabase.auth.getSession()).data.session?.access_token : null)
+    if (!token) return
+    const me = await apiGet<{ type: string; user: AdminUser }>('/api/auth/me', token)
+    if (me.type !== 'admin') return
+    setAdmin({
+      ...me.user,
+      is_super_admin: Boolean(me.user.is_super_admin) || me.user.role === 'super_admin',
+    })
+    setActiveCompanyId(me.user.company_id ?? null)
+  }, [adminToken])
+
   const bootstrapAdminSession = useCallback(async (accessToken: string) => {
     await finishSupabaseSession(accessToken)
     setLoading(false)
@@ -360,13 +379,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updatePassword,
       resendSignupEmail,
       logout,
+      refreshAdminProfile,
       bootstrapAdminSession,
     }),
     [
       loading, admin, adminToken, employee, empToken,
       loginAdmin, registerAdmin, loginWithGoogle, sendPhoneOtp, verifyPhoneOtp,
       loginEmployee, requestPasswordReset, updatePassword, resendSignupEmail, logout,
-      bootstrapAdminSession,
+      refreshAdminProfile, bootstrapAdminSession,
     ],
   )
 

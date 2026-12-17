@@ -5307,6 +5307,30 @@ html[data-theme="dark"] .glass-card {
   font-size: 1.125rem;
   margin: 0 0 4px;
 }
+.profile-card__main {
+  flex: 1;
+  min-width: 0;
+}
+.profile-card__edit {
+  margin: 4px 0 8px;
+  padding-left: 0;
+}
+.profile-card__name-input {
+  width: 100%;
+  font-weight: 900;
+  font-size: 1.05rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  background: var(--panel);
+  color: var(--text);
+}
+.profile-card__edit-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 .app-update-toast {
   position: fixed;
   z-index: 400;

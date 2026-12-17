@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import { AuthScreenShell } from '../../components/auth/AuthScreenShell'
 import { WorkspacePreparing } from '../../components/WorkspacePreparing'
 import { oauthParamsFromLocation } from '../../lib/oauth-params'
 import { humanizeApiError } from '../../lib/humanize-api-error'
@@ -55,10 +56,6 @@ export function AuthCallbackPage() {
       } catch (e) {
         if (!cancelled) {
           const raw = e instanceof Error ? e.message : 'Could not complete sign-in'
-          if (/duplicate key|user_profiles_pkey|already set up/i.test(raw)) {
-            goNext()
-            return
-          }
           setError(humanizeApiError(raw))
         }
       } finally {
@@ -116,19 +113,18 @@ export function AuthCallbackPage() {
 
   if (error) {
     return (
-      <div className="onboard-overlay onboard-overlay--boot">
-        <div className="onboard-overlay__backdrop" aria-hidden />
-        <div className="onboard-overlay__center">
-          <div className="workspace-boot glass-card" style={{ maxWidth: 400 }}>
-            <div className="alert alert--danger" style={{ marginBottom: 14, textAlign: 'left' }}>{error}</div>
-            <button type="button" className="btn btn--primary" style={{ width: '100%' }} onClick={() => navigate('/', { replace: true })}>
-              Back to sign in
-            </button>
-          </div>
-        </div>
-      </div>
+      <AuthScreenShell title="Sign-in problem" subtitle="We could not finish connecting your account." backHref="/" backLabel="Back to sign in">
+        <div className="alert alert--danger">{error}</div>
+        <button type="button" className="auth-btn auth-btn--primary" onClick={() => navigate('/', { replace: true })}>
+          Try again
+        </button>
+      </AuthScreenShell>
     )
   }
 
-  return <WorkspacePreparing label="Signing you in…" />
+  return (
+    <AuthScreenShell title="Signing you in" subtitle="Completing Google authentication…" showBrand>
+      <WorkspacePreparing label="Signing you in…" />
+    </AuthScreenShell>
+  )
 }

@@ -1,7 +1,10 @@
-import { ArrowLeft, LogOut } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowLeft, LogOut, Pencil } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
-import { PageHeader, PageStack, PageSticky } from '../../../components/ui'
+import { PageHeader, PageStack, PageSticky, Spinner } from '../../../components/ui'
+import { apiPatch } from '../../../lib/api'
+import { humanizeApiError } from '../../../lib/humanize-api-error'
 
 function initials(name?: string | null, email?: string | null) {
   const base = (name || email || 'A').trim()
@@ -11,13 +14,40 @@ function initials(name?: string | null, email?: string | null) {
 }
 
 export function AdminProfilePage() {
-  const { admin, logout } = useAuth()
+  const { admin, adminToken, logout, refreshAdminProfile } = useAuth()
   const navigate = useNavigate()
+  const [editing, setEditing] = useState(false)
+  const [displayName, setDisplayName] = useState(admin?.display_name ?? '')
+  const [saveError, setSaveError] = useState('')
+  const [saveBusy, setSaveBusy] = useState(false)
 
   async function onSignOut() {
     if (!window.confirm('Sign out of Attivro on this device?')) return
     await logout()
     navigate('/', { replace: true })
+  }
+
+  async function onSaveName() {
+    setSaveError('')
+    const trimmed = displayName.trim()
+    if (!trimmed) {
+      setSaveError('Display name is required')
+      return
+    }
+    setSaveBusy(true)
+    try {
+      await apiPatch<{ ok: boolean; display_name: string }>(
+        '/api/auth/profile',
+        { display_name: trimmed },
+        adminToken!,
+      )
+      await refreshAdminProfile()
+      setEditing(false)
+    } catch (e) {
+      setSaveError(humanizeApiError(e instanceof Error ? e.message : 'Save failed'))
+    } finally {
+      setSaveBusy(false)
+    }
   }
 
   return (
@@ -37,23 +67,61 @@ export function AdminProfilePage() {
         <div className="profile-card__avatar" aria-hidden>
           {initials(admin?.display_name, admin?.email)}
         </div>
-        <div>
-          <p className="profile-card__name">{admin?.display_name || 'Admin'}</p>
+        <div className="profile-card__main">
+          {editing ? (
+            <>
+              <label className="sr-only" htmlFor="profile-name">Display name</label>
+              <input
+                id="profile-name"
+                className="profile-card__name-input"
+                value={displayName}
+                onChange={e => setDisplayName(e.target.value)}
+                autoFocus
+              />
+              {saveError && <p className="field-error" role="alert">{saveError}</p>}
+              <div className="profile-card__edit-actions">
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setEditing(false); setDisplayName(admin?.display_name ?? '') }}>
+                  Cancel
+                </button>
+                <button type="button" className="btn btn--primary btn--sm" disabled={saveBusy} onClick={() => void onSaveName()}>
+                  {saveBusy && <Spinner size={14} />}
+                  Save
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="profile-card__name">{admin?.display_name || 'Admin'}</p>
+              <button type="button" className="btn btn--ghost btn--sm profile-card__edit" onClick={() => setEditing(true)}>
+                <Pencil size={14} /> Edit name
+              </button>
+            </>
+          )}
           <p className="text-muted">{admin?.email || '—'}</p>
           <p className="text-muted" style={{ fontSize: '0.8125rem' }}>
             Role: {admin?.company_role || admin?.role || 'admin'}
           </p>
+          {admin?.company_name && (
+            <p className="text-muted" style={{ fontSize: '0.8125rem' }}>
+              Workspace: {admin.company_name}
+            </p>
+          )}
         </div>
       </div>
 
       <div className="panel">
         <div className="panel__body">
+          <h3 className="panel__title" style={{ marginTop: 0 }}>Account security</h3>
           <p className="text-muted" style={{ marginBottom: 12 }}>
-            Password and Google sign-in are managed through the same credentials you used to register.
+            {admin?.email
+              ? 'Update your password via email. Google sign-in continues to use your Google account.'
+              : 'You signed in with Google. Manage your Google account security in Google settings.'}
           </p>
-          <Link to="/auth/forgot-password" className="btn btn--secondary btn--sm">
-            Reset password via email
-          </Link>
+          {admin?.email && (
+            <Link to="/auth/forgot-password" className="btn btn--secondary btn--sm">
+              Send password reset email
+            </Link>
+          )}
         </div>
       </div>
 

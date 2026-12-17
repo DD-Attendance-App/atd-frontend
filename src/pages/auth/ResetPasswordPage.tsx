@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { CalendarCheck, Eye, EyeOff, Lock } from 'lucide-react'
+import { Eye, EyeOff, Lock } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
+import { AuthScreenShell } from '../../components/auth/AuthScreenShell'
 import { Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
+import { isNativeApp } from '../../lib/platform'
 
 export function ResetPasswordPage() {
   const { updatePassword, admin, loading } = useAuth()
@@ -13,6 +15,8 @@ export function ResetPasswordPage() {
   const [confirm, setConfirm] = useState('')
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
+  const [pwError, setPwError] = useState('')
+  const [confirmError, setConfirmError] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -40,14 +44,18 @@ export function ResetPasswordPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    setPwError('')
+    setConfirmError('')
+    let invalid = false
     if (password.length < 6) {
-      setError('Password must be at least 6 characters')
-      return
+      setPwError('Password must be at least 6 characters')
+      invalid = true
     }
     if (password !== confirm) {
-      setError('Passwords do not match')
-      return
+      setConfirmError('Passwords do not match')
+      invalid = true
     }
+    if (invalid) return
     setBusy(true)
     try {
       await updatePassword(password)
@@ -60,67 +68,68 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <div className="auth-split auth-split--narrow">
-      <div className="auth-split__glow" aria-hidden />
-      <div className="auth-split__panel-wrap">
-        <div className="auth-split__panel glass-card">
-          <div className="auth-split__brand auth-split__brand--center">
-            <div className="auth-split__logo"><CalendarCheck size={20} /></div>
-            <span>Attivro</span>
-          </div>
-          <h2 className="auth-split__title">Set new password</h2>
-          <p className="auth-split__subtitle">Choose a strong password for your account.</p>
+    <AuthScreenShell
+      title="Set new password"
+      subtitle="Choose a strong password for your account."
+      backHref="/auth/forgot-password"
+      backLabel="Request new link"
+      showBrand={!isNativeApp()}
+    >
+      {error && <div className="alert alert--danger">{error}</div>}
 
-          {error && <div className="alert alert--danger">{error}</div>}
-
-          {ready ? (
-            <form onSubmit={onSubmit} className="auth-split__form">
-              <div className="field">
-                <label htmlFor="rp-pw">New password</label>
-                <div className="auth-input">
-                  <Lock size={16} />
-                  <input
-                    id="rp-pw"
-                    type={show ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                  />
-                  <button type="button" className="auth-input__eye" onClick={() => setShow(v => !v)}>
-                    {show ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </div>
-              <div className="field">
-                <label htmlFor="rp-confirm">Confirm password</label>
-                <input
-                  id="rp-confirm"
-                  type={show ? 'text' : 'password'}
-                  required
-                  value={confirm}
-                  onChange={e => setConfirm(e.target.value)}
-                />
-              </div>
-              <button type="submit" className={`btn auth-split__cta${busy ? ' is-loading' : ''}`} disabled={busy}>
-                {busy && <Spinner size={16} />}
-                Update password
+      {ready ? (
+        <form onSubmit={onSubmit} noValidate>
+          <div className="auth-field">
+            <label htmlFor="rp-pw">New password</label>
+            <div className={`auth-field__control${pwError ? ' is-invalid' : ''}`}>
+              <Lock size={16} aria-hidden />
+              <input
+                id="rp-pw"
+                type={show ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={password}
+                onChange={e => {
+                  setPassword(e.target.value)
+                  if (pwError) setPwError('')
+                }}
+              />
+              <button type="button" className="auth-field__toggle" onClick={() => setShow(v => !v)}>
+                {show ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
-            </form>
-          ) : !error ? (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, margin: '12px 0' }}>
-              <Spinner size={16} />
-              Verifying reset link…
             </div>
-          ) : null}
-
-          <p className="auth-split__switch">
-            <Link to="/auth/forgot-password">Request new link</Link>
-            {' · '}
-            <Link to="/">Sign in</Link>
-          </p>
+            {pwError && <p className="field-error" role="alert">{pwError}</p>}
+          </div>
+          <div className="auth-field">
+            <label htmlFor="rp-confirm">Confirm password</label>
+            <div className={`auth-field__control${confirmError ? ' is-invalid' : ''}`}>
+              <input
+                id="rp-confirm"
+                type={show ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={confirm}
+                onChange={e => {
+                  setConfirm(e.target.value)
+                  if (confirmError) setConfirmError('')
+                }}
+              />
+            </div>
+            {confirmError && <p className="field-error" role="alert">{confirmError}</p>}
+          </div>
+          <button type="submit" className={`auth-btn auth-btn--primary${busy ? ' is-loading' : ''}`} disabled={busy}>
+            {busy && <Spinner size={16} />}
+            Update password
+          </button>
+        </form>
+      ) : !error ? (
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+          <Spinner size={16} />
+          Verifying reset link…
         </div>
-      </div>
-    </div>
+      ) : null}
+
+      <p className="auth-legal" style={{ marginTop: 16 }}>
+        <Link to="/">Back to sign in</Link>
+      </p>
+    </AuthScreenShell>
   )
 }

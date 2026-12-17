@@ -16,6 +16,7 @@ import {
   type LoginFieldErrors,
 } from '../lib/login-validation'
 import { isNativeApp } from '../lib/platform'
+import { NativeLoginExperience } from './auth/NativeLoginExperience'
 import { supabaseConfigured } from '../lib/supabase'
 
 type PortalTab = 'admin' | 'employee'
@@ -66,6 +67,10 @@ export function LoginPage() {
 
   if (!loading && admin) return <Navigate to="/admin" replace />
   if (!loading && employee) return <Navigate to="/employee" replace />
+
+  if (!loading && isNativeApp()) {
+    return <NativeLoginExperience />
+  }
 
   if (loading) {
     return (

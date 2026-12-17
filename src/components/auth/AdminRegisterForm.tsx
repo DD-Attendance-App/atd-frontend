@@ -34,11 +34,13 @@ type Props = {
   onSwitchSignIn?: () => void
   compactSwitch?: boolean
   hideHeader?: boolean
-  variant?: 'split' | 'gate'
+  variant?: 'split' | 'gate' | 'screen'
 }
 
-export function AdminRegisterForm({ compactSwitch, hideHeader, variant = 'split' }: Props) {
+export function AdminRegisterForm({ compactSwitch, hideHeader, variant = 'split', onSwitchSignIn }: Props) {
+  void onSwitchSignIn
   const gate = variant === 'gate'
+  const screen = variant === 'screen'
   const { registerAdmin, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const { data: caps } = useAuthCapabilities()
@@ -97,10 +99,18 @@ export function AdminRegisterForm({ compactSwitch, hideHeader, variant = 'split'
     }
   }
 
-  const formClass = gate ? 'auth-gate__form' : 'auth-split__form'
-  const btnClass = gate ? 'auth-gate__btn' : 'btn auth-split__cta'
+  const formClass = gate ? 'auth-gate__form' : screen ? '' : 'auth-split__form'
+  const btnClass = gate ? 'auth-gate__btn' : screen ? 'auth-btn auth-btn--primary' : 'btn auth-split__cta'
 
   function FieldWrap({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
+    if (screen) {
+      return (
+        <div className="auth-field__control">
+          {icon}
+          {children}
+        </div>
+      )
+    }
     if (!gate) {
       return <div className="auth-input">{icon}{children}</div>
     }
@@ -125,8 +135,8 @@ export function AdminRegisterForm({ compactSwitch, hideHeader, variant = 'split'
         <div className="alert alert--warn">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY</div>
       )}
 
-      <form onSubmit={onSubmit} className={formClass}>
-        <div className="field">
+      <form onSubmit={onSubmit} className={formClass} noValidate={screen || gate}>
+        <div className={screen ? 'auth-field' : 'field'}>
           <label htmlFor="reg-name">Full name</label>
           <FieldWrap icon={gate ? <User size={16} className="auth-gate__field-icon" /> : <User size={16} />}>
             <input
@@ -140,7 +150,7 @@ export function AdminRegisterForm({ compactSwitch, hideHeader, variant = 'split'
             />
           </FieldWrap>
         </div>
-        <div className="field">
+        <div className={screen ? 'auth-field' : 'field'}>
           <label htmlFor="reg-email">Email</label>
           <FieldWrap icon={gate ? <Mail size={16} className="auth-gate__field-icon" /> : <Mail size={16} />}>
             <input
@@ -155,9 +165,24 @@ export function AdminRegisterForm({ compactSwitch, hideHeader, variant = 'split'
             />
           </FieldWrap>
         </div>
-        <div className="field">
+        <div className={screen ? 'auth-field' : 'field'}>
           <label htmlFor="reg-password">Password</label>
-          {gate ? (
+          {screen ? (
+            <div className="auth-field__control">
+              <Lock size={16} aria-hidden />
+              <input
+                id="reg-password"
+                type={showPw ? 'text' : 'password'}
+                autoComplete="new-password"
+                minLength={8}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+              />
+              <button type="button" className="auth-field__toggle" onClick={() => setShowPw(v => !v)}>
+                {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          ) : gate ? (
             <div className="auth-gate__field auth-gate__field--plain">
               <Lock size={16} className="auth-gate__field-icon" />
               <input
@@ -198,9 +223,19 @@ export function AdminRegisterForm({ compactSwitch, hideHeader, variant = 'split'
             </div>
           )}
         </div>
-        <div className="field">
+        <div className={screen ? 'auth-field' : 'field'}>
           <label htmlFor="reg-confirm">Confirm password</label>
-          {gate ? (
+          {screen ? (
+            <div className="auth-field__control">
+              <input
+                id="reg-confirm"
+                type={showPw ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={confirm}
+                onChange={e => setConfirm(e.target.value)}
+              />
+            </div>
+          ) : gate ? (
             <div className="auth-gate__field auth-gate__field--plain">
               <input
                 id="reg-confirm"
@@ -232,7 +267,15 @@ export function AdminRegisterForm({ compactSwitch, hideHeader, variant = 'split'
       </form>
 
       {showGoogle && (
-        gate ? (
+        screen ? (
+          <>
+            <div className="auth-divider">or</div>
+            <button type="button" className="auth-oauth" disabled={googleBusy || busy} onClick={onGoogle}>
+              {googleBusy ? <Spinner size={16} /> : <GoogleMark />}
+              {googleBusy ? 'Signing in…' : 'Continue with Google'}
+            </button>
+          </>
+        ) : gate ? (
           <div className="auth-gate__after-form">
             <div className="auth-gate__divider">OR</div>
             <button type="button" className="auth-gate__oauth" disabled={googleBusy || busy} onClick={onGoogle}>
