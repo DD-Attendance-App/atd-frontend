@@ -10,6 +10,7 @@ import {
 import { ApiError, apiGet, apiPost, setActiveCompanyId } from '../lib/api'
 import { normalizeIndiaPhone } from '../lib/auth-redirect'
 import { getAuthRedirectUrl } from '../lib/auth-redirect'
+import { openNativeGoogleOAuth, shouldUseNativeGoogleOAuth } from '../lib/native-google-oauth'
 import { oauthRedirectUrl, supabase, supabaseConfigured } from '../lib/supabase'
 
 const EMP_TOKEN_KEY = 'atd-emp-token'
@@ -230,15 +231,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [finishSupabaseSession])
 
   const loginWithGoogle = useCallback(async () => {
-    if (!supabase || !supabaseConfigured) {
+    const client = supabase
+    if (!client || !supabaseConfigured) {
       throw new Error('Supabase is not configured')
     }
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
+    const redirectTo = oauthRedirectUrl('/auth/callback')
+    const oauthOpts = {
+      provider: 'google' as const,
       options: {
-        redirectTo: oauthRedirectUrl('/auth/callback'),
+        redirectTo,
         queryParams: { access_type: 'offline', prompt: 'select_account' },
+        skipBrowserRedirect: shouldUseNativeGoogleOAuth(),
       },
+    }
+    if (shouldUseNativeGoogleOAuth()) {
+      await openNativeGoogleOAuth(async () => {
+        const { data, error } = await client.auth.signInWithOAuth(oauthOpts)
+        if (error) throw new Error(error.message)
+        if (!data.url) throw new Error('Google sign-in did not return a URL. Enable Google in Supabase Auth providers.')
+        return { url: data.url }
+      })
+      return
+    }
+    const { data, error } = await client.auth.signInWithOAuth({
+      ...oauthOpts,
+      options: { ...oauthOpts.options, skipBrowserRedirect: false },
     })
     if (error) throw new Error(error.message)
     if (!data.url) throw new Error('Google sign-in did not return a URL. Enable Google in Supabase Auth providers.')

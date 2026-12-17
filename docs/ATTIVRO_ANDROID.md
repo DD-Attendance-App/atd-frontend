@@ -22,7 +22,12 @@ The mobile build bakes in `VITE_API_URL`. Create `.env.production.local` (not co
 VITE_API_URL=https://api.your-domain.com
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key
+VITE_APP_SIGNUP=1
 ```
+
+Supabase **Redirect URLs** must include `https://localhost/#/auth/callback` for Google login in the APK.
+
+Deploy the **backend** with default `BLOCK_SELF_SERVE_BOOTSTRAP=false` so new Google/email users get a profile after Supabase sign-in. Set `BLOCK_SELF_SERVE_BOOTSTRAP=true` only to hard-block while tenant work is in progress.
 
 **Safe area / status bar:** `capacitor.config.ts` uses `SystemBars.insetsHandling: 'css'` with `viewport-fit=cover`. Rebuild/sync after config changes (`npm run cap:sync`).
 

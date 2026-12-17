@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { WorkspacePreparing } from '../../components/WorkspacePreparing'
+import { oauthParamsFromLocation } from '../../lib/oauth-params'
 import { supabase } from '../../lib/supabase'
 
 /**
@@ -21,24 +22,26 @@ export function AuthCallbackPage() {
 
     let cancelled = false
     const url = new URL(window.location.href)
-    const oauthErr = url.searchParams.get('error_description') ?? url.searchParams.get('error')
+    const params = oauthParamsFromLocation()
+    const oauthErr = params.get('error_description') ?? params.get('error')
     if (oauthErr) {
       setError(decodeURIComponent(oauthErr.replace(/\+/g, ' ')))
       return
     }
 
     const isRecovery =
-      url.searchParams.get('type') === 'recovery'
+      params.get('type') === 'recovery'
       || window.location.hash.includes('type=recovery')
 
-    const code = url.searchParams.get('code')
+    const code = params.get('code')
 
     let finished = false
     let completing = false
     const goNext = () => {
       if (cancelled || finished) return
       finished = true
-      window.history.replaceState({}, '', url.pathname || '/auth/callback')
+      const base = `${url.origin}${url.pathname || '/'}`
+      window.history.replaceState({}, '', `${base}#/auth/callback`)
       navigate(isRecovery ? '/auth/reset-password' : '/admin/onboarding', { replace: true })
     }
 

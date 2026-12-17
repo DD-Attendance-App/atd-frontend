@@ -444,6 +444,33 @@ html:has(.auth-gate) #root {
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
 }
 
+.auth-gate__account-pills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+  width: 100%;
+}
+
+.auth-gate__account-pills button {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #d8e0ea;
+  background: #f8fafc;
+  color: var(--ag-form-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-gate__account-pills button.is-active {
+  background: #fff;
+  color: var(--ag-teal);
+  border-color: color-mix(in srgb, var(--ag-teal) 45%, #d8e0ea);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
 .auth-gate__form {
   display: grid;
   gap: 11px;

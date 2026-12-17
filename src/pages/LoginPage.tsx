@@ -240,6 +240,29 @@ export function LoginPage() {
                 Employee
               </button>
             </nav>
+
+            {portalTab === 'admin' && regOpen && (
+              <nav className="auth-gate__account-pills" role="tablist" aria-label="Account">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={adminAccountTab === 'signin'}
+                  className={adminAccountTab === 'signin' ? 'is-active' : ''}
+                  onClick={() => { setAdminAccountTab('signin'); setError(''); setInfo('') }}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={adminAccountTab === 'register'}
+                  className={adminAccountTab === 'register' ? 'is-active' : ''}
+                  onClick={() => { setAdminAccountTab('register'); setError(''); setInfo('') }}
+                >
+                  Create account
+                </button>
+              </nav>
+            )}
             </div>
 
             <div className="auth-gate__form-scroll">

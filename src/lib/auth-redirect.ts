@@ -18,10 +18,12 @@ export const authFeatures = {
   /** Local testing: pair with backend DEV_REGISTRATION=true (never in production). */
   devRegistration:
     import.meta.env.DEV && (import.meta.env.VITE_DEV_REGISTRATION ?? '1') === '1',
+  /** Mobile/web builds: show sign-up unless explicitly hidden (VITE_APP_SIGNUP=0). */
+  appSignup: (import.meta.env.VITE_APP_SIGNUP ?? '1') === '1',
 }
 
 export function registrationEnabled(): boolean {
-  return authFeatures.publicRegistration || authFeatures.devRegistration
+  return authFeatures.publicRegistration || authFeatures.devRegistration || authFeatures.appSignup
 }
 
 /** E.164 for India (+91 ten-digit mobile). */

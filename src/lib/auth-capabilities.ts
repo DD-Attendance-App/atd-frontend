@@ -11,7 +11,7 @@ export type AuthCapabilities = {
 }
 
 const fallback: AuthCapabilities = {
-  registration: registrationEnabled(),
+  registration: registrationEnabled() || authFeatures.appSignup,
   publicRegistration: authFeatures.publicRegistration,
   devRegistration: import.meta.env.DEV && (import.meta.env.VITE_DEV_REGISTRATION ?? '0') === '1',
   phone: authFeatures.phone,
