@@ -1,0 +1,70 @@
+name: Release Android APK
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - 'public/releases/attivro-release.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build mobile web assets
+        run: npm run build:mobile && npx cap sync android
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_APP_SIGNUP: ${{ secrets.VITE_APP_SIGNUP }}
+          VITE_AUTH_GOOGLE: ${{ secrets.VITE_AUTH_GOOGLE }}
+          VITE_PUBLIC_REGISTRATION: ${{ secrets.VITE_PUBLIC_REGISTRATION }}
+
+      - name: Use CI-friendly Gradle JDK settings
+        run: |
+          sed -i '/^org.gradle.java.home=/d' android/gradle.properties
+          sed -i '/^org.gradle.java.installations.paths=/d' android/gradle.properties
+
+      - name: Assemble APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - name: Publish to Supabase and update manifest
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/publish-android-apk.mjs --apk android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Commit release manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/releases/attivro-release.json android/app/build.gradle
+          git diff --staged --quiet || git commit -m "chore(releases): publish Android APK manifest [skip ci]"
+          git push

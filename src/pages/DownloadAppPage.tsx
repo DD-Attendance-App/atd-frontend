@@ -7,6 +7,7 @@ type ReleaseManifest = {
   version: string
   versionCode: number
   apkFileName: string
+  apkUrl?: string
   releasedAt?: string
   notes?: string
 }
@@ -33,7 +34,10 @@ export function DownloadAppPage() {
     return () => { cancelled = true }
   }, [])
 
-  const apkHref = manifest ? `/releases/${manifest.apkFileName}` : undefined
+  const apkHref = manifest
+    ? (manifest.apkUrl?.trim() || `/releases/${manifest.apkFileName}`)
+    : undefined
+  const apkDownloadSameOrigin = Boolean(apkHref?.startsWith('/'))
 
   if (native) {
     return (
@@ -80,7 +84,7 @@ export function DownloadAppPage() {
           <Card>
             <div className="alert alert--warn">{error}</div>
             <p className="text-muted download-app__hint">
-              Place the signed APK in <code>public/releases/</code> and update <code>attivro-release.json</code>.
+              Set <code>apkUrl</code> in <code>attivro-release.json</code> or run the Android release workflow.
               See <code>docs/ATTIVRO_ANDROID.md</code>.
             </p>
           </Card>
@@ -91,7 +95,11 @@ export function DownloadAppPage() {
             <ReleaseMeta manifest={manifest} />
             <ReleaseDetails manifest={manifest} />
             {manifest.notes && <p className="download-app__notes">{manifest.notes}</p>}
-            <a className="btn btn--primary download-app__btn" href={apkHref} download>
+            <a
+              className="btn btn--primary download-app__btn"
+              href={apkHref}
+              {...(apkDownloadSameOrigin ? { download: '' } : {})}
+            >
               <Download size={18} />
               Download APK {manifest.version}
             </a>

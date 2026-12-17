@@ -53,9 +53,8 @@ This runs `build:mobile`, `cap sync android`, and opens Android Studio. Use **Ru
 
 1. In Android Studio: **Build → Generate Signed App Bundle / APK → APK**.
 2. Create or reuse a **keystore** — store passwords safely; you need the **same key** for Play Store later.
-3. Copy the release APK to `public/releases/attivro-x.y.z.apk`.
-4. Update `public/releases/attivro-release.json` (`version`, `versionCode`, `apkFileName`, `notes`).
-5. Deploy the web app (Vercel) so **Download** page serves the new file.
+3. Upload the APK to Supabase Storage bucket **`app-releases`** (public read). Apply `migrations/v8-app-releases-storage.sql` once in the Supabase SQL Editor.
+4. Update `public/releases/attivro-release.json` (`version`, `versionCode`, `apkFileName`, **`apkUrl`**, `notes`) and deploy the web app (Vercel) so `/download` picks up the manifest.
 
 Or from CLI after syncing:
 
@@ -70,7 +69,11 @@ cd android
 
 Users open your site → **Get the Android app** on login, or go to `/download`.
 
-APK files are gitignored (large binaries). CI or manual upload adds them to hosting `public/releases/` on deploy.
+APK binaries are **not** in git. **Path B:** GitHub Actions workflow `release-android.yml` builds the APK, uploads to **`app-releases`**, and commits `attivro-release.json` with `apkUrl`. Vercel redeploys on that commit.
+
+**GitHub Actions secrets** (repository): `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (upload only; never on Vercel). Optional: same `VITE_*` flags as production.
+
+Trigger: push to `main` / `master` when mobile-related files change (manifest-only commits are ignored). Manual: **Actions → Release Android APK → Run workflow**.
 
 ## Scripts
 
