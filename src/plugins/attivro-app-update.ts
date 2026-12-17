@@ -1,0 +1,46 @@
+import { registerPlugin } from '@capacitor/core'
+
+export type AppVersionInfo = {
+  versionName: string
+  versionCode: number
+}
+
+export type ApkVerifyInput = {
+  path: string
+  packageName: string
+  versionCode: number
+  sha256?: string
+  signingCertSha256?: string
+}
+
+export type ApkVerifyResult = {
+  ok: boolean
+  reason?: string
+  packageName?: string
+  versionCode?: number
+  sha256?: string
+  signingCertSha256?: string
+}
+
+export type DownloadProgress = {
+  loaded: number
+  total: number
+  percent: number
+}
+
+export interface AttivroAppUpdatePlugin {
+  getAppVersion(): Promise<AppVersionInfo>
+  downloadApk(options: { url: string; fileName: string }): Promise<{ path: string; sha256: string; sizeBytes: number }>
+  cancelDownload(): Promise<void>
+  verifyApk(options: ApkVerifyInput): Promise<ApkVerifyResult>
+  installApk(options: { path: string }): Promise<void>
+  deleteApk(options: { path: string }): Promise<void>
+  addListener(
+    eventName: 'downloadProgress',
+    listener: (event: DownloadProgress) => void,
+  ): Promise<{ remove: () => void }>
+}
+
+export const AttivroAppUpdate = registerPlugin<AttivroAppUpdatePlugin>('AttivroAppUpdate', {
+  web: () => import('./attivro-app-update.web').then(m => new m.AttivroAppUpdateWeb()),
+})

@@ -19,6 +19,7 @@ import { CheckEmailPage } from './pages/auth/CheckEmailPage'
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
 import { useMobileShellScroll } from './hooks/useMobileShellScroll'
+import { AppUpdateHost } from './components/updates/AppUpdateHost'
 
 import { OnboardingPage } from './pages/admin/OnboardingPage'
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage').then(m => ({ default: m.DashboardPage })))
@@ -70,6 +71,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
+          <AppUpdateHost />
           <TenantCacheBridge>
           <AppRouter>
             <Routes>

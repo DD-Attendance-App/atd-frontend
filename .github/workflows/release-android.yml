@@ -3,9 +3,33 @@ name: Release Android APK
 on:
   push:
     branches: [main, master]
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'scripts/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/release-android.yml'
     paths-ignore:
       - 'public/releases/attivro-release.json'
+      - '**/*.md'
   workflow_dispatch:
+    inputs:
+      bump:
+        description: Semver bump for the new release
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      release_notes:
+        description: Optional release notes (manifest)
+        type: string
+        required: false
+
+concurrency:
+  group: release-android
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -20,10 +44,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync with latest main
+        run: git pull --rebase origin main
 
       - uses: actions/setup-node@v4
         with:
-          # @capacitor/cli 9.2+ requires Node >= 24 (see package engines)
           node-version: '24'
           cache: npm
 
@@ -36,7 +64,6 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          # API 36 = stable Android 16; avoid platforms;android-37 (not published — use android-37.0 only)
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: List installed Android SDK platforms (audit)
@@ -44,6 +71,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Set next release version
+        run: node scripts/release-version.mjs --bump ${{ github.event.inputs.bump || 'patch' }}
 
       - name: Use CI-friendly Gradle JDK settings
         run: |
@@ -82,12 +112,16 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
 
+      - name: Verify release APK is signed
+        run: |
+          "${ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+
       - name: Publish to Supabase and update manifest
         env:
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          # Prefer new secret key (sb_secret_…); legacy JWT optional until retired
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RELEASE_NOTES: ${{ github.event.inputs.release_notes }}
         run: node scripts/publish-android-apk.mjs --apk android/app/build/outputs/apk/release/app-release.apk
 
       - name: Commit release manifest

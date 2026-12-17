@@ -2,17 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CalendarCheck, Download, Smartphone } from 'lucide-react'
 import { isNativeApp } from '../lib/platform'
-
-type ReleaseManifest = {
-  version: string
-  versionCode: number
-  apkFileName: string
-  apkUrl?: string
-  releasedAt?: string
-  notes?: string
-}
-
-const MANIFEST_URL = '/releases/attivro-release.json'
+import { fetchReleaseManifest, type ReleaseManifest } from '../lib/releases/manifest'
 
 export function DownloadAppPage() {
   const [manifest, setManifest] = useState<ReleaseManifest | null>(null)
@@ -23,9 +13,9 @@ export function DownloadAppPage() {
     let cancelled = false
     void (async () => {
       try {
-        const res = await fetch(MANIFEST_URL, { cache: 'no-store' })
-        if (!res.ok) throw new Error('Release info not found')
-        const data = (await res.json()) as ReleaseManifest
+        const data = await fetchReleaseManifest('/releases/attivro-release.json', undefined, {
+          trustApkOrigin: false,
+        })
         if (!cancelled) setManifest(data)
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load release info')
@@ -35,7 +25,9 @@ export function DownloadAppPage() {
   }, [])
 
   const apkHref = manifest
-    ? (manifest.apkUrl?.trim() || `/releases/${manifest.apkFileName}`)
+    ? (manifest.apkUrl.startsWith('https://')
+      ? manifest.apkUrl
+      : `/releases/${manifest.apkFileName}`)
     : undefined
   const apkDownloadSameOrigin = Boolean(apkHref?.startsWith('/'))
 
@@ -94,14 +86,14 @@ export function DownloadAppPage() {
           <Card>
             <ReleaseMeta manifest={manifest} />
             <ReleaseDetails manifest={manifest} />
-            {manifest.notes && <p className="download-app__notes">{manifest.notes}</p>}
+            {manifest.releaseNotes && <p className="download-app__notes">{manifest.releaseNotes}</p>}
             <a
               className="btn btn--primary download-app__btn"
               href={apkHref}
               {...(apkDownloadSameOrigin ? { download: '' } : {})}
             >
               <Download size={18} />
-              Download APK {manifest.version}
+              Download APK {manifest.versionName}
             </a>
             <p className="download-app__fine">
               Pilot build for trusted devices. Allow &quot;Install unknown apps&quot; for your browser when prompted.
@@ -138,12 +130,12 @@ function ReleaseDetails({ manifest }: { manifest: ReleaseManifest }) {
     <dl className="download-app__dl">
       <div>
         <dt>Version</dt>
-        <dd>{manifest.version}</dd>
+        <dd>{manifest.versionName}</dd>
       </div>
-      {manifest.releasedAt && (
+      {manifest.releaseDate && (
         <div>
           <dt>Released</dt>
-          <dd>{manifest.releasedAt}</dd>
+          <dd>{manifest.releaseDate}</dd>
         </div>
       )}
       <div>

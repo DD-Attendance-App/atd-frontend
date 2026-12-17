@@ -10,6 +10,7 @@ import {
   type TextScale,
   type ThemeMode,
 } from '../../hooks/useTheme'
+import { AppUpdateSettingsPanel } from '../../components/updates/AppUpdateSettingsPanel'
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; desc: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Light', desc: 'Bright surfaces, high contrast', icon: Sun },
@@ -167,6 +168,8 @@ export function AppearancePage() {
           ))}
         </div>
       </div>
+
+      <AppUpdateSettingsPanel />
 
       <div className="panel glass-card">
         <div className="panel__body" style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>

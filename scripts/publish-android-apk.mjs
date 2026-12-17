@@ -1,9 +1,9 @@
 /**
  * Upload a built APK to Supabase Storage (app-releases) and update attivro-release.json.
- * Used by .github/workflows/release-android.yml — requires SUPABASE_URL and a server-only key:
- * SUPABASE_SECRET_KEY (sb_secret_…) preferred; legacy SUPABASE_SERVICE_ROLE_KEY (JWT) still accepted.
  */
 import { createClient } from '@supabase/supabase-js'
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +12,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const gradlePath = resolve(root, 'android/app/build.gradle')
 const manifestPath = resolve(root, 'public/releases/attivro-release.json')
 const bucket = 'app-releases'
+const PACKAGE_NAME = 'com.attivro.attendance'
 
 function readGradleVersions(gradleText) {
   const versionCodeMatch = gradleText.match(/versionCode\s+(\d+)/)
@@ -25,13 +26,26 @@ function readGradleVersions(gradleText) {
   }
 }
 
-function bumpVersionCode(gradleText, nextCode) {
-  return gradleText.replace(/versionCode\s+\d+/, `versionCode ${nextCode}`)
-}
-
 function apkUrlFor(supabaseUrl, objectKey) {
   const base = supabaseUrl.replace(/\/$/, '')
   return `${base}/storage/v1/object/public/${bucket}/${objectKey}`
+}
+
+function sha256Buffer(buf) {
+  return createHash('sha256').update(buf).digest('hex')
+}
+
+function signingCertSha256(apkPath) {
+  const sdk = process.env.ANDROID_SDK_ROOT || process.env.ANDROID_HOME
+  if (!sdk) return undefined
+  const apksigner = resolve(sdk, 'build-tools/36.0.0/apksigner')
+  try {
+    const out = execFileSync(apksigner, ['verify', '--print-certs', apkPath], { encoding: 'utf8' })
+    const m = out.match(/Signer\s+#1[\s\S]*?SHA-256 digest:\s*([a-fA-F0-9:]+)/)
+    return m?.[1]?.replace(/:/g, '').toLowerCase()
+  } catch {
+    return undefined
+  }
 }
 
 const apkArg = process.argv.find((a) => a.startsWith('--apk='))?.slice('--apk='.length)
@@ -47,62 +61,58 @@ const serviceKey =
   process.env.SUPABASE_SECRET_KEY?.trim()
   || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
 if (!supabaseUrl || !serviceKey) {
-  console.error(
-    'Missing SUPABASE_URL and a server key (set SUPABASE_SECRET_KEY or legacy SUPABASE_SERVICE_ROLE_KEY)',
-  )
+  console.error('Missing SUPABASE_URL and a server key (SUPABASE_SECRET_KEY or legacy SUPABASE_SERVICE_ROLE_KEY)')
   process.exit(1)
-}
-if (serviceKey.startsWith('eyJ')) {
-  console.warn(
-    '[publish-android-apk] Using legacy service_role JWT; prefer sb_secret_… via SUPABASE_SECRET_KEY before early 2027.',
-  )
 }
 
 const apkPath = resolve(process.cwd(), apkArg)
+const body = readFileSync(apkPath)
 const gradleText = readFileSync(gradlePath, 'utf8')
 const { versionCode, versionName } = readGradleVersions(gradleText)
 const apkFileName = `attivro-${versionName}.apk`
 const objectKey = apkFileName
+const sha256 = sha256Buffer(body)
+const sizeBytes = body.length
+const signing = signingCertSha256(apkPath)
 
 const supabase = createClient(supabaseUrl, serviceKey)
-const body = readFileSync(apkPath)
 
 const { error: uploadError } = await supabase.storage.from(bucket).upload(objectKey, body, {
   contentType: 'application/vnd.android.package-archive',
-  upsert: true,
+  upsert: false,
   cacheControl: '3600',
 })
 
 if (uploadError) {
-  // Log message only — never log keys or full request payloads
   console.error('Upload failed:', uploadError.message)
   process.exit(1)
 }
 
 const apkUrl = apkUrlFor(supabaseUrl, objectKey)
-
-let manifest = {}
-try {
-  manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-} catch {
-  /* new manifest */
-}
-
 const releasedAt = new Date().toISOString().slice(0, 10)
+const notes =
+  process.env.RELEASE_NOTES?.trim()
+  || `Attivro ${versionName} — in-app updates and improvements.`
+
 const updatedManifest = {
-  ...manifest,
   version: versionName,
+  versionName,
   versionCode,
   apkFileName,
   apkUrl,
+  packageName: PACKAGE_NAME,
   releasedAt,
-  notes: manifest.notes ?? 'Pilot build — admin and employee sign-in in one app.',
+  releaseDate: releasedAt,
+  notes,
+  releaseNotes: notes,
+  sizeBytes,
+  sha256,
+  signingCertSha256: signing,
+  mandatory: false,
+  minSupportedVersionCode: 1,
 }
 
 writeFileSync(manifestPath, `${JSON.stringify(updatedManifest, null, 2)}\n`, 'utf8')
 
-const nextVersionCode = versionCode + 1
-writeFileSync(gradlePath, bumpVersionCode(gradleText, nextVersionCode), 'utf8')
-
-console.log(`Uploaded ${objectKey} → ${apkUrl}`)
-console.log(`Manifest updated; next build.gradle versionCode = ${nextVersionCode}`)
+console.log(`Uploaded ${objectKey} (${sizeBytes} bytes, sha256 ${sha256.slice(0, 12)}…)`)
+console.log(`Manifest → ${apkUrl}`)

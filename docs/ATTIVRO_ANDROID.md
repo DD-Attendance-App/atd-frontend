@@ -75,7 +75,21 @@ APK binaries are **not** in git. **Path B:** GitHub Actions workflow `release-an
 
 **Signed release (required for CI):** `ANDROID_KEYSTORE_BASE64` (base64 of your `.jks`/`.keystore`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` — reuse the **same** keystore for every publish so users can install updates over the existing app.
 
-Trigger: push to `main` / `master` when mobile-related files change (manifest-only commits are ignored). Manual: **Actions → Release Android APK → Run workflow**.
+Trigger: push to `main` / `master` when mobile-related files change (manifest-only commits and `*.md` are ignored). Manual: **Actions → Release Android APK → Run workflow** with **patch / minor / major** bump.
+
+### Versioning
+
+- Baseline production: **1.0.0** / `versionCode` **1**.
+- Each release: `node scripts/release-version.mjs` (CI) allocates the next **strictly increasing** `versionCode` and semver `versionName` (default **patch**).
+- APK object names are immutable: `attivro-{versionName}.apk` on Supabase; manifest at `/releases/attivro-release.json`.
+- `scripts/publish-android-apk.mjs` uploads with `upsert: false`, writes `sha256`, `sizeBytes`, and signing cert fingerprint — never secrets.
+
+### In-app updates (Android shell only)
+
+- Native app reads the same manifest URL as the website (`VITE_RELEASE_MANIFEST_URL` optional override).
+- Checks on launch / resume (throttled) plus **Appearance → App updates → Check for updates**.
+- Downloads only from trusted `*.supabase.co/.../app-releases/` HTTPS URLs; verifies SHA-256, package, version, and signing cert before install.
+- `mandatory` stays **false** unless explicitly set in the manifest.
 
 ## Scripts
 
@@ -86,7 +100,7 @@ Trigger: push to `main` / `master` when mobile-related files change (manifest-on
 | `npm run cap:android` | Sync + open Android Studio |
 | `npm run android` | Alias for `cap:android` |
 
-**CI / production SDK:** `compileSdk` / `targetSdk` **36** (stable `platforms;android-36`), JDK **21**, Gradle **9.8.2**, AGP **9.4.1**. Do not use `platforms;android-37` in CI — Google publishes API 37 as `android-37.0` only. Release workflow uses `cap copy android` (not `cap sync`); run `npm run cap:sync` locally when plugins change and commit `android/`.
+**CI / production SDK:** `compileSdk` / `targetSdk` **36** (stable `platforms;android-36`), JDK **21**, Gradle **9.8.2**, AGP **9.4.1**. Do not use `platforms;android-37` in CI — Google publishes API 37 as `android-37.0` only. CI runs `cap sync` after stripping Windows-only `gradle.properties` paths; run `npm run cap:sync` locally when plugins change and commit `android/`.
 
 ## Troubleshooting
 

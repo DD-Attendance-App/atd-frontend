@@ -5151,3 +5151,73 @@ html[data-theme="dark"] .glass-card {
   margin-top: 2px;
 }
 .platform-stat svg { color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+
+/* —— In-app Android updates —— */
+.app-update-dialog__brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.app-update-dialog__dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+}
+.app-update-dialog__dl dt {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.app-update-dialog__notes {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+.app-update-dialog__meta,
+.app-update-dialog__hint,
+.app-update-dialog__fallback {
+  font-size: 0.8125rem;
+  margin: 0 0 10px;
+}
+.app-update-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.app-update-dialog__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+.app-update-dialog__progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2, rgba(128, 128, 128, 0.2));
+  overflow: hidden;
+}
+.app-update-dialog__progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--green-primary, #16a34a);
+  transition: width 0.2s ease;
+}
+.app-update-toast {
+  position: fixed;
+  z-index: 400;
+  left: 50%;
+  bottom: calc(16px + var(--safe-bottom, 0px));
+  transform: translateX(-50%);
+  max-width: min(92vw, 360px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-elevated, #1e293b);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  font-size: 0.8125rem;
+  text-align: center;
+}
