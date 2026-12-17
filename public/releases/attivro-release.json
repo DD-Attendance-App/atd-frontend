@@ -1,8 +1,17 @@
 {
-  "version": "1.0.0",
-  "versionCode": 1,
-  "apkFileName": "attivro-1.0.0.apk",
+  "version": "1.0.1",
+  "versionName": "1.0.1",
+  "versionCode": 2,
+  "apkFileName": "attivro-1.0.1.apk",
+  "apkUrl": "https://qsirifxnkwyioyrfctxb.supabase.co/storage/v1/object/public/app-releases/attivro-1.0.1.apk",
+  "packageName": "com.attivro.attendance",
   "releasedAt": "2026-12-17",
-  "notes": "Pilot build — admin and employee sign-in in one app.",
-  "apkUrl": "https://qsirifxnkwyioyrfctxb.supabase.co/storage/v1/object/public/app-releases/attivro-1.0.0.apk"
+  "releaseDate": "2026-12-17",
+  "notes": "Attivro 1.0.1 — in-app updates and improvements.",
+  "releaseNotes": "Attivro 1.0.1 — in-app updates and improvements.",
+  "sizeBytes": 4052945,
+  "sha256": "f81f4e50ae8181d863a9cb0219e4c34495978a03afb16a17c6d500ff65d37706",
+  "signingCertSha256": "ecb547656c5471e53c995bdc09ed85ab45e1256332a4dca1f95157b405b1a7ee",
+  "mandatory": false,
+  "minSupportedVersionCode": 1
 }
