@@ -59,12 +59,8 @@ jobs:
           VITE_AUTH_GOOGLE: ${{ secrets.VITE_AUTH_GOOGLE }}
           VITE_PUBLIC_REGISTRATION: ${{ secrets.VITE_PUBLIC_REGISTRATION }}
 
-      - name: Capacitor sync Android
-        run: chmod +x android/gradlew && npx cap sync android
-        env:
-          JAVA_HOME: ${{ env.JAVA_HOME }}
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+      - name: Copy web assets into Android project
+        run: npx cap copy android
 
       - name: Prepare release keystore
         env:

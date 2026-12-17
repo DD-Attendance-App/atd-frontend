@@ -86,7 +86,7 @@ Trigger: push to `main` / `master` when mobile-related files change (manifest-on
 | `npm run cap:android` | Sync + open Android Studio |
 | `npm run android` | Alias for `cap:android` |
 
-**CI / production SDK:** `compileSdk` / `targetSdk` **36** (stable `platforms;android-36`), JDK **21**, Gradle **9.8.2**, AGP **9.4.1**. Do not use `platforms;android-37` in CI — Google publishes API 37 as `android-37.0` only.
+**CI / production SDK:** `compileSdk` / `targetSdk` **36** (stable `platforms;android-36`), JDK **21**, Gradle **9.8.2**, AGP **9.4.1**. Do not use `platforms;android-37` in CI — Google publishes API 37 as `android-37.0` only. Release workflow uses `cap copy android` (not `cap sync`); run `npm run cap:sync` locally when plugins change and commit `android/`.
 
 ## Troubleshooting
 
