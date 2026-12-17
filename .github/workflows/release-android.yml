@@ -58,6 +58,8 @@ jobs:
       - name: Publish to Supabase and update manifest
         env:
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          # Prefer new secret key (sb_secret_…); legacy JWT optional until retired
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/publish-android-apk.mjs --apk android/app/build/outputs/apk/debug/app-debug.apk
 

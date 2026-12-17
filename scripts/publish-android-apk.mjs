@@ -1,6 +1,7 @@
 /**
  * Upload a built APK to Supabase Storage (app-releases) and update attivro-release.json.
- * Used by .github/workflows/release-android.yml — requires SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY.
+ * Used by .github/workflows/release-android.yml — requires SUPABASE_URL and a server-only key:
+ * SUPABASE_SECRET_KEY (sb_secret_…) preferred; legacy SUPABASE_SERVICE_ROLE_KEY (JWT) still accepted.
  */
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -42,10 +43,19 @@ if (!apkArg) {
 }
 
 const supabaseUrl = process.env.SUPABASE_URL?.trim()
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+const serviceKey =
+  process.env.SUPABASE_SECRET_KEY?.trim()
+  || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
 if (!supabaseUrl || !serviceKey) {
-  console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY')
+  console.error(
+    'Missing SUPABASE_URL and a server key (set SUPABASE_SECRET_KEY or legacy SUPABASE_SERVICE_ROLE_KEY)',
+  )
   process.exit(1)
+}
+if (serviceKey.startsWith('eyJ')) {
+  console.warn(
+    '[publish-android-apk] Using legacy service_role JWT; prefer sb_secret_… via SUPABASE_SECRET_KEY before early 2027.',
+  )
 }
 
 const apkPath = resolve(process.cwd(), apkArg)
@@ -64,6 +74,7 @@ const { error: uploadError } = await supabase.storage.from(bucket).upload(object
 })
 
 if (uploadError) {
+  // Log message only — never log keys or full request payloads
   console.error('Upload failed:', uploadError.message)
   process.exit(1)
 }
