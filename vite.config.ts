@@ -10,6 +10,9 @@ function mobileClientEnv(): Record<string, string> {
   for (const [key, value] of Object.entries(mobile)) {
     if (value) out[key] = value
   }
+  for (const [key, value] of Object.entries(process.env)) {
+    if (key.startsWith('VITE_') && value) out[key] = value
+  }
   return out
 }
 

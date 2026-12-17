@@ -50,7 +50,7 @@ jobs:
           sed -i '/^org.gradle.java.installations.paths=/d' android/gradle.properties
 
       - name: Build mobile web assets
-        run: npm run build:mobile && npx cap sync android
+        run: npm run build:mobile
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -58,6 +58,13 @@ jobs:
           VITE_APP_SIGNUP: ${{ secrets.VITE_APP_SIGNUP }}
           VITE_AUTH_GOOGLE: ${{ secrets.VITE_AUTH_GOOGLE }}
           VITE_PUBLIC_REGISTRATION: ${{ secrets.VITE_PUBLIC_REGISTRATION }}
+
+      - name: Capacitor sync Android
+        run: npx cap sync android
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
 
       - name: Prepare release keystore
         env:
