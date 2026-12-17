@@ -73,6 +73,8 @@ APK binaries are **not** in git. **Path B:** GitHub Actions workflow `release-an
 
 **GitHub Actions secrets** (repository): `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, **`SUPABASE_SECRET_KEY`** (`sb_secret_…` from Dashboard → Settings → API Keys; CI upload only — never Vercel, APK, or manifest). Legacy `SUPABASE_SERVICE_ROLE_KEY` (JWT) still works until you remove it. Optional: same `VITE_*` flags as production.
 
+**Signed release (required for CI):** `ANDROID_KEYSTORE_BASE64` (base64 of your `.jks`/`.keystore`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` — reuse the **same** keystore for every publish so users can install updates over the existing app.
+
 Trigger: push to `main` / `master` when mobile-related files change (manifest-only commits are ignored). Manual: **Actions → Release Android APK → Run workflow**.
 
 ## Scripts

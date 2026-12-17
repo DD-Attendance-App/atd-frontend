@@ -31,7 +31,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: android-actions/setup-android@v3
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37 build-tools;35.0.0'
 
       - name: Install dependencies
         run: npm ci
@@ -51,9 +54,24 @@ jobs:
           sed -i '/^org.gradle.java.home=/d' android/gradle.properties
           sed -i '/^org.gradle.java.installations.paths=/d' android/gradle.properties
 
-      - name: Assemble APK
+      - name: Prepare release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::Set GitHub secret ANDROID_KEYSTORE_BASE64 (base64-encoded .jks/.keystore) for persistent signed APK updates."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP}/attivro-release.keystore"
+          echo "ANDROID_KEYSTORE_FILE=${RUNNER_TEMP}/attivro-release.keystore" >> "$GITHUB_ENV"
+
+      - name: Assemble signed release APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
 
       - name: Publish to Supabase and update manifest
         env:
@@ -61,7 +79,7 @@ jobs:
           # Prefer new secret key (sb_secret_…); legacy JWT optional until retired
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node scripts/publish-android-apk.mjs --apk android/app/build/outputs/apk/debug/app-debug.apk
+        run: node scripts/publish-android-apk.mjs --apk android/app/build/outputs/apk/release/app-release.apk
 
       - name: Commit release manifest
         run: |
