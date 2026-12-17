@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, ClipboardList, IndianRupee, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
-import { LoadingState } from '../../components/ui'
+import { Alert, LoadingState, PageStack } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 import { formatCurrency, formatDateLong, monthLabel } from '../../lib/format'
 
@@ -75,7 +75,7 @@ export function EmployeeHomePage() {
   }, [data?.monthRecords])
 
   if (isLoading) return <LoadingState label="Loading home…" rows={5} />
-  if (error) return <div className="alert alert--danger">{(error as Error).message}</div>
+  if (error) return <PageStack><Alert variant="danger">{(error as Error).message}</Alert></PageStack>
 
   const emp = data?.employee ?? {
     id: employee?.id ?? '',
@@ -86,7 +86,6 @@ export function EmployeeHomePage() {
   const month = data?.month ?? new Date().getMonth() + 1
   const year = data?.year ?? new Date().getFullYear()
   const todayStatus = data?.todayStatus
-  const statusStyle = todayStatus ? (STATUS_STYLE[todayStatus] ?? { bg: '#E5E7EB', color: '#374151' }) : null
   const payable = data?.salary?.payableAmount ?? emp.monthly_salary
   const balance = data?.salary?.balanceAmount ?? 0
   const salarySub = data?.salary
@@ -104,7 +103,7 @@ export function EmployeeHomePage() {
     .slice(0, 6)
 
   return (
-    <div className="emp-home">
+    <PageStack className="emp-home">
       <section className="emp-hero">
         <div className="emp-hero__top">
           <div className="emp-hero__avatar" aria-hidden>{initials(emp.name)}</div>
@@ -112,8 +111,8 @@ export function EmployeeHomePage() {
             <div className="emp-hero__name">{emp.name}</div>
             <div className="emp-hero__code">{emp.emp_code}</div>
           </div>
-          {todayStatus && statusStyle ? (
-            <span className="emp-hero__status" style={{ background: statusStyle.bg, color: statusStyle.color }}>
+          {todayStatus ? (
+            <span className={`emp-status-pill emp-status-pill--${todayStatus in STATUS_STYLE ? todayStatus : 'muted'}`}>
               {todayStatus}
             </span>
           ) : (
@@ -122,19 +121,19 @@ export function EmployeeHomePage() {
         </div>
         <div className="emp-hero__stats">
           <div className="emp-hero__stat">
-            <div className="emp-hero__stat-value" style={{ color: '#34D399' }}>{data?.presentDays ?? 0}</div>
+            <div className="emp-hero__stat-value" style={{ color: 'var(--tint-success-fg)' }}>{data?.presentDays ?? 0}</div>
             <div className="emp-hero__stat-label">Present</div>
           </div>
           <div className="emp-hero__stat">
-            <div className="emp-hero__stat-value" style={{ color: '#F87171' }}>{data?.absentDays ?? 0}</div>
+            <div className="emp-hero__stat-value" style={{ color: 'var(--tint-danger-fg)' }}>{data?.absentDays ?? 0}</div>
             <div className="emp-hero__stat-label">Absent</div>
           </div>
           <div className="emp-hero__stat">
-            <div className="emp-hero__stat-value" style={{ color: '#FBBF24' }}>{data?.halfDays ?? 0}</div>
+            <div className="emp-hero__stat-value" style={{ color: 'var(--tint-warn-fg)' }}>{data?.halfDays ?? 0}</div>
             <div className="emp-hero__stat-label">Half</div>
           </div>
           <div className="emp-hero__stat">
-            <div className="emp-hero__stat-value" style={{ color: '#FCD34D' }}>{formatCurrency(emp.monthly_salary)}</div>
+            <div className="emp-hero__stat-value" style={{ color: 'var(--accent)' }}>{formatCurrency(emp.monthly_salary)}</div>
             <div className="emp-hero__stat-label">Salary</div>
           </div>
         </div>
@@ -187,7 +186,7 @@ export function EmployeeHomePage() {
       </div>
 
       <section className="emp-home__bottom">
-        <div className="panel emp-mini-cal">
+        <div className="panel glass-card emp-mini-cal">
           <div className="panel__head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>{fullMonth(month)} calendar</span>
             <Link to="/employee/attendance" style={{ color: 'var(--green-primary)', fontSize: 12, fontWeight: 800, textDecoration: 'none' }}>
@@ -226,7 +225,7 @@ export function EmployeeHomePage() {
         </div>
 
         <div className="emp-home__side">
-          <div className="panel emp-recent">
+          <div className="panel glass-card emp-recent">
             <div className="panel__head">Recent marks</div>
             <div className="panel__body emp-recent__body">
               {recentMarked.length === 0 && (
@@ -274,6 +273,6 @@ export function EmployeeHomePage() {
           </div>
         </div>
       </section>
-    </div>
+    </PageStack>
   )
 }

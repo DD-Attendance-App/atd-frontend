@@ -8,6 +8,7 @@ import { DateField } from '../../components/DateField'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../lib/api'
 import { formatCurrency, todayISO } from '../../lib/format'
 import { invalidateAfterLeaveBonus } from '../../lib/invalidate'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 type Rule = {
   id: string
@@ -47,7 +48,7 @@ const EMPTY: FormState = {
 }
 
 export function LeaveBonusRulesPanel() {
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const qc = useQueryClient()
   const [creating, setCreating] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -56,7 +57,7 @@ export function LeaveBonusRulesPanel() {
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['leave-bonus-rules'],
+    queryKey: tenantQueryKey(admin?.company_id, 'leave-bonus-rules'),
     queryFn: () => apiGet<{ rules: Rule[] }>('/api/admin/leave-bonus-rules', adminToken!),
     enabled: !!adminToken,
   })

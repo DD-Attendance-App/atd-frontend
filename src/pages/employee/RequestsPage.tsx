@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../auth/AuthContext'
 import { DateField } from '../../components/DateField'
-import { LoadingState, Spinner } from '../../components/ui'
+import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
 import { apiGet, apiPost } from '../../lib/api'
 import { formatDateRange, todayISO } from '../../lib/format'
 
@@ -58,20 +58,15 @@ export function EmployeeRequestsPage() {
   })
 
   return (
-    <div className="emp-page">
-      <div className="page-head">
-        <div>
-          <h1>Requests</h1>
-          <p>Leave · OT · correction</p>
-        </div>
-      </div>
+    <PageStack className="emp-page">
+      <PageSticky>
+        <PageHeader title="Requests" subtitle="Leave · OT · correction" />
+      </PageSticky>
 
-      {msg && (
-        <div className={`alert ${/fail|error/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>{msg}</div>
-      )}
+      {msg && <Alert variant={/fail|error/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>}
 
       <form
-        className="panel"
+        className="panel glass-card"
         onSubmit={(e: FormEvent) => { e.preventDefault(); createMut.mutate() }}
       >
         <div className="panel__head">Raise request</div>
@@ -158,6 +153,6 @@ export function EmployeeRequestsPage() {
           <div className="panel empty">No requests yet</div>
         )}
       </div>
-    </div>
+    </PageStack>
   )
 }

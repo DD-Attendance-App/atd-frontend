@@ -5,9 +5,10 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { ModalPortal } from '../../components/ModalPortal'
-import { LoadingState, Spinner } from '../../components/ui'
+import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
 import { apiDelete, apiFetch, apiGet, apiPatch, apiPost } from '../../lib/api'
 import { invalidateAfterWarehouse } from '../../lib/invalidate'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 type Warehouse = {
   id: string
@@ -31,7 +32,8 @@ type Member = {
 }
 
 const WH_ROLES = ['owner', 'admin', 'manager', 'viewer'] as const
-const PROFILE_ROLES = ['admin', 'manager', 'viewer', 'super_admin'] as const
+/** Company roles only — platform super_admin is never assignable from Organization UI. */
+const PROFILE_ROLES = ['admin', 'manager', 'viewer'] as const
 
 type UserForm = {
   email: string
@@ -68,7 +70,7 @@ export function OrganizationPage() {
   const [assignWh, setAssignWh] = useState('')
 
   const whQ = useQuery({
-    queryKey: ['warehouses'],
+    queryKey: tenantQueryKey(admin?.company_id, 'warehouses'),
     queryFn: () => apiGet<{ warehouses: Warehouse[]; setupRequired?: boolean }>(
       '/api/admin/warehouses',
       adminToken!,
@@ -77,7 +79,7 @@ export function OrganizationPage() {
   })
 
   const teamQ = useQuery({
-    queryKey: ['team'],
+    queryKey: tenantQueryKey(admin?.company_id, 'team'),
     queryFn: () => apiGet<{ members: Member[]; setupRequired?: boolean }>(
       '/api/admin/team',
       adminToken!,
@@ -120,7 +122,9 @@ export function OrganizationPage() {
       email: m.email ?? '',
       password: '',
       display_name: m.display_name ?? '',
-      role: m.is_super_admin ? 'super_admin' : m.role,
+      role: PROFILE_ROLES.includes(m.role as typeof PROFILE_ROLES[number])
+        ? m.role
+        : 'admin',
       warehouse_id: '',
       warehouse_role: 'manager',
     })
@@ -139,14 +143,14 @@ export function OrganizationPage() {
       email: userForm.email.trim(),
       password: userForm.password,
       display_name: userForm.display_name.trim() || null,
-      role: userForm.role === 'super_admin' ? 'admin' : userForm.role,
+      role: userForm.role,
       warehouse_id: userForm.warehouse_id || null,
       warehouse_role: userForm.warehouse_role,
     }, adminToken!),
     onSuccess: () => {
       closeUserModal()
       flash('User created — they can sign in now')
-      qc.invalidateQueries({ queryKey: ['team'] })
+      qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'team') })
     },
     onError: (e: Error) => flash(e.message),
   })
@@ -163,7 +167,7 @@ export function OrganizationPage() {
     onSuccess: () => {
       closeUserModal()
       flash('User updated')
-      qc.invalidateQueries({ queryKey: ['team'] })
+      qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'team') })
     },
     onError: (e: Error) => flash(e.message),
   })
@@ -172,7 +176,7 @@ export function OrganizationPage() {
     mutationFn: (id: string) => apiDelete(`/api/admin/team/users/${id}`, adminToken!),
     onSuccess: () => {
       flash('User deleted')
-      qc.invalidateQueries({ queryKey: ['team'] })
+      qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'team') })
     },
     onError: (e: Error) => flash(e.message),
   })
@@ -186,7 +190,7 @@ export function OrganizationPage() {
     onSuccess: () => {
       setAssignFor(null)
       flash('Warehouse assigned')
-      qc.invalidateQueries({ queryKey: ['team'] })
+      qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'team') })
     },
     onError: (e: Error) => flash(e.message),
   })
@@ -200,7 +204,7 @@ export function OrganizationPage() {
       }),
     onSuccess: () => {
       flash('Assignment removed')
-      qc.invalidateQueries({ queryKey: ['team'] })
+      qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'team') })
     },
     onError: (e: Error) => flash(e.message),
   })
@@ -246,32 +250,30 @@ export function OrganizationPage() {
   }
 
   return (
-    <div className="org-page">
-      <div className="page-head">
-        <div>
-          <h1>Organization</h1>
-          <p>Team access · warehouses · site assignments</p>
-        </div>
-        <div className="page-head__actions">
-          {tab === 'team' ? (
-            <button type="button" className="btn btn--primary" onClick={openCreateUser} disabled={setupRequired}>
-              <UserPlus size={16} /> New user
-            </button>
-          ) : (
-            <button type="button" className="btn btn--primary" onClick={() => {
-              setWhForm({ code: '', name: '', address: '' })
-              setWhModal(true)
-            }} disabled={setupRequired}>
-              <Plus size={16} /> New warehouse
-            </button>
-          )}
-        </div>
-      </div>
+    <PageStack className="org-page">
+      <PageSticky>
+        <PageHeader
+          title="Organization"
+          subtitle="Team access · warehouses · site assignments"
+          actions={
+            tab === 'team' ? (
+              <button type="button" className="btn btn--primary" onClick={openCreateUser} disabled={setupRequired}>
+                <UserPlus size={16} /> New user
+              </button>
+            ) : (
+              <button type="button" className="btn btn--primary" onClick={() => {
+                setWhForm({ code: '', name: '', address: '' })
+                setWhModal(true)
+              }} disabled={setupRequired}>
+                <Plus size={16} /> New warehouse
+              </button>
+            )
+          }
+        />
+      </PageSticky>
 
       {msg && (
-        <div className={`alert ${/fail|error|already|Forbidden|cannot|required/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>
-          {msg}
-        </div>
+        <Alert variant={/fail|error|already|Forbidden|cannot|required/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>
       )}
       {setupRequired && (
         <div className="alert alert--warn">
@@ -659,6 +661,6 @@ export function OrganizationPage() {
         </div>
         </ModalPortal>
       )}
-    </div>
+    </PageStack>
   )
 }

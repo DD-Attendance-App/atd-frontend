@@ -9,9 +9,11 @@ import {
 } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
+import { useTenantQueryKey } from '../hooks/useTenantQueryKey'
 import { apiGet } from './api'
+import { companyStorageKey } from './tenant-query'
 
-const STORAGE_KEY = 'atd-warehouse-id'
+const STORAGE_BASE = 'atd-warehouse-id'
 
 export type Warehouse = {
   id: string
@@ -34,10 +36,16 @@ const WarehouseContext = createContext<WarehouseState | null>(null)
 
 export function WarehouseProvider({ children }: { children: ReactNode }) {
   const { adminToken, admin } = useAuth()
-  const [activeWarehouseId, setId] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY))
+  const warehousesKey = useTenantQueryKey('warehouses')
+  const storageKey = companyStorageKey(STORAGE_BASE, admin?.company_id)
+  const [activeWarehouseId, setId] = useState<string | null>(() => localStorage.getItem(storageKey))
+
+  useEffect(() => {
+    setId(localStorage.getItem(storageKey))
+  }, [storageKey])
 
   const { data, isLoading } = useQuery({
-    queryKey: ['warehouses'],
+    queryKey: warehousesKey,
     queryFn: () => apiGet<{ warehouses: Warehouse[] }>('/api/admin/warehouses', adminToken!),
     enabled: !!adminToken && !!admin,
   })
@@ -52,14 +60,14 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
     if (activeWarehouseId && warehouses.some(w => w.id === activeWarehouseId)) return
     const first = warehouses[0].id
     setId(first)
-    localStorage.setItem(STORAGE_KEY, first)
-  }, [warehouses, activeWarehouseId])
+    localStorage.setItem(storageKey, first)
+  }, [warehouses, activeWarehouseId, storageKey])
 
   const setActiveWarehouseId = useCallback((id: string | null) => {
     setId(id)
-    if (id) localStorage.setItem(STORAGE_KEY, id)
-    else localStorage.removeItem(STORAGE_KEY)
-  }, [])
+    if (id) localStorage.setItem(storageKey, id)
+    else localStorage.removeItem(storageKey)
+  }, [storageKey])
 
   const activeWarehouse = warehouses.find(w => w.id === activeWarehouseId) ?? null
   const warehouseLabel = activeWarehouse

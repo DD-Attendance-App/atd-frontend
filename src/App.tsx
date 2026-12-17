@@ -1,33 +1,53 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { lazy, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppRouter } from './components/AppRouter'
+import { RouteSuspense } from './components/RouteSuspense'
 import { AuthProvider } from './auth/AuthContext'
+import { TenantCacheBridge } from './auth/TenantCacheBridge'
+import { OnboardingGate } from './auth/OnboardingGate'
 import { RequireAdmin, RequireEmployee } from './auth/RequireAuth'
+import { RequirePlatformAdmin } from './auth/RequirePlatformAdmin'
 import { ThemeProvider } from './lib/theme'
 import { AdminLayout } from './layouts/AdminLayout'
 import { EmployeeLayout } from './layouts/EmployeeLayout'
+import { PlatformLayout } from './layouts/PlatformLayout'
 import { LoginPage } from './pages/LoginPage'
-import { DashboardPage } from './pages/admin/DashboardPage'
-import { AttendancePage } from './pages/admin/AttendancePage'
-import { SalaryPage } from './pages/admin/SalaryPage'
-import { SalaryDetailPage } from './pages/admin/SalaryDetailPage'
-import { EmployeesPage } from './pages/admin/EmployeesPage'
-import { EmployeeDetailPage } from './pages/admin/EmployeeDetailPage'
-import { RequestsPage } from './pages/admin/RequestsPage'
-import { SettingsPage } from './pages/admin/SettingsPage'
-import { ReportsPage } from './pages/admin/ReportsPage'
-import { AppearancePage } from './pages/admin/AppearancePage'
-import { OrganizationPage } from './pages/admin/OrganizationPage'
-import { ExpensesPage } from './pages/admin/ExpensesPage'
-import { ExpenseDetailPage } from './pages/admin/ExpenseDetailPage'
-import { EmployeeHomePage } from './pages/employee/HomePage'
-import { EmployeeAttendancePage } from './pages/employee/AttendancePage'
-import { EmployeeSalaryPage } from './pages/employee/SalaryPage'
-import { EmployeeRequestsPage } from './pages/employee/RequestsPage'
-import { EmployeeExpensesPage } from './pages/employee/ExpensesPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
-import { DownloadAppPage } from './pages/DownloadAppPage'
+import { RegisterPage } from './pages/RegisterPage'
+import { AuthCallbackPage } from './pages/auth/AuthCallbackPage'
+import { CheckEmailPage } from './pages/auth/CheckEmailPage'
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
 import { useMobileShellScroll } from './hooks/useMobileShellScroll'
+
+import { OnboardingPage } from './pages/admin/OnboardingPage'
+const DashboardPage = lazy(() => import('./pages/admin/DashboardPage').then(m => ({ default: m.DashboardPage })))
+const AttendancePage = lazy(() => import('./pages/admin/AttendancePage').then(m => ({ default: m.AttendancePage })))
+const SalaryPage = lazy(() => import('./pages/admin/SalaryPage').then(m => ({ default: m.SalaryPage })))
+const SalaryDetailPage = lazy(() => import('./pages/admin/SalaryDetailPage').then(m => ({ default: m.SalaryDetailPage })))
+const EmployeesPage = lazy(() => import('./pages/admin/EmployeesPage').then(m => ({ default: m.EmployeesPage })))
+const EmployeeDetailPage = lazy(() => import('./pages/admin/EmployeeDetailPage').then(m => ({ default: m.EmployeeDetailPage })))
+const RequestsPage = lazy(() => import('./pages/admin/RequestsPage').then(m => ({ default: m.RequestsPage })))
+const SettingsPage = lazy(() => import('./pages/admin/SettingsPage').then(m => ({ default: m.SettingsPage })))
+const ReportsPage = lazy(() => import('./pages/admin/ReportsPage').then(m => ({ default: m.ReportsPage })))
+const AppearancePage = lazy(() => import('./pages/admin/AppearancePage').then(m => ({ default: m.AppearancePage })))
+const OrganizationPage = lazy(() => import('./pages/admin/OrganizationPage').then(m => ({ default: m.OrganizationPage })))
+const ExpensesPage = lazy(() => import('./pages/admin/ExpensesPage').then(m => ({ default: m.ExpensesPage })))
+const ExpenseDetailPage = lazy(() => import('./pages/admin/ExpenseDetailPage').then(m => ({ default: m.ExpenseDetailPage })))
+const EmployeeHomePage = lazy(() => import('./pages/employee/HomePage').then(m => ({ default: m.EmployeeHomePage })))
+const EmployeeAttendancePage = lazy(() => import('./pages/employee/AttendancePage').then(m => ({ default: m.EmployeeAttendancePage })))
+const EmployeeSalaryPage = lazy(() => import('./pages/employee/SalaryPage').then(m => ({ default: m.EmployeeSalaryPage })))
+const EmployeeRequestsPage = lazy(() => import('./pages/employee/RequestsPage').then(m => ({ default: m.EmployeeRequestsPage })))
+const EmployeeExpensesPage = lazy(() => import('./pages/employee/ExpensesPage').then(m => ({ default: m.EmployeeExpensesPage })))
+const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage').then(m => ({ default: m.PlaceholderPage })))
+const DownloadAppPage = lazy(() => import('./pages/DownloadAppPage').then(m => ({ default: m.DownloadAppPage })))
+const PlatformDashboardPage = lazy(() => import('./pages/platform/PlatformDashboardPage').then(m => ({ default: m.PlatformDashboardPage })))
+const PlatformCompaniesPage = lazy(() => import('./pages/platform/PlatformCompaniesPage').then(m => ({ default: m.PlatformCompaniesPage })))
+const PlatformUsersPage = lazy(() => import('./pages/platform/PlatformUsersPage').then(m => ({ default: m.PlatformUsersPage })))
+const PlatformPlansPage = lazy(() => import('./pages/platform/PlatformPlansPage').then(m => ({ default: m.PlatformPlansPage })))
+const PlatformPermissionsPage = lazy(() => import('./pages/platform/PlatformPermissionsPage').then(m => ({ default: m.PlatformPermissionsPage })))
+const PlatformAuditPage = lazy(() => import('./pages/platform/PlatformAuditPage').then(m => ({ default: m.PlatformAuditPage })))
+const PlatformSettingsPage = lazy(() => import('./pages/platform/PlatformSettingsPage').then(m => ({ default: m.PlatformSettingsPage })))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -40,50 +60,76 @@ const queryClient = new QueryClient({
   },
 })
 
+function L({ children }: { children: ReactNode }) {
+  return <RouteSuspense>{children}</RouteSuspense>
+}
+
 export default function App() {
   useMobileShellScroll()
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
+          <TenantCacheBridge>
           <AppRouter>
             <Routes>
               <Route path="/" element={<LoginPage />} />
               <Route path="/login" element={<Navigate to="/" replace />} />
-              <Route path="/download" element={<DownloadAppPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/auth/callback" element={<AuthCallbackPage />} />
+              <Route path="/auth/check-email" element={<CheckEmailPage />} />
+              <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/download" element={<L><DownloadAppPage /></L>} />
               <Route path="/app" element={<Navigate to="/download" replace />} />
+
+              <Route element={<RequirePlatformAdmin />}>
+                <Route path="/platform" element={<PlatformLayout />}>
+                  <Route index element={<L><PlatformDashboardPage /></L>} />
+                  <Route path="companies" element={<L><PlatformCompaniesPage /></L>} />
+                  <Route path="users" element={<L><PlatformUsersPage /></L>} />
+                  <Route path="plans" element={<L><PlatformPlansPage /></L>} />
+                  <Route path="permissions" element={<L><PlatformPermissionsPage /></L>} />
+                  <Route path="audit" element={<L><PlatformAuditPage /></L>} />
+                  <Route path="settings" element={<L><PlatformSettingsPage /></L>} />
+                </Route>
+              </Route>
 
               <Route element={<RequireAdmin />}>
                 <Route path="/admin" element={<AdminLayout />}>
-                  <Route index element={<DashboardPage />} />
-                  <Route path="attendance" element={<AttendancePage />} />
-                  <Route path="salary" element={<SalaryPage />} />
-                  <Route path="salary/:empId" element={<SalaryDetailPage />} />
-                  <Route path="employees" element={<EmployeesPage />} />
-                  <Route path="employees/:id" element={<EmployeeDetailPage />} />
-                  <Route path="expenses" element={<ExpensesPage />} />
-                  <Route path="expenses/:id" element={<ExpenseDetailPage />} />
-                  <Route path="requests" element={<RequestsPage />} />
-                  <Route path="reports" element={<ReportsPage />} />
-                  <Route path="organization" element={<OrganizationPage />} />
-                  <Route path="appearance" element={<AppearancePage />} />
-                  <Route path="settings" element={<SettingsPage />} />
+                  <Route element={<OnboardingGate />}>
+                    <Route path="onboarding" element={<OnboardingPage />} />
+                    <Route index element={<L><DashboardPage /></L>} />
+                    <Route path="attendance" element={<L><AttendancePage /></L>} />
+                    <Route path="salary" element={<L><SalaryPage /></L>} />
+                    <Route path="salary/:empId" element={<L><SalaryDetailPage /></L>} />
+                    <Route path="employees" element={<L><EmployeesPage /></L>} />
+                    <Route path="employees/:id" element={<L><EmployeeDetailPage /></L>} />
+                    <Route path="expenses" element={<L><ExpensesPage /></L>} />
+                    <Route path="expenses/:id" element={<L><ExpenseDetailPage /></L>} />
+                    <Route path="requests" element={<L><RequestsPage /></L>} />
+                    <Route path="reports" element={<L><ReportsPage /></L>} />
+                    <Route path="organization" element={<L><OrganizationPage /></L>} />
+                    <Route path="appearance" element={<L><AppearancePage /></L>} />
+                    <Route path="settings" element={<L><SettingsPage /></L>} />
+                  </Route>
                 </Route>
               </Route>
 
               <Route element={<RequireEmployee />}>
                 <Route path="/employee" element={<EmployeeLayout />}>
-                  <Route index element={<EmployeeHomePage />} />
-                  <Route path="attendance" element={<EmployeeAttendancePage />} />
-                  <Route path="salary" element={<EmployeeSalaryPage />} />
-                  <Route path="expenses" element={<EmployeeExpensesPage />} />
-                  <Route path="requests" element={<EmployeeRequestsPage />} />
+                  <Route index element={<L><EmployeeHomePage /></L>} />
+                  <Route path="attendance" element={<L><EmployeeAttendancePage /></L>} />
+                  <Route path="salary" element={<L><EmployeeSalaryPage /></L>} />
+                  <Route path="expenses" element={<L><EmployeeExpensesPage /></L>} />
+                  <Route path="requests" element={<L><EmployeeRequestsPage /></L>} />
                 </Route>
               </Route>
 
-              <Route path="*" element={<PlaceholderPage title="Not found" />} />
+              <Route path="*" element={<L><PlaceholderPage title="Not found" /></L>} />
             </Routes>
           </AppRouter>
+          </TenantCacheBridge>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

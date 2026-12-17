@@ -1,8 +1,27 @@
 /** Where Supabase OAuth / email links should return (web + Capacitor). */
-export function getAuthRedirectUrl(): string {
+export function getAuthRedirectUrl(path = '/auth/callback'): string {
   if (typeof window === 'undefined') return ''
-  const base = window.location.origin + window.location.pathname
-  return base.replace(/\/$/, '') + '/'
+  const origin = window.location.origin
+  // HashRouter on native: path after #
+  if (window.location.hash.startsWith('#/')) {
+    return `${origin}/#${path}`
+  }
+  return `${origin}${path}`
+}
+
+/** Feature flags — set in Vercel / .env so broken providers stay hidden until configured. */
+export const authFeatures = {
+  google: (import.meta.env.VITE_AUTH_GOOGLE ?? '1') !== '0',
+  phone: (import.meta.env.VITE_AUTH_PHONE ?? '0') === '1',
+  /** Production go-live only (backend PUBLIC_REGISTRATION). */
+  publicRegistration: (import.meta.env.VITE_PUBLIC_REGISTRATION ?? '0') === '1',
+  /** Local testing: pair with backend DEV_REGISTRATION=true (never in production). */
+  devRegistration:
+    import.meta.env.DEV && (import.meta.env.VITE_DEV_REGISTRATION ?? '1') === '1',
+}
+
+export function registrationEnabled(): boolean {
+  return authFeatures.publicRegistration || authFeatures.devRegistration
 }
 
 /** E.164 for India (+91 ten-digit mobile). */

@@ -1,7 +1,85 @@
 import type { CSSProperties, ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
 
 export function PageSticky({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`page-sticky ${className}`.trim()}>{children}</div>
+}
+
+export function PageHeader({
+  eyebrow,
+  title,
+  subtitle,
+  actions,
+  className = '',
+}: {
+  eyebrow?: ReactNode
+  title: ReactNode
+  subtitle?: ReactNode
+  actions?: ReactNode
+  className?: string
+}) {
+  return (
+    <div className={`page-head ${className}`.trim()}>
+      <div className="page-head__main">
+        {eyebrow ? <p className="page-head__eyebrow">{eyebrow}</p> : null}
+        <h1>{title}</h1>
+        {subtitle ? <p className="page-head__sub">{subtitle}</p> : null}
+      </div>
+      {actions ? <div className="page-head__actions">{actions}</div> : null}
+    </div>
+  )
+}
+
+export function PageStack({
+  children,
+  className = '',
+  variant = 'default',
+  style,
+}: {
+  children: ReactNode
+  className?: string
+  variant?: 'default' | 'auth' | 'platform'
+  style?: CSSProperties
+}) {
+  const v = variant === 'default' ? '' : ` page-stack--${variant}`
+  return <div className={`page-stack${v} ${className}`.trim()} style={style}>{children}</div>
+}
+
+export function Alert({
+  variant = 'info',
+  children,
+  className = '',
+}: {
+  variant?: 'danger' | 'ok' | 'warn' | 'info'
+  children: ReactNode
+  className?: string
+}) {
+  return <div className={`alert alert--${variant} ${className}`.trim()} role="alert">{children}</div>
+}
+
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+}: {
+  icon?: LucideIcon
+  title: string
+  description?: string
+  action?: ReactNode
+}) {
+  return (
+    <div className="empty-state">
+      {Icon ? (
+        <div className="empty-state__icon" aria-hidden>
+          <Icon size={26} strokeWidth={1.6} />
+        </div>
+      ) : null}
+      <h3 className="empty-state__title">{title}</h3>
+      {description ? <p className="empty-state__desc">{description}</p> : null}
+      {action ? <div className="empty-state__action">{action}</div> : null}
+    </div>
+  )
 }
 
 export function Spinner({ size = 16, className = '' }: { size?: number; className?: string }) {
@@ -68,10 +146,26 @@ export function ProcessOverlay({
   if (!show) return null
   return (
     <div className="process-overlay" role="status" aria-live="polite">
-      <div className="process-overlay__card">
+      <div className="process-overlay__card glass-card">
         <Spinner size={24} />
         <span>{label}</span>
       </div>
+    </div>
+  )
+}
+
+export function GlassPanel({
+  children,
+  className = '',
+  padding = true,
+}: {
+  children: ReactNode
+  className?: string
+  padding?: boolean
+}) {
+  return (
+    <div className={`glass-card panel-surface ${padding ? 'panel-surface--pad' : ''} ${className}`.trim()}>
+      {children}
     </div>
   )
 }

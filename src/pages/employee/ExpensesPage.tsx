@@ -4,7 +4,7 @@ import { Plus, Trash2, Wallet } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { DateField } from '../../components/DateField'
 import { ProofUpload } from '../../components/ProofUpload'
-import { LoadingState, Spinner } from '../../components/ui'
+import { LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
 import { apiDelete, apiGet, apiPost } from '../../lib/api'
 import { formatCurrency, formatDateLong, todayISO } from '../../lib/format'
 import { invalidateAfterExpense } from '../../lib/invalidate'
@@ -286,13 +286,10 @@ export function EmployeeExpensesPage() {
   }
 
   return (
-    <div className="emp-page">
-      <div className="page-head">
-        <div>
-          <h1>My expenses</h1>
-          <p>Log daily spends with slips · money received from admin</p>
-        </div>
-      </div>
+    <PageStack className="emp-page">
+      <PageSticky>
+        <PageHeader title="My expenses" subtitle="Log daily spends with slips · money received from admin" />
+      </PageSticky>
       {trips.length === 0 && (
         <div className="panel empty" style={{ padding: 24 }}>
           <Wallet size={28} style={{ marginBottom: 8, opacity: .5 }} />
@@ -319,6 +316,6 @@ export function EmployeeExpensesPage() {
           </button>
         ))}
       </div>
-    </div>
+    </PageStack>
   )
 }

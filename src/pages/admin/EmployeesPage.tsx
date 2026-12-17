@@ -6,13 +6,14 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { ModalPortal } from '../../components/ModalPortal'
-import { LoadingState, Spinner } from '../../components/ui'
+import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
 import { apiGet, apiPatch, apiPost } from '../../lib/api'
 import { DateField } from '../../components/DateField'
 import { formatCurrency, todayISO } from '../../lib/format'
 import { invalidateAfterEmployee } from '../../lib/invalidate'
 import { useWarehouse } from '../../lib/warehouse'
 import type { ArchiveReason, ArchivedEmployee, Employee } from '../../types'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 type FormState = {
   name: string
@@ -43,7 +44,7 @@ function qs(warehouseId: string | null | undefined, extra?: Record<string, strin
 }
 
 export function EmployeesPage() {
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const { warehouses, activeWarehouseId, warehouseLabel } = useWarehouse()
   const qc = useQueryClient()
   const [creating, setCreating] = useState(false)
@@ -63,7 +64,7 @@ export function EmployeesPage() {
   const year = now.getFullYear()
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['employees', activeWarehouseId, 'active'],
+    queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId, 'active'),
     queryFn: () => apiGet<{ employees: Employee[] }>(
       `/api/admin/employees${qs(activeWarehouseId)}`,
       adminToken!,
@@ -72,7 +73,7 @@ export function EmployeesPage() {
   })
 
   const archivedQ = useQuery({
-    queryKey: ['employees', activeWarehouseId, 'inactive'],
+    queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId, 'inactive'),
     queryFn: () => apiGet<{ employees: ArchivedEmployee[] }>(
       `/api/admin/employees${qs(activeWarehouseId, { status: 'inactive' })}`,
       adminToken!,
@@ -145,7 +146,7 @@ export function EmployeesPage() {
       apiPost(`/api/admin/employees/${emp.id}/archive`, { reason }, adminToken!),
     onSuccess: (_data, { emp, reason }) => {
       void invalidateAfterEmployee(qc)
-      void qc.invalidateQueries({ queryKey: ['employees', activeWarehouseId, 'inactive'] })
+      void qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId, 'inactive') })
       setArchiving(null)
       setMsg(`${emp.name} moved to ${reasonLabel(reason).toLowerCase()} — records kept`)
       setShowArchive(true)
@@ -158,7 +159,7 @@ export function EmployeesPage() {
       apiPost(`/api/admin/employees/${emp.id}/restore`, {}, adminToken!),
     onSuccess: (_data, emp) => {
       void invalidateAfterEmployee(qc)
-      void qc.invalidateQueries({ queryKey: ['employees', activeWarehouseId, 'inactive'] })
+      void qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId, 'inactive') })
       setMsg(`${emp.name} restored to active list`)
     },
     onError: (e: Error) => setMsg(e.message),
@@ -216,31 +217,33 @@ export function EmployeesPage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
-      <div className="page-head">
-        <div>
-          <h1>Employees</h1>
-          <p>{warehouseLabel} · {employees.length} active</p>
-        </div>
-        <div className="page-head__actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className={`btn btn--sm ${showArchive ? 'btn--primary' : 'btn--ghost'}`}
-            onClick={() => setShowArchive(v => !v)}
-          >
-            <Archive size={14} />
-            Past / leave
-          </button>
-          <button type="button" className="btn btn--primary" onClick={openCreate}>
-            <Plus size={16} /> Add
-          </button>
-        </div>
-      </div>
+    <PageStack>
+      <PageSticky>
+        <PageHeader
+          title="Employees"
+          subtitle={<>{warehouseLabel} · {employees.length} active</>}
+          actions={
+            <>
+              <button
+                type="button"
+                className={`btn btn--sm ${showArchive ? 'btn--primary' : 'btn--ghost'}`}
+                onClick={() => setShowArchive(v => !v)}
+              >
+                <Archive size={14} />
+                Past / leave
+              </button>
+              <button type="button" className="btn btn--primary" onClick={openCreate}>
+                <Plus size={16} /> Add
+              </button>
+            </>
+          }
+        />
+      </PageSticky>
 
       {msg && (
-        <div className={`alert ${/fail|error|Run migrations/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>{msg}</div>
+        <Alert variant={/fail|error|Run migrations/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>
       )}
-      {error && <div className="alert alert--danger">{(error as Error).message}</div>}
+      {error && <Alert variant="danger">{(error as Error).message}</Alert>}
 
       {isLoading && <LoadingState label="Loading employees…" rows={5} />}
 
@@ -517,6 +520,6 @@ export function EmployeesPage() {
         </div>
         </ModalPortal>
       )}
-    </div>
+    </PageStack>
   )
 }

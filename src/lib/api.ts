@@ -11,6 +11,21 @@ export type DownloadResult = {
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
+/** Active company for X-Company-Id (P1-C14). Set from AuthContext. */
+let activeCompanyId: string | null = null
+
+export function setActiveCompanyId(id: string | null) {
+  activeCompanyId = id
+}
+
+export function getActiveCompanyId() {
+  return activeCompanyId
+}
+
+function tenantHeaders(): Record<string, string> {
+  return activeCompanyId ? { 'X-Company-Id': activeCompanyId } : {}
+}
+
 export class ApiError extends Error {
   status: number
   constructor(message: string, status: number) {
@@ -68,6 +83,7 @@ export async function apiFetch<T>(
     headers: {
       ...(hasJsonBody ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...tenantHeaders(),
       ...headers,
     },
   })
@@ -190,7 +206,10 @@ export async function apiDownload(
   fallbackName = 'download.bin',
 ): Promise<DownloadResult> {
   const res = await safeFetch(resolveApiUrl(path), {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...tenantHeaders(),
+    },
   })
   if (!res.ok) throw new ApiError(await parseError(res), res.status)
   const blob = await res.blob()

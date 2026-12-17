@@ -17,6 +17,6 @@ export const supabase = supabaseConfigured
   })
   : null
 
-export function oauthRedirectUrl() {
-  return getAuthRedirectUrl()
+export function oauthRedirectUrl(path = '/auth/callback') {
+  return getAuthRedirectUrl(path)
 }

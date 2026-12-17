@@ -3,12 +3,13 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, Plus, Trash2, Wallet } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
-import { LoadingState, Spinner } from '../../components/ui'
+import { LoadingState, PageStack, Spinner } from '../../components/ui'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../lib/api'
 import { DateField } from '../../components/DateField'
 import { formatCurrency, formatDateLong, monthLabel, todayISO } from '../../lib/format'
 import { invalidateAfterSalary } from '../../lib/invalidate'
 import type { SalaryCalculation } from '../../types'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 type Advance = {
   id: string
@@ -27,11 +28,11 @@ export function SalaryDetailPage() {
   const [fallbackYear] = useState(() => new Date().getFullYear())
   const month = Number(sp.get('month')) || fallbackMonth
   const year = Number(sp.get('year')) || fallbackYear
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const qc = useQueryClient()
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['salary', empId, month, year],
+    queryKey: tenantQueryKey(admin?.company_id, 'salary', empId, month, year),
     queryFn: () => apiGet<{ salary: SalaryCalculation; advances: Advance[] }>(
       `/api/admin/salary/${empId}?month=${month}&year=${year}`,
       adminToken!,
@@ -128,7 +129,7 @@ export function SalaryDetailPage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)', maxWidth: 720 }}>
+    <PageStack style={{ maxWidth: 720 }}>
       <Link to={`/admin/salary?month=${month}&year=${year}`} className="btn btn--ghost btn--sm" style={{ width: 'fit-content' }}>
         <ChevronLeft size={16} /> Salary list
       </Link>
@@ -299,7 +300,7 @@ export function SalaryDetailPage() {
           ))}
         </div>
       </div>
-    </div>
+    </PageStack>
   )
 }
 

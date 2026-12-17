@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
-import { LoadingState } from '../../components/ui'
+import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 import { formatCurrency, monthLabel } from '../../lib/format'
 import type { SalaryCalculation } from '../../types'
@@ -30,25 +30,27 @@ export function EmployeeSalaryPage() {
   const s = data?.salary
 
   return (
-    <div className="emp-page">
-      <div className="page-head">
-        <div>
-          <h1>My salary</h1>
-          <p>Payable · additional work · advances</p>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(-1)} aria-label="Prev">
-            <ChevronLeft size={18} />
-          </button>
-          <div style={{ fontWeight: 800, minWidth: 100, textAlign: 'center' }}>{monthLabel(month, year)}</div>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(1)} aria-label="Next">
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </div>
+    <PageStack className="emp-page">
+      <PageSticky>
+        <PageHeader
+          title="My salary"
+          subtitle="Payable · additional work · advances"
+          actions={
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(-1)} aria-label="Prev">
+                <ChevronLeft size={18} />
+              </button>
+              <div style={{ fontWeight: 800, minWidth: 100, textAlign: 'center' }}>{monthLabel(month, year)}</div>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(1)} aria-label="Next">
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          }
+        />
+      </PageSticky>
 
       {isLoading && <LoadingState label="Loading salary…" rows={3} />}
-      {error && <div className="alert alert--danger">{(error as Error).message}</div>}
+      {error && <Alert variant="danger">{(error as Error).message}</Alert>}
 
       {s && (
         <>
@@ -60,7 +62,7 @@ export function EmployeeSalaryPage() {
             </div>
           </div>
 
-          <div className="panel">
+          <div className="panel glass-card">
             <div className="panel__head">Monthly breakdown</div>
             <div className="panel__body" style={{ display: 'grid', gap: 10 }}>
               <Row label="Monthly salary" value={formatCurrency(s.employee.monthly_salary)} />
@@ -80,7 +82,7 @@ export function EmployeeSalaryPage() {
       )}
 
       <LeaveBonusPanel />
-    </div>
+    </PageStack>
   )
 }
 
@@ -122,7 +124,7 @@ function LeaveBonusPanel() {
   }
 
   return (
-    <div className="panel">
+    <div className="panel glass-card">
       <div className="panel__head">Yearly leave bonus</div>
       <div className="panel__body" style={{ display: 'grid', gap: 10 }}>
         <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>

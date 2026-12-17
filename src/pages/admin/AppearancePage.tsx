@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import {
   Check, Minimize2, Monitor, Moon, MoveVertical, RotateCcw, Sun, Type, Zap,
 } from 'lucide-react'
+import { PageHeader, PageStack, PageSticky } from '../../components/ui'
 import {
   useTheme,
   type Density,
@@ -72,18 +73,20 @@ export function AppearancePage() {
   } = useTheme()
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)', maxWidth: 640 }}>
-      <div className="page-head">
-        <div>
-          <h1>Appearance</h1>
-          <p>Theme + viewing · {resolved} · {density} · text {textScale}</p>
-        </div>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={resetViewing}>
-          <RotateCcw size={14} /> Reset view
-        </button>
-      </div>
+    <PageStack style={{ maxWidth: 640 }}>
+      <PageSticky>
+        <PageHeader
+          title="Appearance"
+          subtitle={`Theme + viewing · ${resolved} · ${density} · text ${textScale}`}
+          actions={
+            <button type="button" className="btn btn--ghost btn--sm" onClick={resetViewing}>
+              <RotateCcw size={14} /> Reset view
+            </button>
+          }
+        />
+      </PageSticky>
 
-      <div className="panel">
+      <div className="panel glass-card">
         <div className="panel__head">Theme</div>
         <div className="panel__body appearance-stack">
           {THEME_OPTIONS.map(({ value, label, desc, icon: Icon }) => (
@@ -99,7 +102,7 @@ export function AppearancePage() {
         </div>
       </div>
 
-      <div className="panel">
+      <div className="panel glass-card">
         <div className="panel__head">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <Minimize2 size={12} /> Density
@@ -165,12 +168,12 @@ export function AppearancePage() {
         </div>
       </div>
 
-      <div className="panel">
+      <div className="panel glass-card">
         <div className="panel__body" style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
           Viewing prefs save on this device. Palette uses emerald + teal on ink slate for sharper contrast.
           Compact is default — switch Spacious / Large text if you want more room.
         </div>
       </div>
-    </div>
+    </PageStack>
   )
 }

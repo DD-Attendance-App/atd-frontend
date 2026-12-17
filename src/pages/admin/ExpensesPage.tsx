@@ -5,12 +5,13 @@ import { ArrowRight, MapPin, Plus, Search, Wallet, X } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { DateField } from '../../components/DateField'
 import { ModalPortal } from '../../components/ModalPortal'
-import { LoadingState, Spinner } from '../../components/ui'
+import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
 import { apiGet, apiPost, apiUpload } from '../../lib/api'
 import { formatCurrency, formatDateLong, todayISO } from '../../lib/format'
 import { invalidateAfterExpense } from '../../lib/invalidate'
 import { useWarehouse } from '../../lib/warehouse'
 import type { Employee } from '../../types'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 type Trip = {
   id: string
@@ -72,13 +73,13 @@ export function ExpensesPage() {
   }, [empFilter, statusFilter, activeWarehouseId])
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['expenses', query],
+    queryKey: tenantQueryKey(admin?.company_id, 'expenses', query),
     queryFn: () => apiGet<{ trips: Trip[] }>(`/api/admin/expenses${query}`, adminToken!),
     enabled: !!adminToken,
   })
 
   const empsQ = useQuery({
-    queryKey: ['employees', activeWarehouseId],
+    queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId),
     queryFn: () => apiGet<{ employees: Employee[] }>(
       `/api/admin/employees${activeWarehouseId ? `?warehouse_id=${activeWarehouseId}` : ''}`,
       adminToken!,
@@ -186,23 +187,21 @@ export function ExpensesPage() {
   }
 
   return (
-    <div className="exp-page">
-      <div className="page-head">
-        <div>
-          <h1>Expenses</h1>
-          <p>{warehouseLabel} · QC · loading · field trips</p>
-        </div>
-        <div className="page-head__actions">
-          <button type="button" className="btn btn--primary" onClick={openCreate}>
-            <Plus size={16} /> New trip
-          </button>
-        </div>
-      </div>
+    <PageStack className="exp-page">
+      <PageSticky>
+        <PageHeader
+          title="Expenses"
+          subtitle={<>{warehouseLabel} · QC · loading · field trips</>}
+          actions={
+            <button type="button" className="btn btn--primary" onClick={openCreate}>
+              <Plus size={16} /> New trip
+            </button>
+          }
+        />
+      </PageSticky>
 
-      {msg && (
-        <div className={`alert ${/fail|error/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>{msg}</div>
-      )}
-      {error && <div className="alert alert--danger">{(error as Error).message}</div>}
+      {msg && <Alert variant={/fail|error/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>}
+      {error && <Alert variant="danger">{(error as Error).message}</Alert>}
 
       <div className="org-kpis exp-kpis">
         <div className="kpi-card">
@@ -448,6 +447,6 @@ export function ExpensesPage() {
         </div>
         </ModalPortal>
       )}
-    </div>
+    </PageStack>
   )
 }

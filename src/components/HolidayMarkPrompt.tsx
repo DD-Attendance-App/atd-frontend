@@ -10,6 +10,7 @@ import { useWarehouse } from '../lib/warehouse'
 import type { AttendanceRecord, Employee } from '../types'
 import { ModalPortal } from './ModalPortal'
 import { Spinner } from './ui'
+import { tenantQueryKey } from '../lib/tenant-query'
 
 const DISMISS_KEY = (date: string) => `atd-holiday-dismiss-${date}`
 
@@ -28,7 +29,7 @@ export function HolidayMarkPrompt() {
   const year = d.getFullYear()
 
   const employeesQ = useQuery({
-    queryKey: ['employees', activeWarehouseId],
+    queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId),
     queryFn: () => apiGet<{ employees: Employee[] }>(
       `/api/admin/employees${activeWarehouseId ? `?warehouse_id=${activeWarehouseId}` : ''}`,
       adminToken!,
@@ -37,7 +38,7 @@ export function HolidayMarkPrompt() {
   })
 
   const recordsQ = useQuery({
-    queryKey: ['attendance', month, year, activeWarehouseId],
+    queryKey: tenantQueryKey(admin?.company_id, 'attendance', month, year, activeWarehouseId),
     queryFn: () => apiGet<{ records: AttendanceRecord[] }>(
       `/api/admin/attendance?month=${month}&year=${year}`,
       adminToken!,

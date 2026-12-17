@@ -82,3 +82,8 @@ APK files are gitignored (large binaries). CI or manual upload adds them to host
 - **CORS errors:** Add `https://localhost` to backend `CORS_ORIGIN`.
 - **Routing 404 on refresh:** Native app uses **hash URLs** (`#/admin`); no extra config needed.
 - **Cleartext HTTP:** Not enabled by default — use HTTPS for the API.
+- **Android Studio: “Cannot find a Java installation … languageVersion=17”:**
+  1. Android Studio → **Settings → Build, Execution, Deployment → Build Tools → Gradle**.
+  2. **Gradle JDK** → pick **jbr-17** (JetBrains Runtime 17) or install JDK 17.
+  3. Or download Temurin 17, set `JAVA_HOME`, then **File → Sync Project with Gradle Files**.
+  4. Click **Install required toolchain** in the Build error banner if shown.

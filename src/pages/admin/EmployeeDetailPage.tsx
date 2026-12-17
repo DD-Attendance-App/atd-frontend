@@ -3,9 +3,10 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, IndianRupee, Wallet } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
-import { LoadingState, Spinner } from '../../components/ui'
+import { LoadingState, PageStack, Spinner } from '../../components/ui'
 import { apiGet, apiPut } from '../../lib/api'
 import { formatCurrency, formatDateLong } from '../../lib/format'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 type History = {
   year: number
@@ -62,13 +63,13 @@ export function EmployeeDetailPage() {
   const { id } = useParams<{ id: string }>()
   const [sp, setSp] = useSearchParams()
   const year = Number(sp.get('year')) || new Date().getFullYear()
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const qc = useQueryClient()
   const [tab, setTab] = useState<'overview' | 'bank' | 'bonus'>('overview')
   const [msg, setMsg] = useState('')
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['emp-history', id, year],
+    queryKey: tenantQueryKey(admin?.company_id, 'emp-history', id, year),
     queryFn: () => apiGet<History>(`/api/admin/employees/${id}/history?year=${year}`, adminToken!),
     enabled: !!adminToken && !!id,
   })
@@ -86,7 +87,7 @@ export function EmployeeDetailPage() {
   const saveBank = useMutation({
     mutationFn: () => apiPut(`/api/admin/employees/${id}/bank`, bank, adminToken!),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['emp-history', id] })
+      qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'emp-history', id) })
       setBankForm(null)
       setMsg('Bank details saved')
     },
@@ -101,7 +102,7 @@ export function EmployeeDetailPage() {
   const yearLeave = data.leavePeriods.find(p => p.key === 'year')?.leaveDays ?? 0
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
+    <PageStack>
       <div className="page-head">
         <div>
           <Link to="/admin/employees" style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -310,6 +311,6 @@ export function EmployeeDetailPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageStack>
   )
 }

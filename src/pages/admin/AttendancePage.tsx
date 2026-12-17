@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Save } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { openDatePicker } from '../../components/DateField'
-import { LoadingState, PageSticky, ProcessOverlay, Spinner } from '../../components/ui'
+import { Alert, LoadingState, PageStack, PageSticky, ProcessOverlay, Spinner } from '../../components/ui'
 import { apiGet, apiPost } from '../../lib/api'
 import { todayISO } from '../../lib/format'
 import { invalidateAfterAttendance } from '../../lib/invalidate'
 import { useWarehouse } from '../../lib/warehouse'
 import type { AttendanceRecord, AttendanceSetting, Employee } from '../../types'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 /** First click from empty → P, then common statuses, then any custom types */
 const CYCLE_PRIORITY = ['P', 'A', 'H', 'L', 'OT', '2P', '2OT', '3OT', 'HD', 'WO', 'LP']
@@ -46,7 +47,7 @@ function buildCycle(settings: AttendanceSetting[]): string[] {
 }
 
 export function AttendancePage() {
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const { activeWarehouseId, warehouseLabel } = useWarehouse()
   const qc = useQueryClient()
   const [date, setDate] = useState(todayISO())
@@ -57,7 +58,7 @@ export function AttendancePage() {
   const [msg, setMsg] = useState('')
 
   const employeesQ = useQuery({
-    queryKey: ['employees', activeWarehouseId],
+    queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId),
     queryFn: () => apiGet<{ employees: Employee[] }>(
       `/api/admin/employees${activeWarehouseId ? `?warehouse_id=${activeWarehouseId}` : ''}`,
       adminToken!,
@@ -65,12 +66,12 @@ export function AttendancePage() {
     enabled: !!adminToken,
   })
   const settingsQ = useQuery({
-    queryKey: ['attendance-settings'],
+    queryKey: tenantQueryKey(admin?.company_id, 'attendance-settings'),
     queryFn: () => apiGet<{ settings: AttendanceSetting[] }>('/api/admin/attendance/settings', adminToken!),
     enabled: !!adminToken,
   })
   const recordsQ = useQuery({
-    queryKey: ['attendance', month, year, activeWarehouseId],
+    queryKey: tenantQueryKey(admin?.company_id, 'attendance', month, year, activeWarehouseId),
     queryFn: () => apiGet<{ records: AttendanceRecord[] }>(
       `/api/admin/attendance?month=${month}&year=${year}`,
       adminToken!,
@@ -171,14 +172,20 @@ export function AttendancePage() {
   }
 
   return (
-    <div className="attendance-page">
+    <PageStack className="attendance-page">
       <PageSticky>
-        <div className="page-head page-head--row">
-          <div className="page-head__main" style={{ flex: '1 1 160px', minWidth: 0 }}>
+        <div className="page-head page-head--row att-head">
+          <div className="page-head__main att-head__main">
             <h1>Attendance</h1>
-            <p>{warehouseLabel} · tap to cycle · first tap = P · {marked}/{activeEmps.length} marked</p>
+            <p className="att-head__meta">
+              <span className="att-head__wh">{warehouseLabel}</span>
+              <span className="att-head__dot" aria-hidden />
+              <span>Tap a name to cycle · first tap = Present</span>
+              <span className="att-head__dot" aria-hidden />
+              <span className="att-head__count">{marked}/{activeEmps.length} marked</span>
+            </p>
           </div>
-          <div className="date-input-wrap page-head__actions" style={{ position: 'relative' }}>
+          <div className="date-input-wrap page-head__actions att-head__date">
             <input
               type="date"
               value={date}
@@ -186,7 +193,6 @@ export function AttendancePage() {
               onClick={e => openDatePicker(e.currentTarget)}
               onFocus={e => openDatePicker(e.currentTarget)}
               className="btn btn--ghost date-input"
-              style={{ padding: '8px 10px', minHeight: 38, cursor: 'pointer' }}
               aria-label="Attendance date"
             />
           </div>
@@ -218,9 +224,14 @@ export function AttendancePage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+        <div className="attendance-legend" role="list" aria-label="Status legend">
           {legendSettings.map(s => (
-            <span key={s.code} className="badge" style={{ background: s.color, color: s.text_color }}>
+            <span
+              key={s.code}
+              role="listitem"
+              className="badge attendance-legend__item"
+              style={{ background: s.color, color: s.text_color }}
+            >
               {s.code} · {s.label}
             </span>
           ))}
@@ -228,15 +239,13 @@ export function AttendancePage() {
       </PageSticky>
 
       {msg && (
-        <div className={`alert ${msg.includes('saved') || msg === 'Attendance saved' ? 'alert--ok' : 'alert--danger'}`}>
-          {msg}
-        </div>
+        <Alert variant={msg.includes('saved') || msg === 'Attendance saved' ? 'ok' : 'danger'}>{msg}</Alert>
       )}
 
       {(employeesQ.isLoading || recordsQ.isLoading) && (
         <LoadingState label="Loading employees…" rows={5} />
       )}
-      {employeesQ.error && <div className="alert alert--danger">{(employeesQ.error as Error).message}</div>}
+      {employeesQ.error && <Alert variant="danger">{(employeesQ.error as Error).message}</Alert>}
 
       <div className="attendance-list">
         {activeEmps.map(emp => {
@@ -247,23 +256,16 @@ export function AttendancePage() {
               key={emp.id}
               type="button"
               onClick={() => cycle(emp.id)}
-              className="panel"
-              style={{
-                padding: 'var(--row-pad)', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                textAlign: 'left', cursor: 'pointer', width: '100%',
-                borderColor: dirty ? 'var(--green-primary)' : 'var(--border)',
-              }}
+              className={`panel attendance-row${dirty ? ' attendance-row--dirty' : ''}`}
             >
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '0.875rem' }}>{emp.name}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{emp.emp_code}</div>
+              <div className="attendance-row__info">
+                <div className="attendance-row__name">{emp.name}</div>
+                <div className="attendance-row__code">{emp.emp_code}</div>
               </div>
-              <span style={{
-                minWidth: 48, textAlign: 'center', borderRadius: 'var(--radius-sm)', padding: '6px 10px',
-                fontWeight: 800, fontSize: '0.8125rem', transition: 'transform .15s ease, background .15s ease',
-                transform: dirty ? 'scale(1.04)' : undefined,
-                ...styleFor(status),
-              }}>
+              <span
+                className={`attendance-row__status${dirty ? ' attendance-row__status--dirty' : ''}`}
+                style={styleFor(status)}
+              >
                 {status || '—'}
               </span>
             </button>
@@ -284,6 +286,6 @@ export function AttendancePage() {
       </div>
 
       <ProcessOverlay show={saveMut.isPending} label="Saving attendance…" />
-    </div>
+    </PageStack>
   )
 }

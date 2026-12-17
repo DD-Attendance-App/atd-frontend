@@ -1,4 +1,6 @@
-const STORAGE_KEY = 'atd-report-downloads'
+import { companyStorageKey, getActiveCompanyIdSafe } from './tenant-storage'
+
+const BASE_KEY = 'atd-report-downloads'
 const MAX = 25
 
 export type ReportDownloadRecord = {
@@ -12,11 +14,16 @@ export type ReportDownloadRecord = {
   savedTo?: string
   via: 'share' | 'anchor' | 'filesystem'
   at: string
+  companyId?: string | null
+}
+
+function storageKey() {
+  return companyStorageKey(BASE_KEY, getActiveCompanyIdSafe())
 }
 
 function load(): ReportDownloadRecord[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(storageKey())
     if (!raw) return []
     const parsed = JSON.parse(raw) as ReportDownloadRecord[]
     return Array.isArray(parsed) ? parsed : []
@@ -26,7 +33,7 @@ function load(): ReportDownloadRecord[] {
 }
 
 function save(list: ReportDownloadRecord[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, MAX)))
+  localStorage.setItem(storageKey(), JSON.stringify(list.slice(0, MAX)))
 }
 
 export function listReportDownloads(): ReportDownloadRecord[] {
@@ -36,6 +43,7 @@ export function listReportDownloads(): ReportDownloadRecord[] {
 export function pushReportDownload(entry: Omit<ReportDownloadRecord, 'id' | 'at'> & { at?: string }) {
   const row: ReportDownloadRecord = {
     ...entry,
+    companyId: getActiveCompanyIdSafe(),
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     at: entry.at ?? new Date().toISOString(),
   }
@@ -44,5 +52,10 @@ export function pushReportDownload(entry: Omit<ReportDownloadRecord, 'id' | 'at'
 }
 
 export function clearReportDownloads() {
-  localStorage.removeItem(STORAGE_KEY)
+  localStorage.removeItem(storageKey())
+}
+
+/** Remove report history for a company (tenant switch). */
+export function clearReportDownloadsForCompany(companyId: string | null | undefined) {
+  localStorage.removeItem(companyStorageKey(BASE_KEY, companyId))
 }

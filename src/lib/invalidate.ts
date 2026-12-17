@@ -1,8 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query'
 
-/** Invalidate one or more query key prefixes (partial match). */
+/** Invalidate one or more query key prefixes (partial match), including tenant-scoped keys. */
 export function invalidateKeys(qc: QueryClient, keys: string[][]) {
-  return Promise.all(keys.map(queryKey => qc.invalidateQueries({ queryKey })))
+  return Promise.all([
+    ...keys.map(queryKey => qc.invalidateQueries({ queryKey })),
+    // P1-C14: also invalidate company-prefixed keys ['tenant', companyId, ...]
+    qc.invalidateQueries({ queryKey: ['tenant'] }),
+  ])
 }
 
 /** After attendance marks change (bulk save or request approve). */

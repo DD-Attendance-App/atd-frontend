@@ -5,10 +5,11 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
-import { LoadingState } from '../../components/ui'
+import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 import { formatCurrency, formatDateRange, monthLabel } from '../../lib/format'
 import { useWarehouse } from '../../lib/warehouse'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 type Dash = {
   today: string
@@ -40,7 +41,7 @@ export function DashboardPage() {
   const { admin, adminToken } = useAuth()
   const { activeWarehouseId, warehouseLabel } = useWarehouse()
   const { data, isLoading, error } = useQuery({
-    queryKey: ['dashboard', activeWarehouseId],
+    queryKey: tenantQueryKey(admin?.company_id, 'dashboard', activeWarehouseId),
     queryFn: () => {
       const qs = activeWarehouseId ? `?warehouse_id=${activeWarehouseId}` : ''
       return apiGet<Dash>(`/api/admin/dashboard${qs}`, adminToken!)
@@ -69,30 +70,30 @@ export function DashboardPage() {
     { to: '/admin/requests', icon: ClipboardList, label: 'Requests', sub: `${k?.pendingReq ?? 0} pending`, tint: 'var(--tint-warn)', fg: 'var(--tint-warn-fg)' },
   ]
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="page-head">
-        <div>
-          <p style={{ margin: 0 }}>
-            {now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
-          </p>
-          <h1>Good {greeting}</h1>
-          <p>{warehouseLabel} · {admin?.email || admin?.role}</p>
-        </div>
-        <div className="page-head__actions desktop-only">
-          {attendanceDone ? (
-            <Link to="/admin/attendance" className="btn btn--ghost">
-              <CalendarCheck size={16} /> View Attendance
-            </Link>
-          ) : (
-            <Link to="/admin/attendance" className="btn btn--primary">
-              <CalendarCheck size={16} /> Mark Today
-            </Link>
-          )}
-        </div>
-      </div>
+  const dateEyebrow = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
 
-      {error && <div className="alert alert--danger">{(error as Error).message}</div>}
+  return (
+    <PageStack>
+      <PageSticky>
+        <PageHeader
+          eyebrow={dateEyebrow}
+          title={`Good ${greeting}`}
+          subtitle={<>{warehouseLabel} · {admin?.email || admin?.role}</>}
+          actions={
+            attendanceDone ? (
+              <Link to="/admin/attendance" className="btn btn--ghost desktop-only">
+                <CalendarCheck size={16} /> View Attendance
+              </Link>
+            ) : (
+              <Link to="/admin/attendance" className="btn btn--primary desktop-only">
+                <CalendarCheck size={16} /> Mark Today
+              </Link>
+            )
+          }
+        />
+      </PageSticky>
+
+      {error && <Alert variant="danger">{(error as Error).message}</Alert>}
       {isLoading && <LoadingState label="Loading dashboard…" rows={3} />}
 
       {k && (
@@ -135,7 +136,7 @@ export function DashboardPage() {
               </Link>
             ))}
           </div>
-          <Link to="/admin/settings" className="panel" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, marginTop: 12, textDecoration: 'none' }}>
+          <Link to="/admin/settings" className="panel glass-card dash-settings-tile" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, marginTop: 12, textDecoration: 'none' }}>
             <Settings size={18} color="var(--text-muted)" />
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 800, fontSize: 14 }}>Attendance Settings</div>
@@ -145,7 +146,7 @@ export function DashboardPage() {
           </Link>
         </div>
 
-        <div className="panel">
+        <div className="panel glass-card">
           <div className="panel__head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>Pending requests</span>
             <Link to="/admin/requests" style={{ color: 'var(--green-primary)', fontSize: 12, fontWeight: 700, textDecoration: 'none', textTransform: 'none', letterSpacing: 0 }}>
@@ -170,6 +171,6 @@ export function DashboardPage() {
           </div>
         </div>
       </div>
-    </div>
+    </PageStack>
   )
 }

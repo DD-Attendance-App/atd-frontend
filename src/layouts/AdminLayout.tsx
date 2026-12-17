@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import {
   Building2, CalendarCheck, ClipboardList, FileSpreadsheet, IndianRupee,
-  LayoutDashboard, LogOut, MoreHorizontal, Palette, Settings, Users, Wallet, X,
+  LayoutDashboard, LogOut, MoreHorizontal, Palette, Settings, Shield, Users, Wallet, X,
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { apiGet } from '../lib/api'
 import { HolidayMarkPrompt } from '../components/HolidayMarkPrompt'
+import { WorkspacePreparing } from '../components/WorkspacePreparing'
 import { WarehouseProvider, useWarehouse } from '../lib/warehouse'
+import { tenantQueryKey } from '../lib/tenant-query'
 
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean }
 
@@ -47,7 +49,9 @@ export function AdminLayout() {
 
 function AdminLayoutInner() {
   const { admin, adminToken, logout } = useAuth()
-  const { warehouses, activeWarehouseId, activeWarehouse, setActiveWarehouseId, warehouseLabel } = useWarehouse()
+  const {
+    warehouses, activeWarehouseId, activeWarehouse, setActiveWarehouseId, warehouseLabel, loading: whLoading,
+  } = useWarehouse()
   const navigate = useNavigate()
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
@@ -55,7 +59,7 @@ function AdminLayoutInner() {
   useEffect(() => { setMoreOpen(false) }, [location.pathname])
 
   const pendingQ = useQuery({
-    queryKey: ['admin-requests', 'pending', activeWarehouseId],
+    queryKey: tenantQueryKey(admin?.company_id, 'admin-requests', 'pending', activeWarehouseId),
     queryFn: () => {
       const qs = new URLSearchParams({ status: 'pending' })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
@@ -78,6 +82,18 @@ function AdminLayoutInner() {
 
   const moreActive = MORE.some(l => isActive(l.to, l.end))
   const whName = activeWarehouse?.name ?? 'Warehouse'
+  const isOnboarding = location.pathname.startsWith('/admin/onboarding')
+  const needsOnboarding = !whLoading && warehouses.length === 0
+  const onboardShell = isOnboarding || whLoading || needsOnboarding
+
+  if (onboardShell) {
+    const holdRoutes = whLoading && !isOnboarding
+    return (
+      <div className="app-shell app-shell--onboard">
+        {holdRoutes ? <WorkspacePreparing /> : <Outlet />}
+      </div>
+    )
+  }
 
   return (
     <div className="app-shell">
@@ -143,6 +159,12 @@ function AdminLayoutInner() {
           )}
 
           <nav className="app-shell__sidebar-nav">
+            {admin?.is_super_admin && (
+              <NavLink to="/platform" className="app-shell__side-link">
+                <Shield size={18} />
+                <span>Platform</span>
+              </NavLink>
+            )}
             {NAV.map(item => {
               const active = isActive(item.to, item.end)
               const badge = item.to === '/admin/requests' ? pendingCount : 0

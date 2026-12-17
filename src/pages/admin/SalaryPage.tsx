@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
-import { LoadingState } from '../../components/ui'
+import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 import { formatCurrency, monthLabel } from '../../lib/format'
 import { useWarehouse } from '../../lib/warehouse'
 import type { SalaryCalculation, WarehouseRef } from '../../types'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 type SalaryRow = SalaryCalculation & {
   employee: SalaryCalculation['employee'] & {
@@ -17,13 +18,13 @@ type SalaryRow = SalaryCalculation & {
 }
 
 export function SalaryPage() {
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const { activeWarehouseId, warehouseLabel } = useWarehouse()
   const [month, setMonth] = useState(() => new Date().getMonth() + 1)
   const [year, setYear] = useState(() => new Date().getFullYear())
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['salary-list', month, year, activeWarehouseId],
+    queryKey: tenantQueryKey(admin?.company_id, 'salary-list', month, year, activeWarehouseId),
     queryFn: () => {
       const qs = new URLSearchParams({ month: String(month), year: String(year) })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
@@ -48,22 +49,24 @@ export function SalaryPage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="page-head">
-        <div>
-          <h1>Salary</h1>
-          <p>{warehouseLabel} · open a row for pay sheet, extras & advances</p>
-        </div>
-        <div className="page-head__actions salary-month-nav">
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(-1)} aria-label="Previous month">
-            <ChevronLeft size={18} />
-          </button>
-          <div className="salary-month-nav__label">{monthLabel(month, year)}</div>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(1)} aria-label="Next month">
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </div>
+    <PageStack>
+      <PageSticky>
+        <PageHeader
+          title="Salary"
+          subtitle={<>{warehouseLabel} · open a row for pay sheet, extras & advances</>}
+          actions={
+            <div className="page-head__actions salary-month-nav">
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(-1)} aria-label="Previous month">
+                <ChevronLeft size={18} />
+              </button>
+              <div className="salary-month-nav__label">{monthLabel(month, year)}</div>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(1)} aria-label="Next month">
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          }
+        />
+      </PageSticky>
 
       {data && (
         <div className="kpi-row kpi-row--salary">
@@ -81,7 +84,7 @@ export function SalaryPage() {
       )}
 
       {isLoading && <LoadingState label="Calculating salaries…" rows={5} />}
-      {error && <div className="alert alert--danger">{(error as Error).message}</div>}
+      {error && <Alert variant="danger">{(error as Error).message}</Alert>}
 
       <div className="panel desktop-only" style={{ overflow: 'auto' }}>
         <table className="data-table">
@@ -146,6 +149,6 @@ export function SalaryPage() {
           )
         })}
       </div>
-    </div>
+    </PageStack>
   )
 }

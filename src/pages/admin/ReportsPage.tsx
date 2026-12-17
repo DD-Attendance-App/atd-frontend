@@ -3,7 +3,7 @@ import {
   Calendar, Download, FileSpreadsheet, History, IndianRupee, Settings2, Trash2, Wallet,
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
-import { ProcessOverlay, Spinner } from '../../components/ui'
+import { Alert, PageHeader, PageStack, PageSticky, ProcessOverlay, Spinner } from '../../components/ui'
 import { ApiError, apiDownload } from '../../lib/api'
 import {
   clearReportDownloads,
@@ -84,15 +84,21 @@ export function ReportsPage() {
   }
 
   return (
-    <div className="page-stack">
-      <div className="page-head">
-        <div>
-          <h1>Reports</h1>
-          <p>Excel for <strong>{warehouseLabel}</strong> — attendance, salary, advances & bank</p>
-        </div>
-      </div>
+    <PageStack>
+      <PageSticky>
+        <PageHeader
+          title="Reports"
+          subtitle={<>Excel for <strong>{warehouseLabel}</strong> — attendance, salary, advances & bank</>}
+        />
+      </PageSticky>
 
-      <div className="panel">
+      {msg && (
+        <Alert variant={msg.startsWith('Saved') || msg.includes('Download') || msg.includes('share') ? 'ok' : 'danger'}>
+          {msg}
+        </Alert>
+      )}
+
+      <div className="panel glass-card">
         <div className="panel__head">Filters</div>
         <div className="panel__body filter-grid">
           <div className="field">
@@ -122,12 +128,6 @@ export function ReportsPage() {
         </div>
       </div>
 
-      {msg && (
-        <div className={`alert ${msg.startsWith('Saved') || msg.includes('Download') || msg.includes('share') ? 'alert--ok' : 'alert--danger'}`}>
-          {msg}
-        </div>
-      )}
-
       <div className="report-grid stagger">
         {REPORTS.map(({ type, label, desc, icon: Icon, color }) => (
           <button
@@ -149,7 +149,7 @@ export function ReportsPage() {
         ))}
       </div>
 
-      <div className="panel report-history">
+      <div className="panel glass-card report-history">
         <div className="panel__head report-history__head">
           <span className="report-history__title">
             <History size={16} /> Recent downloads
@@ -193,6 +193,6 @@ export function ReportsPage() {
       </div>
 
       <ProcessOverlay show={loading !== null} label="Preparing export…" />
-    </div>
+    </PageStack>
   )
 }

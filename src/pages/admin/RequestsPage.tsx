@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { ClipboardList } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../auth/AuthContext'
-import { LoadingState } from '../../components/ui'
+import { Alert, EmptyState, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { apiGet, apiPatch } from '../../lib/api'
 import { formatDateRange } from '../../lib/format'
 import { invalidateAfterAttendance } from '../../lib/invalidate'
 import { useWarehouse } from '../../lib/warehouse'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 type RequestRow = {
   id: string
@@ -25,13 +27,13 @@ function empLabel(r: RequestRow) {
 }
 
 export function RequestsPage() {
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const { activeWarehouseId, warehouseLabel } = useWarehouse()
   const qc = useQueryClient()
   const [filter, setFilter] = useState('pending')
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['admin-requests', filter, activeWarehouseId],
+    queryKey: tenantQueryKey(admin?.company_id, 'admin-requests', filter, activeWarehouseId),
     queryFn: () => {
       const qs = new URLSearchParams({ status: filter })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
@@ -63,13 +65,13 @@ export function RequestsPage() {
   })
 
   return (
-    <div className="req-page">
-      <div className="page-head">
-        <div>
-          <h1>Requests</h1>
-          <p>{warehouseLabel} · leave · half day · OT · corrections (approve marks attendance)</p>
-        </div>
-      </div>
+    <PageStack className="req-page">
+      <PageSticky>
+        <PageHeader
+          title="Requests"
+          subtitle={<>{warehouseLabel} · leave · half day · OT · corrections</>}
+        />
+      </PageSticky>
 
       <div className="filter-chips" role="tablist" aria-label="Request status">
         {['pending', 'approved', 'rejected'].map(s => (
@@ -87,12 +89,20 @@ export function RequestsPage() {
       </div>
 
       {msg && (
-        <div className={`alert ${/fail|error|issue|not applied/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>
-          {msg}
-        </div>
+        <Alert variant={/fail|error|issue|not applied/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>
       )}
       {isLoading && <LoadingState label="Loading requests…" rows={4} />}
-      {error && <div className="alert alert--danger">{(error as Error).message}</div>}
+      {error && <Alert variant="danger">{(error as Error).message}</Alert>}
+
+      {!isLoading && !error && (data?.requests ?? []).length === 0 && (
+        <div className="glass-card">
+          <EmptyState
+            icon={ClipboardList}
+            title="No requests"
+            description={`No ${filter} requests for this warehouse.`}
+          />
+        </div>
+      )}
 
       <div className="req-list stagger-children">
         {(data?.requests ?? []).map(r => {
@@ -130,10 +140,7 @@ export function RequestsPage() {
             </div>
           )
         })}
-        {!isLoading && (data?.requests?.length ?? 0) === 0 && (
-          <div className="empty panel">No {filter} requests</div>
-        )}
       </div>
-    </div>
+    </PageStack>
   )
 }

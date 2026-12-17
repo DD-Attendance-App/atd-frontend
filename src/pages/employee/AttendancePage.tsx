@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, ClipboardList } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
-import { LoadingState } from '../../components/ui'
+import { Alert, LoadingState, PageStack } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 import type { AttendanceRecord } from '../../types'
 
@@ -68,7 +68,7 @@ export function EmployeeAttendancePage() {
   const extraDays = records.filter(r => EXTRA_LIKE.has(r.status)).length
 
   return (
-    <div className="emp-att">
+    <PageStack className="emp-att">
       <section className="emp-att__head">
         <div>
           <div className="emp-att__title">My Attendance</div>
@@ -87,7 +87,7 @@ export function EmployeeAttendancePage() {
         </div>
       </section>
 
-      {error && <div className="alert alert--danger">{(error as Error).message}</div>}
+      {error && <Alert variant="danger">{(error as Error).message}</Alert>}
       {isLoading && <LoadingState label="Loading calendar…" rows={3} />}
 
       {!isLoading && (
@@ -172,6 +172,6 @@ export function EmployeeAttendancePage() {
           </Link>
         </>
       )}
-    </div>
+    </PageStack>
   )
 }

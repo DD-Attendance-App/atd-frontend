@@ -5,10 +5,11 @@ import { ArrowLeft, ChevronDown, ChevronRight, Download, FileSpreadsheet, Plus, 
 import { useAuth } from '../../auth/AuthContext'
 import { DateField } from '../../components/DateField'
 import { ProofUpload } from '../../components/ProofUpload'
-import { LoadingState, Spinner } from '../../components/ui'
+import { LoadingState, PageStack, Spinner } from '../../components/ui'
 import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, apiUpload } from '../../lib/api'
 import { formatCurrency, formatDateLong, todayISO } from '../../lib/format'
 import { invalidateAfterExpense } from '../../lib/invalidate'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 type Fund = {
   id: string
@@ -92,7 +93,7 @@ export function ExpenseDetailPage() {
   const [showEmpExpenses, setShowEmpExpenses] = useState(false)
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['expense', id],
+    queryKey: tenantQueryKey(admin?.company_id, 'expense', id),
     queryFn: () => apiGet<Detail>(`/api/admin/expenses/${id}`, adminToken!),
     enabled: !!adminToken && !!id,
   })
@@ -222,7 +223,7 @@ export function ExpenseDetailPage() {
   const needsProof = fundForm.payment_method === 'upi' || fundForm.payment_method === 'online'
 
   return (
-    <div className="exp-page">
+    <PageStack className="exp-page">
       <div className="page-head">
         <div>
           <Link to="/admin/expenses" className="exp-back">
@@ -504,6 +505,6 @@ export function ExpenseDetailPage() {
           )}
         </section>
       </div>
-    </div>
+    </PageStack>
   )
 }

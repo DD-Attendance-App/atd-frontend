@@ -1,0 +1,29 @@
+import { useQuery } from '@tanstack/react-query'
+import { apiGet } from './api'
+import { authFeatures, registrationEnabled } from './auth-redirect'
+
+export type AuthCapabilities = {
+  registration: boolean
+  publicRegistration: boolean
+  devRegistration: boolean
+  phone: boolean
+  google: boolean
+}
+
+const fallback: AuthCapabilities = {
+  registration: registrationEnabled(),
+  publicRegistration: authFeatures.publicRegistration,
+  devRegistration: import.meta.env.DEV && (import.meta.env.VITE_DEV_REGISTRATION ?? '0') === '1',
+  phone: authFeatures.phone,
+  google: authFeatures.google,
+}
+
+export function useAuthCapabilities() {
+  return useQuery({
+    queryKey: ['auth', 'capabilities'],
+    queryFn: () => apiGet<AuthCapabilities>('/api/auth/capabilities'),
+    staleTime: 60_000,
+    retry: 1,
+    placeholderData: fallback,
+  })
+}

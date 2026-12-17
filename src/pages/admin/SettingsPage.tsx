@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Power, Trash2, X } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { ModalPortal } from '../../components/ModalPortal'
-import { LoadingState, Spinner } from '../../components/ui'
+import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../lib/api'
 import { invalidateAfterAttendanceSettings } from '../../lib/invalidate'
 import type { AttendanceSetting } from '../../types'
 import { LeaveBonusRulesPanel } from './LeaveBonusRulesPanel'
+import { tenantQueryKey } from '../../lib/tenant-query'
 
 const CALC_TYPES = [
   { value: 'present', label: 'Present — no deduction' },
@@ -51,7 +52,7 @@ function fromSetting(s: AttendanceSetting): FormState {
 }
 
 export function SettingsPage() {
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const qc = useQueryClient()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -60,7 +61,7 @@ export function SettingsPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['attendance-settings'],
+    queryKey: tenantQueryKey(admin?.company_id, 'attendance-settings'),
     queryFn: () => apiGet<{ settings: AttendanceSetting[] }>('/api/admin/attendance/settings', adminToken!),
     enabled: !!adminToken,
   })
@@ -154,23 +155,21 @@ export function SettingsPage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
-      <div className="page-head">
-        <div>
-          <h1>Settings</h1>
-          <p>Attendance types · leave bonus thresholds · salary rules</p>
-        </div>
-        <button type="button" className="btn btn--primary" onClick={openCreate}>
-          <Plus size={16} /> Add type
-        </button>
-      </div>
+    <PageStack>
+      <PageSticky>
+        <PageHeader
+          title="Settings"
+          subtitle="Attendance types · leave bonus thresholds · salary rules"
+          actions={
+            <button type="button" className="btn btn--primary" onClick={openCreate}>
+              <Plus size={16} /> Add type
+            </button>
+          }
+        />
+      </PageSticky>
 
-      {error && <div className="alert alert--danger">{(error as Error).message}</div>}
-      {msg && (
-        <div className={`alert ${/fail|error|cannot|Cannot/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>
-          {msg}
-        </div>
-      )}
+      {error && <Alert variant="danger">{(error as Error).message}</Alert>}
+      {msg && <Alert variant={/fail|error|cannot|Cannot/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>}
 
       {isLoading && <LoadingState label="Loading settings…" rows={4} />}
 
@@ -363,6 +362,6 @@ export function SettingsPage() {
         </div>
         </ModalPortal>
       )}
-    </div>
+    </PageStack>
   )
 }
