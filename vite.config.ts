@@ -1,10 +1,38 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+
+/** Capacitor uses `--mode mobile` for `base` but should read API keys from production env. */
+function mobileClientEnv(): Record<string, string> {
+  const prod = loadEnv('production', process.cwd(), 'VITE_')
+  const mobile = loadEnv('mobile', process.cwd(), 'VITE_')
+  const out: Record<string, string> = { ...prod }
+  for (const [key, value] of Object.entries(mobile)) {
+    if (value) out[key] = value
+  }
+  return out
+}
 
 /** Web (Vercel): absolute `/` so `/auth/callback` loads JS. Capacitor: relative `./`. */
-export default defineConfig(({ mode }) => ({
-  base: mode === 'mobile' ? './' : '/',
+export default defineConfig(({ mode }) => {
+  const isMobile = mode === 'mobile'
+  const mobileEnv = isMobile ? mobileClientEnv() : null
+  if (isMobile && !mobileEnv?.VITE_API_URL) {
+    console.warn(
+      '[attivro] VITE_API_URL is empty for the mobile build. Add it to .env.production.local, then run npm run cap:sync.',
+    )
+  }
+
+  return {
+  base: isMobile ? './' : '/',
+  define: mobileEnv
+    ? Object.fromEntries(
+        Object.entries(mobileEnv).map(([key, value]) => [
+          `import.meta.env.${key}`,
+          JSON.stringify(value),
+        ]),
+      )
+    : undefined,
   plugins: [react(), tailwindcss()],
   build: {
     rollupOptions: {
@@ -32,4 +60,4 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-}))
+}})

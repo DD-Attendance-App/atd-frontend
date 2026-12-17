@@ -16,7 +16,7 @@ Single APK includes **admin** and **employee** flows (same routes as the web app
 
 ## Configure API URL for the app
 
-The mobile build bakes in `VITE_API_URL`. Create `.env.production.local` (not committed):
+The mobile build bakes in `VITE_API_URL`. Use **`.env.production.local`** (not committed) — `npm run build:mobile` merges **production** env with optional `.env.mobile.local` overrides:
 
 ```env
 VITE_API_URL=https://api.your-domain.com
