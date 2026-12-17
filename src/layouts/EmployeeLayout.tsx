@@ -39,14 +39,9 @@ export function EmployeeLayout() {
             <div className="app-shell__brand-sub">Employee portal</div>
           </div>
         </NavLink>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <NavLink to="/employee/settings" className="btn btn--ghost btn--sm app-shell__icon-btn" aria-label="Settings">
-            <Settings size={16} />
-          </NavLink>
-          <button type="button" className="btn emp-topbar__logout" onClick={onLogout} aria-label="Log out">
-            <LogOut size={16} />
-          </button>
-        </div>
+        <NavLink to="/employee/settings" className="btn btn--ghost btn--sm app-shell__icon-btn" aria-label="Settings">
+          <Settings size={16} />
+        </NavLink>
       </header>
 
       <div className="app-shell__body">

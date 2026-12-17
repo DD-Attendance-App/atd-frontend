@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Power, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Pencil, Plus, Power, Trash2, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { ModalPortal } from '../../components/ModalPortal'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
@@ -9,7 +10,6 @@ import { invalidateAfterAttendanceSettings } from '../../lib/invalidate'
 import type { AttendanceSetting } from '../../types'
 import { LeaveBonusRulesPanel } from './LeaveBonusRulesPanel'
 import { tenantQueryKey } from '../../lib/tenant-query'
-import { AppUpdateSettingsPanel } from '../../components/updates/AppUpdateSettingsPanel'
 
 const CALC_TYPES = [
   { value: 'present', label: 'Present — no deduction' },
@@ -159,20 +159,23 @@ export function SettingsPage() {
     <PageStack>
       <PageSticky>
         <PageHeader
-          title="Settings"
+          title="Attendance settings"
           subtitle="Attendance types · leave bonus thresholds · salary rules"
           actions={
-            <button type="button" className="btn btn--primary" onClick={openCreate}>
-              <Plus size={16} /> Add type
-            </button>
+            <>
+              <Link to="/admin/settings" className="btn btn--ghost btn--sm">
+                <ArrowLeft size={16} /> Settings
+              </Link>
+              <button type="button" className="btn btn--primary" onClick={openCreate}>
+                <Plus size={16} /> Add type
+              </button>
+            </>
           }
         />
       </PageSticky>
 
       {error && <Alert variant="danger">{(error as Error).message}</Alert>}
       {msg && <Alert variant={/fail|error|cannot|Cannot/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>}
-
-      <AppUpdateSettingsPanel />
 
       {isLoading && <LoadingState label="Loading settings…" rows={4} />}
 
@@ -255,7 +258,9 @@ export function SettingsPage() {
       </div>
 
       <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '8px 0' }} />
-      <LeaveBonusRulesPanel />
+      <div id="leave-bonus">
+        <LeaveBonusRulesPanel />
+      </div>
 
       {formOpen && (
         <ModalPortal>

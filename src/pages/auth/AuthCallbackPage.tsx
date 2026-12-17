@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { WorkspacePreparing } from '../../components/WorkspacePreparing'
 import { oauthParamsFromLocation } from '../../lib/oauth-params'
+import { humanizeApiError } from '../../lib/humanize-api-error'
 import { supabase } from '../../lib/supabase'
 
 /**
@@ -53,7 +54,12 @@ export function AuthCallbackPage() {
         goNext()
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : 'Could not complete sign-in')
+          const raw = e instanceof Error ? e.message : 'Could not complete sign-in'
+          if (/duplicate key|user_profiles_pkey|already set up/i.test(raw)) {
+            goNext()
+            return
+          }
+          setError(humanizeApiError(raw))
         }
       } finally {
         completing = false
@@ -80,13 +86,6 @@ export function AuthCallbackPage() {
       return null
     }
 
-    const { data: sub } = client.auth.onAuthStateChange((event, session) => {
-      if (cancelled || finished || completing || !session?.access_token) return
-      if (event === 'SIGNED_IN') {
-        void complete(session.access_token)
-      }
-    })
-
     ;(async () => {
       try {
         for (let i = 0; i < 25; i++) {
@@ -112,7 +111,6 @@ export function AuthCallbackPage() {
 
     return () => {
       cancelled = true
-      sub.subscription.unsubscribe()
     }
   }, [bootstrapAdminSession, navigate])
 

@@ -1,4 +1,3 @@
-import { App as CapApp } from '@capacitor/app'
 import { SplashScreen } from '@capacitor/splash-screen'
 import {
   SystemBars,
@@ -6,6 +5,7 @@ import {
   SystemBarsStyle,
 } from '@capacitor/core'
 import { registerNativeOAuthBridge } from './native-oauth-bridge'
+import { registerNativeBackNavigation } from './native-back'
 import { isNativeApp } from './platform'
 
 export type SystemBarAppearance = 'light' | 'dark' | 'on-dark-surface'
@@ -40,11 +40,5 @@ export async function initNativeShell(): Promise<void> {
     /* optional */
   }
 
-  void CapApp.addListener('backButton', () => {
-    if (window.history.length > 1) {
-      window.history.back()
-    } else {
-      void CapApp.exitApp()
-    }
-  })
+  registerNativeBackNavigation()
 }

@@ -10,6 +10,11 @@ import { useResetGoogleRedirectState } from '../hooks/useResetGoogleRedirectStat
 import { AdminRegisterForm } from '../components/auth/AdminRegisterForm'
 import { useAuthCapabilities } from '../lib/auth-capabilities'
 import { authFeatures, normalizeIndiaPhone, registrationEnabled } from '../lib/auth-redirect'
+import {
+  firstLoginFieldError,
+  validateAdminEmailLogin,
+  type LoginFieldErrors,
+} from '../lib/login-validation'
 import { isNativeApp } from '../lib/platform'
 import { supabaseConfigured } from '../lib/supabase'
 
@@ -56,6 +61,7 @@ export function LoginPage() {
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
   useResetGoogleRedirectState(setGoogleBusy)
 
   if (!loading && admin) return <Navigate to="/admin" replace />
@@ -78,6 +84,17 @@ export function LoginPage() {
     e.preventDefault()
     setError('')
     setInfo('')
+    setFieldErrors({})
+    if (busy) return
+    if (adminMode === 'email') {
+      const v = validateAdminEmailLogin(email, password)
+      if (firstLoginFieldError(v)) {
+        setFieldErrors(v)
+        const id = firstLoginFieldError(v) === 'email' ? 'login-email' : 'login-password'
+        document.getElementById(id)?.focus({ preventScroll: true })
+        return
+      }
+    }
     setBusy(true)
     try {
       if (adminMode === 'email') {
@@ -140,7 +157,7 @@ export function LoginPage() {
   })()
 
   return (
-    <div className="auth-gate">
+    <div className={`auth-gate${isNativeApp() ? ' auth-gate--native' : ''}`}>
       <div className="auth-gate__bg" aria-hidden>
         <div className="auth-gate__mesh" />
         <div className="auth-gate__grid-lines" />
@@ -211,14 +228,24 @@ export function LoginPage() {
           data-register={portalTab === 'admin' && adminAccountTab === 'register' ? 'true' : undefined}
         >
             <div className="auth-gate__form-head">
-            <h2>{formTitle}</h2>
-            <p className="auth-gate__subtitle">
-              {portalTab === 'employee'
-                ? 'Enter your employee code and PIN'
-                : adminAccountTab === 'register' && regOpen
-                  ? 'No credit card required'
-                  : 'Use your registered admin credentials'}
-            </p>
+            {isNativeApp() && portalTab === 'admin' && adminAccountTab === 'signin' && adminMode === 'email' ? (
+              <div className="auth-gate__mobile-hero">
+                <div className="auth-gate__mark auth-gate__mark--lg" aria-hidden><CalendarCheck size={22} /></div>
+                <h2>Welcome back</h2>
+                <p className="auth-gate__subtitle">Sign in to manage your workspace.</p>
+              </div>
+            ) : (
+              <>
+                <h2>{formTitle}</h2>
+                <p className="auth-gate__subtitle">
+                  {portalTab === 'employee'
+                    ? 'Enter your employee code and PIN'
+                    : adminAccountTab === 'register' && regOpen
+                      ? 'No credit card required'
+                      : 'Use your registered admin credentials'}
+                </p>
+              </>
+            )}
 
             <nav className="auth-gate__portal-pills" role="tablist" aria-label="Portal">
               <button
@@ -262,36 +289,45 @@ export function LoginPage() {
                     <div className="alert alert--warn">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY</div>
                   )}
 
-                  <form onSubmit={onAdminSubmit} className="auth-gate__form">
+                  <form onSubmit={onAdminSubmit} className="auth-gate__form" noValidate>
                     {adminMode === 'email' ? (
                       <>
                         <div className="field">
-                          <label htmlFor="login-email">Registered email <span className="auth-gate__req">*</span></label>
-                          <div className="auth-gate__field">
+                          <label htmlFor="login-email">Email address</label>
+                          <div className={`auth-gate__field${fieldErrors.email ? ' is-invalid' : ''}`}>
                             <Mail size={16} className="auth-gate__field-icon" />
                             <input
                               id="login-email"
                               type="email"
-                              required
                               autoComplete="email"
-                              placeholder="you@company.com"
+                              placeholder="Enter your email"
                               value={email}
-                              onChange={e => setEmail(e.target.value)}
+                              aria-invalid={fieldErrors.email ? true : undefined}
+                              onChange={e => {
+                                setEmail(e.target.value)
+                                if (fieldErrors.email) setFieldErrors(f => ({ ...f, email: undefined }))
+                              }}
                             />
                           </div>
+                          {fieldErrors.email && (
+                            <p className="field-error" role="alert">{fieldErrors.email}</p>
+                          )}
                         </div>
                         <div className="field">
-                          <label htmlFor="login-password">Password <span className="auth-gate__req">*</span></label>
-                          <div className="auth-gate__field">
+                          <label htmlFor="login-password">Password</label>
+                          <div className={`auth-gate__field${fieldErrors.password ? ' is-invalid' : ''}`}>
                             <Lock size={16} className="auth-gate__field-icon" />
                             <input
                               id="login-password"
                               type={showPassword ? 'text' : 'password'}
-                              required
                               autoComplete="current-password"
-                              placeholder="••••••••"
+                              placeholder="Enter your password"
                               value={password}
-                              onChange={e => setPassword(e.target.value)}
+                              aria-invalid={fieldErrors.password ? true : undefined}
+                              onChange={e => {
+                                setPassword(e.target.value)
+                                if (fieldErrors.password) setFieldErrors(f => ({ ...f, password: undefined }))
+                              }}
                             />
                             <button
                               type="button"
@@ -302,6 +338,9 @@ export function LoginPage() {
                               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                             </button>
                           </div>
+                          {fieldErrors.password && (
+                            <p className="field-error" role="alert">{fieldErrors.password}</p>
+                          )}
                         </div>
                         <div className="auth-gate__forgot">
                           <Link to="/auth/forgot-password" className="auth-gate__link">Forgot password?</Link>
@@ -349,11 +388,11 @@ export function LoginPage() {
                     {info && <div className="alert alert--ok">{info}</div>}
                     {error && <div className="alert alert--danger">{error}</div>}
 
-                    <button type="submit" className={`auth-gate__btn${busy ? ' is-loading' : ''}`} disabled={busy}>
+                    <button type="submit" className={`auth-gate__btn${busy ? ' is-loading' : ''}`} disabled={busy || googleBusy}>
                       {busy && <Spinner size={16} />}
                       {adminMode === 'phone'
                         ? (phoneStep === 'otp' ? 'Verify & continue' : 'Send code')
-                        : 'Login'}
+                        : 'Sign in'}
                     </button>
                   </form>
 
@@ -391,7 +430,7 @@ export function LoginPage() {
               )
             ) : (
               <>
-              <form onSubmit={onEmployeeSubmit} className="auth-gate__form">
+              <form onSubmit={onEmployeeSubmit} className="auth-gate__form" noValidate>
                 <div className="field">
                   <label htmlFor="login-emp">Employee code <span className="auth-gate__req">*</span></label>
                   <div className="auth-gate__field auth-gate__field--plain">

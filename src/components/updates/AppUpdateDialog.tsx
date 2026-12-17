@@ -6,6 +6,7 @@ import type { AppVersionInfo } from '../../plugins/attivro-app-update'
 import { AttivroAppUpdate } from '../../plugins/attivro-app-update'
 import { remindUpdateLater, setUpdateDialogOpen } from '../../lib/releases/update-service'
 import { ModalPortal } from '../ModalPortal'
+import { useModalNativeBack } from '../../hooks/useModalNativeBack'
 
 function formatBytes(n?: number) {
   if (n == null || !Number.isFinite(n) || n <= 0) return 'Unknown size'
@@ -22,6 +23,7 @@ type Props = {
 }
 
 export function AppUpdateDialog({ open, mandatory, installed, release, onClose }: Props) {
+  useModalNativeBack(open && !mandatory, onClose)
   const [phase, setPhase] = useState<'prompt' | 'downloading' | 'install' | 'error'>('prompt')
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')

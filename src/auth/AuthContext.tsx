@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react'
 import { ApiError, apiGet, apiPost, setActiveCompanyId } from '../lib/api'
+import { humanizeApiError } from '../lib/humanize-api-error'
+import { runOncePerToken } from './admin-hydrate-lock'
 import { normalizeIndiaPhone } from '../lib/auth-redirect'
 import { getAuthRedirectUrl } from '../lib/auth-redirect'
 import { isNativeApp } from '../lib/platform'
@@ -72,28 +74,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const ensureAdminProfile = useCallback(async (token: string) => {
-    await apiPost<{ ok: boolean }>('/api/auth/bootstrap-profile', {}, token)
+    try {
+      await apiPost<{ ok: boolean }>('/api/auth/bootstrap-profile', {}, token)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : ''
+      if (/duplicate|already set up|23505/i.test(msg)) return
+      throw e
+    }
   }, [])
 
   const hydrateAdmin = useCallback(async (token: string) => {
-    const loadMe = () => apiGet<{
-      type: string
-      user: AdminUser & { is_super_admin?: boolean }
-    }>('/api/auth/me', token)
-    try {
-      const me = await loadMe()
-      if (me.type !== 'admin') throw new Error('Not an admin session')
-      setAdmin({
-        ...me.user,
-        is_super_admin: Boolean(me.user.is_super_admin) || me.user.role === 'super_admin',
-      })
-      setAdminToken(token)
-      setActiveCompanyId(me.user.company_id ?? null)
-      clearEmp()
-      return
-    } catch (e) {
-      if (e instanceof ApiError && (e.status === 403 || /profile missing/i.test(e.message))) {
-        await ensureAdminProfile(token)
+    return runOncePerToken(token, async () => {
+      const loadMe = () => apiGet<{
+        type: string
+        user: AdminUser & { is_super_admin?: boolean }
+      }>('/api/auth/me', token)
+      try {
         const me = await loadMe()
         if (me.type !== 'admin') throw new Error('Not an admin session')
         setAdmin({
@@ -103,10 +99,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAdminToken(token)
         setActiveCompanyId(me.user.company_id ?? null)
         clearEmp()
-        return
+      } catch (e) {
+        if (e instanceof ApiError && (e.status === 403 || /profile missing/i.test(e.message))) {
+          await ensureAdminProfile(token)
+          const me = await loadMe()
+          if (me.type !== 'admin') throw new Error('Not an admin session')
+          setAdmin({
+            ...me.user,
+            is_super_admin: Boolean(me.user.is_super_admin) || me.user.role === 'super_admin',
+          })
+          setAdminToken(token)
+          setActiveCompanyId(me.user.company_id ?? null)
+          clearEmp()
+          return
+        }
+        throw e instanceof Error ? new Error(humanizeApiError(e.message)) : e
       }
-      throw e
-    }
+    })
   }, [clearEmp, ensureAdminProfile])
 
   const hydrateEmployee = useCallback(async (token: string) => {

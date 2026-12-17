@@ -5,6 +5,7 @@ import { Building2, CalendarCheck, CheckCircle2, LogOut, Sparkles } from 'lucide
 import { useAuth } from '../../auth/AuthContext'
 import { Spinner } from '../../components/ui'
 import { apiPost } from '../../lib/api'
+import { humanizeApiError } from '../../lib/humanize-api-error'
 import { useWarehouse } from '../../lib/warehouse'
 import { tenantQueryKey } from '../../lib/tenant-query'
 
@@ -14,8 +15,8 @@ export function OnboardingPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [company, setCompany] = useState('')
-  const [siteName, setSiteName] = useState('Head Office')
-  const [code, setCode] = useState('HQ')
+  const [siteName, setSiteName] = useState('')
+  const [code, setCode] = useState('')
   const [error, setError] = useState('')
 
   const createMut = useMutation({
@@ -37,7 +38,7 @@ export function OnboardingPage() {
       if (res.warehouse?.id) setActiveWarehouseId(res.warehouse.id)
       navigate('/admin', { replace: true })
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => setError(humanizeApiError(e.message)),
   })
 
   if (loading) return null
@@ -56,6 +57,14 @@ export function OnboardingPage() {
     setError('')
     if (!company.trim()) {
       setError('Enter your company name')
+      return
+    }
+    if (!siteName.trim()) {
+      setError('Enter a name for your first site')
+      return
+    }
+    if (!code.trim()) {
+      setError('Enter a short site code (e.g. HQ or WH1)')
       return
     }
     createMut.mutate()
@@ -112,22 +121,28 @@ export function OnboardingPage() {
             <div className="onboard-dialog__row">
               <div className="field">
                 <label htmlFor="ob-site">First site</label>
+                <p className="text-muted" style={{ fontSize: '0.75rem', margin: '0 0 6px' }}>
+                  A location such as a warehouse or head office. You can add more sites later.
+                </p>
                 <input
                   id="ob-site"
                   required
                   value={siteName}
                   onChange={e => setSiteName(e.target.value)}
-                  placeholder="Head Office"
+                  placeholder="e.g. Head Office"
                 />
               </div>
               <div className="field">
-                <label htmlFor="ob-code">Code</label>
+                <label htmlFor="ob-code">Site code</label>
+                <p className="text-muted" style={{ fontSize: '0.75rem', margin: '0 0 6px' }}>
+                  Short unique ID within your company (letters and numbers).
+                </p>
                 <input
                   id="ob-code"
                   required
                   value={code}
                   onChange={e => setCode(e.target.value.toUpperCase())}
-                  placeholder="HQ"
+                  placeholder="e.g. HQ or WH1"
                   maxLength={12}
                 />
               </div>
