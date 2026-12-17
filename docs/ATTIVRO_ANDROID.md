@@ -25,7 +25,7 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 VITE_APP_SIGNUP=1
 ```
 
-Supabase **Redirect URLs** must include `https://localhost/#/auth/callback` for Google login in the APK.
+Supabase **Redirect URLs** must include **`com.attivro.attendance://auth/callback`** (primary) and optionally `https://localhost/#/auth/callback` for Google login in the APK. Rebuild the APK after manifest changes (`npm run cap:sync` then Android Studio).
 
 Deploy the **backend** with default `BLOCK_SELF_SERVE_BOOTSTRAP=false` so new Google/email users get a profile after Supabase sign-in. Set `BLOCK_SELF_SERVE_BOOTSTRAP=true` only to hard-block while tenant work is in progress.
 

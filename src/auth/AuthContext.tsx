@@ -10,7 +10,8 @@ import {
 import { ApiError, apiGet, apiPost, setActiveCompanyId } from '../lib/api'
 import { normalizeIndiaPhone } from '../lib/auth-redirect'
 import { getAuthRedirectUrl } from '../lib/auth-redirect'
-import { openNativeGoogleOAuth, shouldUseNativeGoogleOAuth } from '../lib/native-google-oauth'
+import { isNativeApp } from '../lib/platform'
+import { openNativeGoogleOAuth } from '../lib/native-google-oauth'
 import { oauthRedirectUrl, supabase, supabaseConfigured } from '../lib/supabase'
 
 const EMP_TOKEN_KEY = 'atd-emp-token'
@@ -241,10 +242,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       options: {
         redirectTo,
         queryParams: { access_type: 'offline', prompt: 'select_account' },
-        skipBrowserRedirect: shouldUseNativeGoogleOAuth(),
+        skipBrowserRedirect: isNativeApp(),
       },
     }
-    if (shouldUseNativeGoogleOAuth()) {
+    if (isNativeApp()) {
       await openNativeGoogleOAuth(async () => {
         const { data, error } = await client.auth.signInWithOAuth(oauthOpts)
         if (error) throw new Error(error.message)

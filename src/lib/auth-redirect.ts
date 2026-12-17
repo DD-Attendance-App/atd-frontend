@@ -1,8 +1,13 @@
+import { isNativeApp } from './platform'
+import { NATIVE_OAUTH_REDIRECT } from './native-oauth-bridge'
+
 /** Where Supabase OAuth / email links should return (web + Capacitor). */
 export function getAuthRedirectUrl(path = '/auth/callback'): string {
   if (typeof window === 'undefined') return ''
+  if (isNativeApp()) {
+    return NATIVE_OAUTH_REDIRECT
+  }
   const origin = window.location.origin
-  // HashRouter on native: path after #
   if (window.location.hash.startsWith('#/')) {
     return `${origin}/#${path}`
   }

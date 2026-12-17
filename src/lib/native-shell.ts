@@ -5,6 +5,7 @@ import {
   SystemBarType,
   SystemBarsStyle,
 } from '@capacitor/core'
+import { registerNativeOAuthBridge } from './native-oauth-bridge'
 import { isNativeApp } from './platform'
 
 export type SystemBarAppearance = 'light' | 'dark' | 'on-dark-surface'
@@ -31,6 +32,7 @@ export async function initNativeShell(): Promise<void> {
   if (!isNativeApp()) return
 
   document.documentElement.setAttribute('data-native', 'true')
+  registerNativeOAuthBridge()
 
   try {
     await SplashScreen.hide()
