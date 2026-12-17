@@ -23,7 +23,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          # @capacitor/cli 9.2+ requires Node >= 24 (see package engines)
+          node-version: '24'
           cache: npm
 
       - uses: actions/setup-java@v4
@@ -60,7 +61,7 @@ jobs:
           VITE_PUBLIC_REGISTRATION: ${{ secrets.VITE_PUBLIC_REGISTRATION }}
 
       - name: Copy web assets into Android project
-        run: npx cap copy android
+        run: chmod +x android/gradlew && npx cap sync android
 
       - name: Prepare release keystore
         env:
