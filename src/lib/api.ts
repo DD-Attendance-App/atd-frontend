@@ -1,12 +1,17 @@
 import { Capacitor } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
+import { AttivroDocumentExport } from '../plugins/attivro-document-export'
 import { isNativeApp } from './platform'
+import { ApiError } from './api-error'
+import { assertSpreadsheetBlob } from './spreadsheet-validation'
+
+export { ApiError } from './api-error'
 
 export type DownloadResult = {
   filename: string
   savedTo?: string
-  via: 'share' | 'anchor' | 'filesystem'
+  via: 'share' | 'anchor' | 'filesystem' | 'saf'
 }
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
@@ -24,14 +29,6 @@ export function getActiveCompanyId() {
 
 function tenantHeaders(): Record<string, string> {
   return activeCompanyId ? { 'X-Company-Id': activeCompanyId } : {}
-}
-
-export class ApiError extends Error {
-  status: number
-  constructor(message: string, status: number) {
-    super(message)
-    this.status = status
-  }
 }
 
 function resolveApiUrl(path: string): string {
@@ -118,23 +115,39 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(binary)
 }
 
+export { assertSpreadsheetBlob } from './spreadsheet-validation'
+
 async function saveNativeReport(blob: Blob, filename: string): Promise<DownloadResult> {
   const safeName = filename.replace(/[^\w.\-() ]+/g, '_')
-  const relPath = `Attivro/Reports/${safeName}`
+  const relPath = `reports/${Date.now()}-${safeName}`
   const base64 = await blobToBase64(blob)
   const mime = blob.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
   await Filesystem.writeFile({
     path: relPath,
     data: base64,
-    directory: Directory.Documents,
-    recursive: true,
+    directory: Directory.Cache,
   })
 
   const { uri } = await Filesystem.getUri({
     path: relPath,
-    directory: Directory.Documents,
+    directory: Directory.Cache,
   })
+
+  if (Capacitor.getPlatform() === 'android') {
+    try {
+      const saf = await AttivroDocumentExport.saveSpreadsheet({ fileName: safeName, base64 })
+      if (saf.saved) {
+        return { filename: safeName, savedTo: saf.uri ?? safeName, via: 'saf' }
+      }
+      if (saf.cancelled) {
+        throw new ApiError('Save cancelled', 0)
+      }
+    } catch (e) {
+      if (e instanceof ApiError) throw e
+      /* Share / open fallback below */
+    }
+  }
 
   try {
     await Share.share({
@@ -215,6 +228,7 @@ export async function apiDownload(
   const blob = await res.blob()
   const cd = res.headers.get('Content-Disposition') || ''
   const filename = parseFilename(cd, fallbackName)
+  await assertSpreadsheetBlob(blob, filename)
   return downloadBlob(blob, filename)
 }
 

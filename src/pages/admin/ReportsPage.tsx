@@ -68,8 +68,10 @@ export function ReportsPage() {
         via: result.via,
       })
       setHistory(listReportDownloads())
-      if (isNativeApp() && result.savedTo) {
-        setMsg(`Saved: Documents/${result.savedTo}. Use the share sheet to copy to Downloads or Drive.`)
+      if (result.via === 'saf') {
+        setMsg('Spreadsheet saved to the location you chose.')
+      } else if (isNativeApp() && result.savedTo) {
+        setMsg('Report ready — use Share to copy to Downloads, Drive, or another app.')
       } else if (result.via === 'share') {
         setMsg('Choose where to save the file in the share sheet.')
       } else {

@@ -45,7 +45,9 @@ vi.mock('../../plugins/attivro-app-update', () => ({
     getAppVersion: vi.fn(() => Promise.resolve({ versionName: '1.0.1', versionCode: 2 })),
     downloadApk: vi.fn(),
     verifyApk: vi.fn(),
-    installApk: vi.fn(),
+    installApk: vi.fn(() => Promise.resolve({ launched: true, needsPermission: false, status: 'launched_only' })),
+    getInstallCapability: vi.fn(() => Promise.resolve({ canInstall: true, needsPermission: false })),
+    openInstallPermissionSettings: vi.fn(),
     cancelDownload: vi.fn(),
     deleteApk: vi.fn(),
     addListener: vi.fn(() => Promise.resolve({ remove: vi.fn() })),
@@ -121,8 +123,7 @@ describe('App update runtime regressions', () => {
         />
       </HashRouter>,
     )
-    const link = screen.getByRole('link', { name: /download page/i })
-    expect(link.getAttribute('href')).toBe('#/download')
+    expect(screen.getByRole('button', { name: /download via browser/i })).toBeTruthy()
   })
 
   it('does not crash when dialog renders outside Router (hash download link)', () => {
@@ -137,7 +138,7 @@ describe('App update runtime regressions', () => {
         />,
       ),
     ).not.toThrow()
-    expect(screen.getByRole('link', { name: /download page/i }).getAttribute('href')).toBe('#/download')
+    expect(screen.getByRole('button', { name: /download via browser/i })).toBeTruthy()
   })
 
   it('documents Router Link crash outside HashRouter (historical regression)', () => {

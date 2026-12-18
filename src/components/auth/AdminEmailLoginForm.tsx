@@ -48,7 +48,7 @@ export function AdminEmailLoginForm({
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
-  const [fieldsReadOnly, setFieldsReadOnly] = useState(true)
+  const [fieldsReadOnly, setFieldsReadOnly] = useState(false)
 
   useEffect(() => {
     const t = window.setTimeout(() => {

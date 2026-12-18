@@ -507,10 +507,100 @@ html:has(.auth-gate) #root {
 .auth-gate__portal-pills button.is-active {
   outline: 2px solid color-mix(in srgb, var(--green-primary) 45%, transparent);
   outline-offset: -1px;
-  background: #fff;
+  background: color-mix(in srgb, var(--green-primary) 12%, #ffffff);
   color: var(--ag-primary);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
   font-weight: 750;
+}
+
+/* Employee/admin shared field chrome on web auth gate */
+.auth-gate__form-panel .employee-login-form {
+  display: grid;
+  gap: 10px;
+}
+
+.auth-gate__form-panel .auth-field {
+  display: grid;
+  gap: 4px;
+}
+
+.auth-gate__form-panel .auth-field label {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--ag-label);
+}
+
+.auth-gate__form-panel .auth-field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--ag-form-border);
+  border-radius: 10px;
+  background: var(--ag-input-bg);
+  min-height: 42px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-gate__form-panel .auth-field__control:focus-within {
+  border-color: var(--ag-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ag-primary) 22%, transparent);
+}
+
+.auth-gate__form-panel .auth-field__control.is-invalid {
+  border-color: #dc2626;
+}
+
+.auth-gate__form-panel .auth-field__control > svg {
+  position: absolute;
+  left: 12px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.auth-gate__form-panel .auth-field__control input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--ag-form-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  padding: 10px 40px 10px 36px;
+  outline: none;
+}
+
+.auth-gate__form-panel .auth-field__toggle {
+  position: absolute;
+  right: 8px;
+  border: none;
+  background: transparent;
+  color: var(--ag-form-muted);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.auth-gate__form-panel .employee-login-form .auth-btn {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 2px;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.auth-gate__form-panel .employee-login-form .auth-btn--primary {
+  color: #fff;
+  background: linear-gradient(180deg, #14b8a6 0%, var(--ag-primary) 100%);
+  box-shadow: 0 8px 20px rgba(13, 148, 136, 0.28);
+}
+
+.auth-gate__form-panel .field-error {
+  min-height: 1.1em;
+  margin: 0;
+  font-size: 0.75rem;
+  color: #dc2626;
 }
 
 /* —— Fields (always dark text on light inputs — never inherit body theme) —— */
@@ -926,7 +1016,22 @@ html[data-theme="dark"] .auth-gate__form-panel h2 {
 }
 
 html[data-theme="dark"] .auth-gate__portal-pills button.is-active {
-  background: var(--panel);
+  background: color-mix(in srgb, var(--green-primary) 20%, var(--panel));
+  color: var(--green-primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--green-primary) 35%, transparent);
+}
+
+html[data-theme="dark"] .auth-gate__form-foot,
+html[data-theme="dark"] .auth-gate__form-swap {
+  background: color-mix(in srgb, var(--panel) 94%, #0f172a);
+  border-top-color: var(--border);
+}
+
+html[data-theme="dark"] .auth-gate__form-panel .auth-field label {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .auth-gate__form-panel .auth-field__control input {
   color: var(--text);
 }
 

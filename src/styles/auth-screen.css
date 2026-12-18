@@ -138,6 +138,7 @@
 .auth-screen .auth-field label {
   font-size: 0.8125rem;
   font-weight: 800;
+  color: var(--text-muted);
 }
 
 .auth-screen .auth-field__control {
@@ -268,8 +269,8 @@
 }
 
 .auth-screen__tabs button.is-on {
-  background: var(--panel);
-  color: var(--text);
+  background: color-mix(in srgb, var(--green-primary) 16%, var(--panel));
+  color: var(--green-primary);
   box-shadow: 0 1px 4px color-mix(in srgb, var(--text) 12%, transparent);
   outline: 2px solid color-mix(in srgb, var(--green-primary) 55%, transparent);
   outline-offset: -2px;
