@@ -5237,6 +5237,15 @@ html[data-theme="dark"] .glass-card {
 .settings-hub-section {
   margin-bottom: 20px;
 }
+.settings-hub--compact .settings-hub-section {
+  margin-bottom: 12px;
+}
+.settings-hub--compact .settings-user-card {
+  margin-bottom: 4px;
+}
+.settings-hub--compact .page-stack > * + * {
+  margin-top: 10px;
+}
 .settings-hub-section__title {
   font-size: 0.6875rem;
   font-weight: 800;

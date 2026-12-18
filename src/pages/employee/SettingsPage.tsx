@@ -19,7 +19,7 @@ export function EmployeeSettingsPage() {
   const subtitle = [employee?.emp_code, site].filter(Boolean).join(' · ') || 'Employee portal'
 
   return (
-    <PageStack>
+    <PageStack className="settings-hub--compact">
       <PageSticky>
         <PageHeader title="Settings" subtitle="Account, preferences, and app updates" />
       </PageSticky>

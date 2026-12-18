@@ -1,21 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import {
-  Building2, CalendarCheck, ClipboardCheck, Eye, EyeOff, Lock, Mail, Smartphone, Users,
+  Building2, CalendarCheck, ClipboardCheck, Smartphone, Users,
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { Spinner } from '../components/ui'
 import { useTheme } from '../hooks/useTheme'
 import { useResetGoogleRedirectState } from '../hooks/useResetGoogleRedirectState'
+import { AdminEmailLoginForm } from '../components/auth/AdminEmailLoginForm'
 import { AdminRegisterForm } from '../components/auth/AdminRegisterForm'
 import { EmployeeLoginForm } from '../components/auth/EmployeeLoginForm'
 import { useAuthCapabilities } from '../lib/auth-capabilities'
 import { authFeatures, normalizeIndiaPhone, registrationEnabled } from '../lib/auth-redirect'
-import {
-  firstLoginFieldError,
-  validateAdminEmailLogin,
-  type LoginFieldErrors,
-} from '../lib/login-validation'
 import { useCompactAuthLayout } from '../lib/auth-layout'
 import { NativeLoginExperience } from './auth/NativeLoginExperience'
 import { supabaseConfigured } from '../lib/supabase'
@@ -51,16 +47,12 @@ export function LoginPage() {
   const [adminAccountTab, setAdminAccountTab] = useState<AdminAccountTab>('signin')
   const [adminMode, setAdminMode] = useState<AdminMode>('email')
   const [phoneStep, setPhoneStep] = useState<PhoneStep>('number')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
-  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
   const compactAuth = useCompactAuthLayout()
   useResetGoogleRedirectState(setGoogleBusy)
 
@@ -84,26 +76,32 @@ export function LoginPage() {
     )
   }
 
-  async function onAdminSubmit(e: FormEvent) {
+  async function submitAdminEmail(email: string, password: string) {
+    setError('')
+    setInfo('')
+    setBusy(true)
+    try {
+      await loginAdmin(email, password)
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : 'Failed'
+      if (/invalid login|invalid credentials/i.test(raw)) {
+        setError('Invalid email or password')
+      } else {
+        setError(raw)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onAdminPhoneSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
     setInfo('')
-    setFieldErrors({})
     if (busy) return
-    if (adminMode === 'email') {
-      const v = validateAdminEmailLogin(email, password)
-      if (firstLoginFieldError(v)) {
-        setFieldErrors(v)
-        const id = firstLoginFieldError(v) === 'email' ? 'login-email' : 'login-password'
-        document.getElementById(id)?.focus({ preventScroll: true })
-        return
-      }
-    }
     setBusy(true)
     try {
-      if (adminMode === 'email') {
-        await loginAdmin(email.trim(), password)
-      } else if (phoneStep === 'number') {
+      if (phoneStep === 'number') {
         await sendPhoneOtp(phone)
         setPhoneStep('otp')
         setInfo(`OTP sent to ${normalizeIndiaPhone(phone)}`)
@@ -114,8 +112,6 @@ export function LoginPage() {
       const raw = err instanceof Error ? err.message : 'Failed'
       if (/unsupported phone|provider is not enabled/i.test(raw)) {
         setError('Phone login is not enabled on the server yet. Use email or Google, or ask your admin to enable Phone in Supabase.')
-      } else if (/invalid login|invalid credentials/i.test(raw)) {
-        setError('Invalid email or password')
       } else {
         setError(raw)
       }
@@ -286,114 +282,65 @@ export function LoginPage() {
                     <div className="alert alert--warn">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY</div>
                   )}
 
-                  <form onSubmit={onAdminSubmit} className="auth-gate__form" noValidate>
-                    {adminMode === 'email' ? (
-                      <>
-                        <div className="field">
-                          <label htmlFor="login-email">Email address</label>
-                          <div className={`auth-gate__field${fieldErrors.email ? ' is-invalid' : ''}`}>
-                            <Mail size={16} className="auth-gate__field-icon" />
-                            <input
-                              id="login-email"
-                              type="email"
-                              autoComplete="username"
-                              name="atd-admin-email"
-                              placeholder="Enter your email"
-                              value={email}
-                              aria-invalid={fieldErrors.email ? true : undefined}
-                              onChange={e => {
-                                setEmail(e.target.value)
-                                if (fieldErrors.email) setFieldErrors(f => ({ ...f, email: undefined }))
-                              }}
-                            />
-                          </div>
-                          {fieldErrors.email && (
-                            <p className="field-error" role="alert">{fieldErrors.email}</p>
-                          )}
-                        </div>
-                        <div className="field">
-                          <label htmlFor="login-password">Password</label>
-                          <div className={`auth-gate__field${fieldErrors.password ? ' is-invalid' : ''}`}>
-                            <Lock size={16} className="auth-gate__field-icon" />
-                            <input
-                              id="login-password"
-                              type={showPassword ? 'text' : 'password'}
-                              autoComplete="current-password"
-                              name="atd-admin-password"
-                              placeholder="Enter your password"
-                              value={password}
-                              aria-invalid={fieldErrors.password ? true : undefined}
-                              onChange={e => {
-                                setPassword(e.target.value)
-                                if (fieldErrors.password) setFieldErrors(f => ({ ...f, password: undefined }))
-                              }}
-                            />
-                            <button
-                              type="button"
-                              className="auth-gate__field-toggle"
-                              onClick={() => setShowPassword(v => !v)}
-                              aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            >
-                              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                            </button>
-                          </div>
-                          {fieldErrors.password && (
-                            <p className="field-error" role="alert">{fieldErrors.password}</p>
-                          )}
-                        </div>
+                  {adminMode === 'email' ? (
+                    <AdminEmailLoginForm
+                      key="admin-email-login-gate"
+                      useGateButton
+                      busy={busy || googleBusy}
+                      serverError={error}
+                      info={info}
+                      onSubmit={submitAdminEmail}
+                      forgotLink={(
                         <div className="auth-gate__forgot">
                           <Link to="/auth/forgot-password" className="auth-gate__link">Forgot password?</Link>
                         </div>
-                      </>
-                    ) : (
-                      <>
+                      )}
+                      submitLabel="Sign in"
+                    />
+                  ) : (
+                    <form onSubmit={onAdminPhoneSubmit} className="auth-gate__form" noValidate>
+                      <div className="field">
+                        <label htmlFor="login-phone">Mobile number</label>
+                        <div className="auth-gate__field auth-gate__field--phone">
+                          <span className="auth-gate__dial" aria-hidden>+91</span>
+                          <input
+                            id="login-phone"
+                            type="tel"
+                            required
+                            inputMode="tel"
+                            autoComplete="tel-national"
+                            placeholder="10-digit number"
+                            value={phone}
+                            disabled={phoneStep === 'otp'}
+                            onChange={e => setPhone(e.target.value)}
+                          />
+                        </div>
+                        <p className="auth-gate__hint">Requires Phone provider enabled in Supabase.</p>
+                      </div>
+                      {phoneStep === 'otp' && (
                         <div className="field">
-                          <label htmlFor="login-phone">Mobile number</label>
-                          <div className="auth-gate__field auth-gate__field--phone">
-                            <span className="auth-gate__dial" aria-hidden>+91</span>
+                          <label htmlFor="login-otp">Verification code</label>
+                          <div className="auth-gate__field auth-gate__field--plain">
                             <input
-                              id="login-phone"
-                              type="tel"
+                              id="login-otp"
                               required
-                              inputMode="tel"
-                              autoComplete="tel-national"
-                              placeholder="10-digit number"
-                              value={phone}
-                              disabled={phoneStep === 'otp'}
-                              onChange={e => setPhone(e.target.value)}
+                              inputMode="numeric"
+                              maxLength={6}
+                              placeholder="6-digit OTP"
+                              value={otp}
+                              onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                             />
                           </div>
-                          <p className="auth-gate__hint">Requires Phone provider enabled in Supabase.</p>
                         </div>
-                        {phoneStep === 'otp' && (
-                          <div className="field">
-                            <label htmlFor="login-otp">Verification code</label>
-                            <div className="auth-gate__field auth-gate__field--plain">
-                              <input
-                                id="login-otp"
-                                required
-                                inputMode="numeric"
-                                maxLength={6}
-                                placeholder="6-digit OTP"
-                                value={otp}
-                                onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    )}
-
-                    {info && <div className="alert alert--ok">{info}</div>}
-                    {error && <div className="alert alert--danger">{error}</div>}
-
-                    <button type="submit" className={`auth-gate__btn${busy ? ' is-loading' : ''}`} disabled={busy || googleBusy}>
-                      {busy && <Spinner size={16} />}
-                      {adminMode === 'phone'
-                        ? (phoneStep === 'otp' ? 'Verify & continue' : 'Send code')
-                        : 'Sign in'}
-                    </button>
-                  </form>
+                      )}
+                      {info && <div className="alert alert--ok">{info}</div>}
+                      {error && <div className="alert alert--danger">{error}</div>}
+                      <button type="submit" className={`auth-gate__btn${busy ? ' is-loading' : ''}`} disabled={busy || googleBusy}>
+                        {busy && <Spinner size={16} />}
+                        {phoneStep === 'otp' ? 'Verify & continue' : 'Send code'}
+                      </button>
+                    </form>
+                  )}
 
                   {adminMode === 'email' && showGoogle && (
                     <>

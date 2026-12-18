@@ -27,7 +27,9 @@ export function EmployeeLoginForm({ busy, error, onSubmit }: Props) {
   useEffect(() => {
     const t = window.setTimeout(() => {
       const el = codeRef.current
-      const polluted = el?.value && (el.value.includes('@') || validateEmployeeCode(el.value))
+      const polluted = Boolean(
+        el?.value && (el.value.includes('@') || validateEmployeeCode(el.value)),
+      )
       if (polluted) {
         if (el) el.value = ''
         setEmpCode('')
@@ -64,6 +66,8 @@ export function EmployeeLoginForm({ busy, error, onSubmit }: Props) {
     >
       {/* Absorb browser password-manager autofill aimed at this page URL */}
       <div className="employee-login-form__decoy" aria-hidden>
+        <input type="text" name="atd-admin-email" tabIndex={-1} autoComplete="username" readOnly />
+        <input type="password" name="atd-admin-password" tabIndex={-1} autoComplete="current-password" readOnly />
         <input type="text" name="username" tabIndex={-1} autoComplete="username" readOnly />
         <input type="password" name="password" tabIndex={-1} autoComplete="current-password" readOnly />
       </div>

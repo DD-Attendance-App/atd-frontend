@@ -22,6 +22,9 @@ describe('login validation', () => {
 })
 
 describe('employee login validation', () => {
+  it('accepts typical employee codes', () => {
+    expect(validateEmployeeCode('EMP001')).toBeUndefined()
+  })
   it('rejects email-shaped employee codes', () => {
     expect(validateEmployeeCode('admin@company.com')).toMatch(/email/i)
   })
