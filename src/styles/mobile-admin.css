@@ -518,22 +518,91 @@
   }
 }
 
+@media (max-width: 767px) {
+  .shell-scroll-mobile .page-stack {
+    gap: 12px;
+    padding-bottom: calc(var(--mobile-chrome-bottom) + 14px);
+  }
+
+  .page-head h1 {
+    font-size: 1.35rem;
+    line-height: 1.2;
+  }
+
+  .page-head__sub {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .page-head__actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .glass-card,
+  .panel-surface--pad {
+    padding: 12px 14px;
+  }
+
+  .kpi-row {
+    gap: 8px;
+  }
+
+  .kpi-card {
+    padding: 12px 14px;
+    min-height: 0;
+  }
+
+  .kpi-card__value--md {
+    font-size: 1.25rem;
+  }
+
+  .emp-list-card,
+  .salary-row-card,
+  .report-card {
+    padding: 12px 14px;
+  }
+
+  .data-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .org-page .org-section {
+    gap: 10px;
+  }
+
+  .settings-hub__grid {
+    gap: 10px;
+  }
+
+  .expense-list-row {
+    padding: 12px 14px;
+  }
+}
+
 @media (max-width: 430px) {
   .dash-hero {
     padding: 0;
   }
 
   .dash-kpi {
-    min-height: 76px;
-    padding: 12px;
+    min-height: 72px;
+    padding: 10px 12px;
   }
 
   .dash-kpi__value {
-    font-size: 1.35rem;
+    font-size: 1.25rem;
   }
 
   .dash-action {
-    padding: 12px;
+    padding: 10px 12px;
+    min-height: 0;
+  }
+
+  .dash-actions {
+    gap: 8px;
   }
 
   .page-stack > * + * {

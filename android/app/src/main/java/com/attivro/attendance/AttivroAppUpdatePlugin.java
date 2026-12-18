@@ -1,16 +1,20 @@
 package com.attivro.attendance;
 
+import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
+import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
@@ -240,6 +244,35 @@ public class AttivroAppUpdatePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void getInstallCapability(PluginCall call) {
+        JSObject ret = new JSObject();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            boolean can = getContext().getPackageManager().canRequestPackageInstalls();
+            ret.put("canInstall", can);
+            ret.put("needsPermission", !can);
+        } else {
+            ret.put("canInstall", true);
+            ret.put("needsPermission", false);
+        }
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openInstallPermissionSettings(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getActivity().startActivity(intent);
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not open install settings", e);
+        }
+    }
+
+    @PluginMethod
     public void installApk(PluginCall call) {
         String path = call.getString("path");
         if (path == null) {
@@ -251,18 +284,52 @@ public class AttivroAppUpdatePlugin extends Plugin {
             call.reject("APK not found");
             return;
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (!getContext().getPackageManager().canRequestPackageInstalls()) {
+                JSObject ret = new JSObject();
+                ret.put("launched", false);
+                ret.put("needsPermission", true);
+                call.resolve(ret);
+                return;
+            }
+        }
         try {
             String authority = getContext().getPackageName() + ".fileprovider";
             Uri uri = FileProvider.getUriForFile(getContext(), authority, file);
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            Intent intent;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+                intent.setData(uri);
+                intent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
+                intent.putExtra(Intent.EXTRA_RETURN_RESULT, true);
+            } else {
+                intent = new Intent(Intent.ACTION_VIEW);
+                intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            }
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getActivity().startActivity(intent);
-            call.resolve();
+            startActivityForResult(call, intent, "installApkResult");
         } catch (Exception e) {
             call.reject("Could not start installer", e);
         }
+    }
+
+    @ActivityCallback
+    private void installApkResult(PluginCall call, ActivityResult result) {
+        JSObject ret = new JSObject();
+        ret.put("needsPermission", false);
+        int rc = result.getResultCode();
+        if (rc == Activity.RESULT_OK) {
+            ret.put("launched", true);
+            ret.put("status", "confirmed");
+        } else if (rc == Activity.RESULT_CANCELED) {
+            ret.put("launched", true);
+            ret.put("status", "cancelled");
+        } else {
+            ret.put("launched", true);
+            ret.put("status", "failed");
+            ret.put("androidResultCode", rc);
+        }
+        call.resolve(ret);
     }
 
     @PluginMethod

@@ -12,7 +12,7 @@ export type ReportDownloadRecord = {
   warehouseLabel: string
   filename: string
   savedTo?: string
-  via: 'share' | 'anchor' | 'filesystem'
+  via: 'share' | 'anchor' | 'filesystem' | 'saf'
   at: string
   companyId?: string | null
 }

@@ -28,12 +28,28 @@ export type DownloadProgress = {
   percent: number
 }
 
+export type InstallCapability = {
+  canInstall: boolean
+  needsPermission: boolean
+}
+
+export type InstallApkStatus = 'confirmed' | 'cancelled' | 'failed' | 'launched_only'
+
+export type InstallApkResult = {
+  launched: boolean
+  needsPermission?: boolean
+  status?: InstallApkStatus
+  androidResultCode?: number
+}
+
 export interface AttivroAppUpdatePlugin {
   getAppVersion(): Promise<AppVersionInfo>
   downloadApk(options: { url: string; fileName: string }): Promise<{ path: string; sha256: string; sizeBytes: number }>
   cancelDownload(): Promise<void>
   verifyApk(options: ApkVerifyInput): Promise<ApkVerifyResult>
-  installApk(options: { path: string }): Promise<void>
+  getInstallCapability(): Promise<InstallCapability>
+  openInstallPermissionSettings(): Promise<void>
+  installApk(options: { path: string }): Promise<InstallApkResult>
   deleteApk(options: { path: string }): Promise<void>
   addListener(
     eventName: 'downloadProgress',

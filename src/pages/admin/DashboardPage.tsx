@@ -107,7 +107,7 @@ export function DashboardPage() {
             { label: 'Present today', value: k.presentToday, color: 'var(--tint-success-fg)' },
             { label: 'Not marked', value: k.notMarked, color: k.notMarked > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
             { label: 'Pending requests', value: k.pendingReq, color: k.pendingReq > 0 ? 'var(--tint-warn-fg)' : 'var(--tint-success-fg)' },
-            { label: 'Balance due', value: formatCurrency(k.balanceDue), color: k.balanceDue > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
+            { label: 'Salary outstanding', value: formatCurrency(k.balanceDue), color: k.balanceDue > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
           ].map(item => (
             <div key={item.label} className="dash-kpi">
               <div className="dash-kpi__label">{item.label}</div>
@@ -115,6 +115,12 @@ export function DashboardPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {data && k && (
+        <p className="dash-period-hint" role="note">
+          Salary outstanding uses live payroll totals for {monthLabel(data.month, data.year)} — the same calculation and month as the Salary sheet when you view this month.
+        </p>
       )}
 
       {(k?.pendingReq ?? 0) > 0 && (

@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(AttivroAppUpdatePlugin.class);
+        registerPlugin(AttivroDocumentExportPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

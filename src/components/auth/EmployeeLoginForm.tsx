@@ -22,7 +22,7 @@ export function EmployeeLoginForm({ busy, error, onSubmit }: Props) {
   const [showPin, setShowPin] = useState(false)
   const [codeError, setCodeError] = useState<string | undefined>()
   const [pinError, setPinError] = useState<string | undefined>()
-  const [codeReadOnly, setCodeReadOnly] = useState(true)
+  const [codeReadOnly, setCodeReadOnly] = useState(false)
 
   useEffect(() => {
     const t = window.setTimeout(() => {

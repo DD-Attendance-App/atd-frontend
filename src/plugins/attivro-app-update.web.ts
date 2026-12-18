@@ -1,28 +1,40 @@
 import { WebPlugin } from '@capacitor/core'
-import type { AttivroAppUpdatePlugin, ApkVerifyInput, ApkVerifyResult, AppVersionInfo } from './attivro-app-update'
+import type { AttivroAppUpdatePlugin } from './attivro-app-update'
 
 export class AttivroAppUpdateWeb extends WebPlugin implements AttivroAppUpdatePlugin {
-  async getAppVersion(): Promise<AppVersionInfo> {
+  async getAppVersion() {
     return { versionName: '0.0.0', versionCode: 0 }
   }
 
   async downloadApk(): Promise<{ path: string; sha256: string; sizeBytes: number }> {
-    throw this.unavailable('In-app APK updates are only available in the native Android app.')
+    throw this.unimplemented('downloadApk')
   }
 
-  async cancelDownload(): Promise<void> {
-    /* noop */
+  async cancelDownload() {
+    return undefined
   }
 
-  async verifyApk(_options: ApkVerifyInput): Promise<ApkVerifyResult> {
+  async verifyApk() {
     return { ok: false, reason: 'web' }
   }
 
-  async installApk(): Promise<void> {
-    throw this.unavailable('Install is not available on web.')
+  async getInstallCapability() {
+    return { canInstall: false, needsPermission: false }
   }
 
-  async deleteApk(): Promise<void> {
-    /* noop */
+  async openInstallPermissionSettings() {
+    throw this.unimplemented('openInstallPermissionSettings')
+  }
+
+  async installApk(): Promise<import('./attivro-app-update').InstallApkResult> {
+    throw this.unimplemented('installApk')
+  }
+
+  async deleteApk() {
+    return undefined
+  }
+
+  async addListener() {
+    return { remove: async () => {} }
   }
 }
