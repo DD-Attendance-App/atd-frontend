@@ -105,7 +105,7 @@ html:has(.auth-gate) #root {
 .auth-gate__noise {
   position: absolute;
   inset: 0;
-  opacity: 0.32;
+  opacity: 0.2;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
 }
@@ -113,7 +113,7 @@ html:has(.auth-gate) #root {
 .auth-gate__grid-lines {
   position: absolute;
   inset: 0;
-  opacity: 0.5;
+  opacity: 0.32;
   background-image:
     linear-gradient(rgba(125, 211, 252, 0.1) 1px, transparent 1px),
     linear-gradient(90deg, rgba(125, 211, 252, 0.1) 1px, transparent 1px);
@@ -458,16 +458,17 @@ html:has(.auth-gate) #root {
 
 .auth-gate__form-panel h2 {
   margin: 0;
-  font-size: clamp(1.05rem, 2.8vw, 1.2rem);
-  font-weight: 750;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.15rem, 2.8vw, 1.35rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
   color: var(--ag-form-text);
 }
 
 .auth-gate__subtitle {
-  margin: 4px 0 0;
-  font-size: 0.75rem;
-  line-height: 1.4;
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  font-weight: 500;
   color: var(--ag-form-muted);
 }
 
@@ -476,8 +477,8 @@ html:has(.auth-gate) #root {
   display: inline-flex;
   width: 100%;
   gap: 4px;
-  margin: 8px 0 0;
-  padding: 3px;
+  margin: 12px 0 0;
+  padding: 4px;
   border-radius: 12px;
   background: var(--ag-pill-bg);
   border: 1px solid var(--ag-pill-border);
@@ -487,7 +488,7 @@ html:has(.auth-gate) #root {
 .auth-gate__portal-pills button {
   flex: 1;
   min-width: 0;
-  padding: 7px 10px;
+  padding: 8px 12px;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -516,28 +517,31 @@ html:has(.auth-gate) #root {
 /* Employee/admin shared field chrome on web auth gate */
 .auth-gate__form-panel .employee-login-form {
   display: grid;
-  gap: 10px;
+  gap: 14px;
+  margin-top: 6px;
 }
 
 .auth-gate__form-panel .auth-field {
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 
 .auth-gate__form-panel .auth-field label {
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ag-label);
+  letter-spacing: 0.01em;
 }
 
 .auth-gate__form-panel .auth-field__control {
   position: relative;
   display: flex;
   align-items: center;
-  border: 1px solid var(--ag-form-border);
+  border: 1.5px solid var(--ag-form-border);
   border-radius: 10px;
   background: var(--ag-input-bg);
-  min-height: 42px;
+  min-height: 44px;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -593,7 +597,8 @@ html:has(.auth-gate) #root {
 .auth-gate__form-panel .employee-login-form .auth-btn--primary {
   color: #fff;
   background: linear-gradient(180deg, #14b8a6 0%, var(--ag-primary) 100%);
-  box-shadow: 0 8px 20px rgba(13, 148, 136, 0.28);
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.22);
+  min-height: 44px;
 }
 
 .auth-gate__form-panel .field-error {
@@ -606,20 +611,20 @@ html:has(.auth-gate) #root {
 /* —— Fields (always dark text on light inputs — never inherit body theme) —— */
 .auth-gate__form {
   display: grid;
-  gap: 10px;
-  margin-top: 2px;
+  gap: 14px;
+  margin-top: 6px;
 }
 
 .auth-gate__form .field {
-  gap: 4px;
+  gap: 6px;
 }
 
 .auth-gate__form .field label {
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ag-label);
   text-transform: none;
-  letter-spacing: 0;
+  letter-spacing: 0.01em;
 }
 
 .auth-gate__req {
@@ -660,7 +665,7 @@ html:has(.auth-gate) #root {
 
 .auth-gate__field input {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 40px 0 38px;
   border-radius: 10px;
   border: 1.5px solid var(--ag-form-border);
@@ -759,7 +764,7 @@ html:has(.auth-gate) #root {
 /* —— Actions —— */
 .auth-gate__btn {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   margin-top: 0;
   border: none;
   border-radius: 10px;
@@ -768,7 +773,7 @@ html:has(.auth-gate) #root {
   cursor: pointer;
   color: #fff;
   background: linear-gradient(180deg, #14b8a6 0%, var(--ag-primary) 100%);
-  box-shadow: 0 8px 20px rgba(13, 148, 136, 0.28);
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.22);
   transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
@@ -987,67 +992,76 @@ html:has(.auth-gate) #root {
 }
 
 /* —— Dark theme (page dark, form stays crisp white) —— */
-html[data-theme="dark"] .auth-gate {
+html[data-theme="dark"] .auth-gate__form-panel {
+  background: linear-gradient(180deg, #ffffff 0%, #eef3f9 100%);
+  border-left-color: rgba(148, 163, 184, 0.35);
+  color: #0f172a;
   --ag-form-text: #0f172a;
   --ag-form-muted: #475569;
-  --ag-form-border: #b8c6d6;
-  --ag-label: #1e293b;
-  --ag-pill-bg: #e2e9f2;
-  --ag-pill-border: #b8c8da;
+  --ag-form-border: #94a3b8;
+  --ag-label: #0f172a;
+  --ag-pill-bg: #e8edf4;
+  --ag-pill-border: #cbd5e1;
   --ag-input-bg: #ffffff;
-  --ag-foot-fade: #e8eef5;
-}
-
-html[data-theme="dark"] .auth-gate__form-panel {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--panel) 96%, #0f172a) 0%,
-    color-mix(in srgb, var(--bg) 92%, #0f172a) 100%
-  );
-  border-left-color: var(--border);
-  --ag-form-text: var(--text);
-  --ag-form-muted: var(--text-muted);
-  --ag-input-bg: color-mix(in srgb, var(--panel) 88%, #0f172a);
-  --ag-form-border: var(--border);
+  --ag-foot-fade: #eef2f7;
 }
 
 html[data-theme="dark"] .auth-gate__form-panel h2 {
-  color: var(--text);
+  color: #020617;
+}
+
+html[data-theme="dark"] .auth-gate__subtitle {
+  color: #475569;
 }
 
 html[data-theme="dark"] .auth-gate__portal-pills button.is-active {
-  background: color-mix(in srgb, var(--green-primary) 20%, var(--panel));
-  color: var(--green-primary);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--green-primary) 35%, transparent);
+  background: color-mix(in srgb, var(--ag-primary) 14%, #ffffff);
+  color: var(--ag-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
 html[data-theme="dark"] .auth-gate__form-foot,
 html[data-theme="dark"] .auth-gate__form-swap {
-  background: color-mix(in srgb, var(--panel) 94%, #0f172a);
-  border-top-color: var(--border);
+  background: var(--ag-foot-fade);
+  border-top-color: var(--ag-form-border);
 }
 
-html[data-theme="dark"] .auth-gate__form-panel .auth-field label {
-  color: var(--text-muted);
+html[data-theme="dark"] .auth-gate__form-panel .auth-field label,
+html[data-theme="dark"] .auth-gate__form-panel .auth-gate__form .field label {
+  color: var(--ag-label);
+}
+
+html[data-theme="dark"] .auth-gate__form-panel .auth-field__control {
+  background: #ffffff;
+  border-color: var(--ag-form-border);
 }
 
 html[data-theme="dark"] .auth-gate__form-panel .auth-field__control input {
-  color: var(--text);
+  color: #020617;
 }
 
 html[data-theme="dark"] .auth-gate__form-panel .auth-gate__field input,
+html[data-theme="dark"] .auth-gate__form-panel .auth-gate__form .field input,
 html[data-theme="dark"] .auth-gate__form-panel .auth-input input {
-  background: var(--ag-input-bg);
-  color: var(--text);
-  border-color: var(--border);
+  background: #ffffff;
+  color: #020617;
+  border-color: var(--ag-form-border);
 }
 
 html[data-theme="dark"] .auth-gate__form-panel input:-webkit-autofill,
 html[data-theme="dark"] .auth-gate__form-panel input:-webkit-autofill:hover,
 html[data-theme="dark"] .auth-gate__form-panel input:-webkit-autofill:focus,
 html[data-theme="dark"] .auth-gate__form-panel input:-webkit-autofill:active {
-  -webkit-text-fill-color: var(--text);
-  box-shadow: 0 0 0 1000px var(--ag-input-bg) inset;
+  -webkit-text-fill-color: #020617 !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+}
+
+html[data-theme="dark"] .auth-gate__split {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+    0 28px 72px rgba(0, 0, 0, 0.55),
+    0 0 48px rgba(45, 212, 191, 0.08);
 }
 
 /* —— Light theme: richer contrast, not washed —— */
