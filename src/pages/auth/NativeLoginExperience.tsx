@@ -12,6 +12,7 @@ import {
   validateAdminEmailLogin,
   type LoginFieldErrors,
 } from '../../lib/login-validation'
+import { isDevNativeAuthPreview } from '../../lib/auth-layout'
 import { supabaseConfigured } from '../../lib/supabase'
 import { useResetGoogleRedirectState } from '../../hooks/useResetGoogleRedirectState'
 
@@ -172,7 +173,16 @@ export function NativeLoginExperience() {
   ) : null
 
   return (
-    <AuthScreenShell title={title} subtitle={subtitle} footer={footer}>
+    <AuthScreenShell
+      title={title}
+      subtitle={subtitle}
+      footer={footer}
+      devPreviewBanner={
+        isDevNativeAuthPreview()
+          ? 'Dev preview: native login shell (session). Clear with ?nativeAuth=0 on the login URL.'
+          : undefined
+      }
+    >
       <nav className="auth-screen__tabs" role="tablist" aria-label="Portal">
         <button
           type="button"
