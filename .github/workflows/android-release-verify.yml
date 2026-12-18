@@ -1,39 +1,26 @@
-name: Release Android APK
+name: Android release verify (signed test APK)
 
 on:
-  push:
-    branches: [main, master]
-    paths:
-      - 'android/**'
-      - 'src/**'
-      - 'scripts/**'
-      - 'capacitor.config.ts'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite.config.ts'
-      - '.github/workflows/release-android.yml'
   workflow_dispatch:
     inputs:
-      bump:
-        description: Semver bump for the new release
-        type: choice
-        options: [patch, minor, major]
-        default: patch
-      release_notes:
-        description: Optional release notes (manifest)
+      pin_version:
+        description: Pin versionName (e.g. 1.0.4)
         type: string
-        required: false
+        required: true
+      pin_version_code:
+        description: Pin versionCode (e.g. 5)
+        type: string
+        required: true
 
 concurrency:
-  group: release-android
-  cancel-in-progress: false
+  group: release-android-verify-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
+  verify:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -41,11 +28,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Sync with latest main
-        run: git pull --rebase origin main
 
       - uses: actions/setup-node@v4
         with:
@@ -63,14 +45,11 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
-      - name: List installed Android SDK platforms (audit)
-        run: sdkmanager --list_installed 2>/dev/null | grep -E 'platforms;android-' || true
-
       - name: Install dependencies
         run: npm ci
 
-      - name: Set next release version
-        run: node scripts/release-version.mjs --bump ${{ github.event.inputs.bump || 'patch' }}
+      - name: Pin release version (no repo manifest change committed)
+        run: node scripts/release-version.mjs --pin "${{ inputs.pin_version }}" --code "${{ inputs.pin_version_code }}"
 
       - name: Use CI-friendly Gradle JDK settings
         run: |
@@ -95,7 +74,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::error::Set GitHub secret ANDROID_KEYSTORE_BASE64 (base64-encoded .jks/.keystore) for persistent signed APK updates."
+            echo "::error::Set GitHub secret ANDROID_KEYSTORE_BASE64 for signed APK builds."
             exit 1
           fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP}/attivro-release.keystore"
@@ -109,22 +88,27 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Verify release APK is signed
+      - name: Verify release APK (policy checks)
         run: |
-          "${ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+          node scripts/verify-release-apk.mjs \
+            --apk android/app/build/outputs/apk/release/app-release.apk \
+            --expect-version "${{ inputs.pin_version }}" \
+            --expect-code "${{ inputs.pin_version_code }}"
 
-      - name: Publish to Supabase and update manifest
-        env:
-          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          RELEASE_NOTES: ${{ github.event.inputs.release_notes }}
-        run: node scripts/publish-android-apk.mjs --apk android/app/build/outputs/apk/release/app-release.apk
-
-      - name: Commit release manifest
+      - name: Build verification report
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/releases/attivro-release.json android/app/build.gradle
-          git diff --staged --quiet || git commit -m "chore(releases): publish Android APK manifest [skip ci]"
-          git push
+          node -e "
+          const fs=require('fs'); const crypto=require('crypto');
+          const p='android/app/build/outputs/apk/release/app-release.apk';
+          const b=fs.readFileSync(p);
+          const sha=crypto.createHash('sha256').update(b).digest('hex');
+          console.log('VERIFY_REPORT sizeBytes='+b.length);
+          console.log('VERIFY_REPORT sha256='+sha);
+          "
+
+      - name: Upload signed test APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: attivro-${{ inputs.pin_version }}-build-${{ inputs.pin_version_code }}
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30

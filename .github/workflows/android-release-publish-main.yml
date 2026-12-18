@@ -1,0 +1,164 @@
+name: Android release publish (main only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Semver bump when not pinning
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      pin_version:
+        description: Optional pin versionName (must exceed live production)
+        type: string
+        required: false
+      pin_version_code:
+        description: Optional pin versionCode (required with pin_version)
+        type: string
+        required: false
+      release_notes:
+        description: Optional release notes
+        type: string
+        required: false
+
+concurrency:
+  group: release-android-publish-production
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+
+    steps:
+      - name: Refuse non-main publication
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production Android publish is allowed only from the main branch."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Guard secrets
+        run: |
+          if [ -z "${{ secrets.SUPABASE_SECRET_KEY }}" ] && [ -z "${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" ]; then
+            echo "::error::Publish requires Supabase server key secret."
+            exit 1
+          fi
+
+      - name: Sync with latest main
+        run: git pull --rebase origin main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set release version
+        run: |
+          if [ -n "${{ inputs.pin_version }}" ]; then
+            if [ -z "${{ inputs.pin_version_code }}" ]; then
+              echo "::error::pin_version_code is required with pin_version"
+              exit 1
+            fi
+            node scripts/release-version.mjs --pin "${{ inputs.pin_version }}" --code "${{ inputs.pin_version_code }}"
+          else
+            node scripts/release-version.mjs --bump ${{ inputs.bump || 'patch' }}
+          fi
+
+      - name: Read Gradle version for guards
+        id: ver
+        run: |
+          CODE=$(grep -E 'versionCode' android/app/build.gradle | head -1 | awk '{print $2}')
+          NAME=$(grep -E 'versionName' android/app/build.gradle | head -1 | sed 's/.*"\([^"]*\)".*/\1/')
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Assert version eligible for production
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/assert-publish-version.mjs --version-code "${{ steps.ver.outputs.code }}" --version-name "${{ steps.ver.outputs.name }}"
+
+      - name: Use CI-friendly Gradle JDK settings
+        run: |
+          sed -i '/^org.gradle.java.home=/d' android/gradle.properties
+          sed -i '/^org.gradle.java.installations.paths=/d' android/gradle.properties
+
+      - name: Build mobile web assets
+        run: npm run build:mobile
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_APP_SIGNUP: ${{ secrets.VITE_APP_SIGNUP }}
+          VITE_AUTH_GOOGLE: ${{ secrets.VITE_AUTH_GOOGLE }}
+          VITE_PUBLIC_REGISTRATION: ${{ secrets.VITE_PUBLIC_REGISTRATION }}
+
+      - name: Copy web assets into Android project
+        run: chmod +x android/gradlew && npx cap sync android
+
+      - name: Prepare release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::Set GitHub secret ANDROID_KEYSTORE_BASE64."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP}/attivro-release.keystore"
+          echo "ANDROID_KEYSTORE_FILE=${RUNNER_TEMP}/attivro-release.keystore" >> "$GITHUB_ENV"
+
+      - name: Assemble signed release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Verify release APK before upload
+        run: |
+          node scripts/verify-release-apk.mjs \
+            --apk android/app/build/outputs/apk/release/app-release.apk \
+            --expect-version "${{ steps.ver.outputs.name }}" \
+            --expect-code "${{ steps.ver.outputs.code }}"
+
+      - name: Publish to Supabase and update manifest
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: node scripts/publish-android-apk.mjs --apk android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Commit release manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/releases/attivro-release.json android/app/build.gradle
+          git diff --staged --quiet || git commit -m "chore(releases): publish Android APK manifest [skip ci]"
+          git push
