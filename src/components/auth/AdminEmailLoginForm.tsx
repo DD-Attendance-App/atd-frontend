@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { Spinner } from '../ui'
+import { isAutofillEmployeeCodeInEmailField } from '../../lib/admin-email-guard'
 import {
   firstLoginFieldError,
   validateAdminEmailLogin,
-  validateEmployeeCode,
   type LoginFieldErrors,
 } from '../../lib/login-validation'
 
@@ -17,13 +17,6 @@ type Props = {
   submitLabel?: string
   className?: string
   useGateButton?: boolean
-}
-
-function looksLikeEmployeeCredentialInEmail(value: string): boolean {
-  const t = value.trim()
-  if (!t || t.includes('@')) return false
-  if (/^EMP\d+/i.test(t)) return true
-  return validateEmployeeCode(t) === undefined
 }
 
 /**
@@ -48,22 +41,20 @@ export function AdminEmailLoginForm({
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
-  const [fieldsReadOnly, setFieldsReadOnly] = useState(false)
 
   useEffect(() => {
     const t = window.setTimeout(() => {
       const emailEl = emailRef.current
-      const passEl = passwordRef.current
       const dirtyEmail = emailEl?.value ?? email
-      if (looksLikeEmployeeCredentialInEmail(dirtyEmail)) {
+      if (isAutofillEmployeeCodeInEmailField(dirtyEmail)) {
         if (emailEl) emailEl.value = ''
-        if (passEl) passEl.value = ''
         setEmail('')
         setPassword('')
-      } else if (emailEl?.value && emailEl.value !== email && emailEl.value.includes('@')) {
+        setFieldErrors({ email: 'Use your admin email address, not an employee code' })
+      } else if (emailEl?.value && emailEl.value !== email) {
         setEmail(emailEl.value)
       }
-    }, 150)
+    }, 200)
     return () => window.clearTimeout(t)
   }, [email, password])
 
@@ -109,20 +100,13 @@ export function AdminEmailLoginForm({
             name="atd-admin-email"
             autoComplete="username"
             inputMode="email"
-            readOnly={fieldsReadOnly}
             placeholder={useGateButton ? 'Enter your email' : 'you@company.com'}
             value={email}
             aria-invalid={fieldErrors.email ? true : undefined}
-            onFocus={() => setFieldsReadOnly(false)}
             onChange={e => {
               const next = e.target.value
               setEmail(next)
               if (fieldErrors.email) setFieldErrors(f => ({ ...f, email: undefined }))
-              if (looksLikeEmployeeCredentialInEmail(next)) {
-                setEmail('')
-                setPassword('')
-                setFieldErrors({ email: 'Use your admin email address, not an employee code' })
-              }
             }}
             style={useGateButton ? { paddingLeft: 36 } : undefined}
           />
@@ -140,11 +124,9 @@ export function AdminEmailLoginForm({
             type={showPassword ? 'text' : 'password'}
             name="atd-admin-password"
             autoComplete="current-password"
-            readOnly={fieldsReadOnly}
             placeholder={useGateButton ? 'Enter your password' : 'Your password'}
             value={password}
             aria-invalid={fieldErrors.password ? true : undefined}
-            onFocus={() => setFieldsReadOnly(false)}
             onChange={e => {
               setPassword(e.target.value)
               if (fieldErrors.password) setFieldErrors(f => ({ ...f, password: undefined }))

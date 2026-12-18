@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { Alert, PageHeader, PageStack, PageSticky, ProcessOverlay, Spinner } from '../../components/ui'
-import { ApiError, apiDownload } from '../../lib/api'
+import { ApiError, apiDownload, type NativeExportMode } from '../../lib/api'
 import {
   clearReportDownloads,
   listReportDownloads,
@@ -28,7 +28,8 @@ function labelForType(type: string) {
 }
 
 function viaLabel(via: ReportDownloadRecord['via']) {
-  if (via === 'filesystem') return 'Saved in app folder'
+  if (via === 'saf') return 'Saved to device'
+  if (via === 'filesystem') return 'Saved in app cache'
   if (via === 'share') return 'Share sheet'
   return 'Browser download'
 }
@@ -45,18 +46,18 @@ export function ReportsPage() {
   const years = useMemo(() => [year - 1, year, year + 1], [year])
   const months = useMemo(() => Array.from({ length: 12 }, (_, i) => i + 1), [])
 
-  async function exportReport(type: string) {
+  async function exportReport(type: string, nativeMode: NativeExportMode = 'save') {
     if (!adminToken) {
       setMsg('Not signed in')
       return
     }
-    setLoading(type)
+    setLoading(`${type}:${nativeMode}`)
     setMsg('')
     try {
       const qs = new URLSearchParams({ type, month: String(month), year: String(year) })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
       const fallback = `Attivro_${type}_${year}_${month}.xlsx`
-      const result = await apiDownload(`/api/admin/reports?${qs}`, adminToken, fallback)
+      const result = await apiDownload(`/api/admin/reports?${qs}`, adminToken, fallback, { nativeMode })
       pushReportDownload({
         type,
         typeLabel: labelForType(type),
@@ -69,11 +70,11 @@ export function ReportsPage() {
       })
       setHistory(listReportDownloads())
       if (result.via === 'saf') {
-        setMsg('Spreadsheet saved to the location you chose.')
-      } else if (isNativeApp() && result.savedTo) {
-        setMsg('Report ready — use Share to copy to Downloads, Drive, or another app.')
+        setMsg('Spreadsheet saved to the folder you chose.')
       } else if (result.via === 'share') {
-        setMsg('Choose where to save the file in the share sheet.')
+        setMsg('Choose Downloads, Drive, or another app in the share sheet.')
+      } else if (isNativeApp()) {
+        setMsg('Export ready.')
       } else {
         setMsg('Download started — check your Downloads folder.')
       }
@@ -135,24 +136,49 @@ export function ReportsPage() {
       </div>
 
       <div className="report-grid stagger">
-        {REPORTS.map(({ type, label, desc, icon: Icon, color }) => (
-          <button
-            key={type}
-            type="button"
-            className="report-tile"
-            disabled={loading !== null}
-            onClick={() => exportReport(type)}
-          >
-            <div className="report-tile__icon" style={{ background: `${color}18`, color }}>
-              {loading === type ? <Spinner size={18} /> : <Icon size={20} />}
+        {REPORTS.map(({ type, label, desc, icon: Icon, color }) => {
+          const busySave = loading === `${type}:save`
+          const busyShare = loading === `${type}:share`
+          const busy = busySave || busyShare
+          return (
+            <div key={type} className="report-tile report-tile--card">
+              <div className="report-tile__icon" style={{ background: `${color}18`, color }}>
+                {busy ? <Spinner size={18} /> : <Icon size={20} />}
+              </div>
+              <div className="report-tile__title">{label}</div>
+              <div className="report-tile__desc">{desc}</div>
+              {isNativeApp() ? (
+                <div className="report-tile__actions">
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--sm report-tile__btn"
+                    disabled={loading !== null}
+                    onClick={() => exportReport(type, 'save')}
+                  >
+                    {busySave ? 'Saving…' : 'Save to device'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm report-tile__btn"
+                    disabled={loading !== null}
+                    onClick={() => exportReport(type, 'share')}
+                  >
+                    {busyShare ? 'Sharing…' : 'Share'}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="report-tile__action report-tile__action--btn"
+                  disabled={loading !== null}
+                  onClick={() => exportReport(type, 'save')}
+                >
+                  {busySave ? 'Exporting…' : 'Download Excel'}
+                </button>
+              )}
             </div>
-            <div className="report-tile__title">{label}</div>
-            <div className="report-tile__desc">{desc}</div>
-            <div className="report-tile__action">
-              {loading === type ? 'Exporting…' : 'Download Excel'}
-            </div>
-          </button>
-        ))}
+          )
+        })}
       </div>
 
       <div className="panel glass-card report-history">
@@ -183,8 +209,8 @@ export function ReportsPage() {
                   {new Date(row.year, row.month - 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' })}
                 </div>
                 <div className="report-history__file">{row.filename}</div>
-                {row.savedTo && isNativeApp() && (
-                  <div className="report-history__path">Documents/{row.savedTo}</div>
+                {row.savedTo && isNativeApp() && row.via === 'saf' && (
+                  <div className="report-history__path">Saved on device</div>
                 )}
               </div>
               <div className="report-history__side">

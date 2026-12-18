@@ -20,16 +20,17 @@ describe('auth form interactions', () => {
     const email = screen.getByLabelText(/email address/i)
     const password = screen.getByLabelText(/^password$/i)
 
-    await user.click(email)
-    await user.paste('owner@example.com')
-    expect((email as HTMLInputElement).value).toBe('owner@example.com')
+    await user.type(email, 'gurjar')
+    expect((email as HTMLInputElement).value).toBe('gurjar')
+    await user.type(email, '@company.com')
+    expect((email as HTMLInputElement).value).toBe('gurjar@company.com')
 
     await user.click(password)
     await user.keyboard('secret-pass')
     expect((password as HTMLInputElement).value).toBe('secret-pass')
 
     await user.click(screen.getByRole('button', { name: /sign in/i }))
-    expect(onSubmit).toHaveBeenCalledWith('owner@example.com', 'secret-pass')
+    expect(onSubmit).toHaveBeenCalledWith('gurjar@company.com', 'secret-pass')
   })
 
   it('submits employee code and PIN with styled gate fields', async () => {

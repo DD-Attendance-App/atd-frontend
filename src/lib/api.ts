@@ -117,38 +117,20 @@ async function blobToBase64(blob: Blob): Promise<string> {
 
 export { assertSpreadsheetBlob } from './spreadsheet-validation'
 
-async function saveNativeReport(blob: Blob, filename: string): Promise<DownloadResult> {
-  const safeName = filename.replace(/[^\w.\-() ]+/g, '_')
-  const relPath = `reports/${Date.now()}-${safeName}`
-  const base64 = await blobToBase64(blob)
-  const mime = blob.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+export type NativeExportMode = 'save' | 'share'
 
+async function writeReportToAppCache(base64: string, safeName: string): Promise<string> {
+  const relPath = `attivro-${Date.now()}-${safeName}`
   await Filesystem.writeFile({
     path: relPath,
     data: base64,
     directory: Directory.Cache,
+    recursive: true,
   })
+  return relPath
+}
 
-  const { uri } = await Filesystem.getUri({
-    path: relPath,
-    directory: Directory.Cache,
-  })
-
-  if (Capacitor.getPlatform() === 'android') {
-    try {
-      const saf = await AttivroDocumentExport.saveSpreadsheet({ fileName: safeName, base64 })
-      if (saf.saved) {
-        return { filename: safeName, savedTo: saf.uri ?? safeName, via: 'saf' }
-      }
-      if (saf.cancelled) {
-        throw new ApiError('Save cancelled', 0)
-      }
-    } catch (e) {
-      if (e instanceof ApiError) throw e
-      /* Share / open fallback below */
-    }
-  }
-
+async function shareCachedReport(uri: string, safeName: string, relPath: string): Promise<DownloadResult> {
   try {
     await Share.share({
       title: safeName,
@@ -159,26 +141,71 @@ async function saveNativeReport(blob: Blob, filename: string): Promise<DownloadR
     return { filename: safeName, savedTo: relPath, via: 'share' }
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') {
-      return { filename: safeName, savedTo: relPath, via: 'filesystem' }
+      return { filename: safeName, savedTo: relPath, via: 'share' }
     }
-    if (Capacitor.getPlatform() === 'android') {
-      try {
-        const file = new File([blob], safeName, { type: mime })
-        if (navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], title: safeName })
-          return { filename: safeName, savedTo: relPath, via: 'share' }
-        }
-      } catch {
-        /* fall through */
-      }
-    }
-    return { filename: safeName, savedTo: relPath, via: 'filesystem' }
+    throw new ApiError('Could not open share sheet. Try Save to device again.', 0)
   }
 }
 
-async function downloadBlob(blob: Blob, filename: string): Promise<DownloadResult> {
+async function saveNativeReport(
+  blob: Blob,
+  filename: string,
+  mode: NativeExportMode = 'save',
+): Promise<DownloadResult> {
+  const safeName = filename.replace(/[^\w.\-() ]+/g, '_')
+  const base64 = await blobToBase64(blob)
+  const mime = blob.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+  if (Capacitor.getPlatform() === 'android' && mode === 'save') {
+    try {
+      const saf = await AttivroDocumentExport.saveSpreadsheet({ fileName: safeName, base64 })
+      if (saf.saved) {
+        return { filename: safeName, savedTo: saf.uri ?? safeName, via: 'saf' }
+      }
+      if (saf.cancelled) {
+        throw new ApiError('Save cancelled', 0)
+      }
+    } catch (e) {
+      if (e instanceof ApiError) throw e
+      /* Fall through to cache + share */
+    }
+  }
+
+  let relPath: string
+  try {
+    relPath = await writeReportToAppCache(base64, safeName)
+  } catch {
+    throw new ApiError('Could not prepare the file for export. Free storage and retry.', 0)
+  }
+
+  const { uri } = await Filesystem.getUri({
+    path: relPath,
+    directory: Directory.Cache,
+  })
+
+  if (mode === 'share' || Capacitor.getPlatform() === 'android') {
+    return shareCachedReport(uri, safeName, relPath)
+  }
+
+  try {
+    const file = new File([blob], safeName, { type: mime })
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: safeName })
+      return { filename: safeName, savedTo: relPath, via: 'share' }
+    }
+  } catch {
+    /* fall through */
+  }
+  return shareCachedReport(uri, safeName, relPath)
+}
+
+async function downloadBlob(
+  blob: Blob,
+  filename: string,
+  nativeMode: NativeExportMode = 'save',
+): Promise<DownloadResult> {
   if (isNativeApp() && Capacitor.isNativePlatform()) {
-    return saveNativeReport(blob, filename)
+    return saveNativeReport(blob, filename, nativeMode)
   }
 
   const file = new File([blob], filename, {
@@ -217,6 +244,7 @@ export async function apiDownload(
   path: string,
   token?: string,
   fallbackName = 'download.bin',
+  opts?: { nativeMode?: NativeExportMode },
 ): Promise<DownloadResult> {
   const res = await safeFetch(resolveApiUrl(path), {
     headers: {
@@ -229,7 +257,7 @@ export async function apiDownload(
   const cd = res.headers.get('Content-Disposition') || ''
   const filename = parseFilename(cd, fallbackName)
   await assertSpreadsheetBlob(blob, filename)
-  return downloadBlob(blob, filename)
+  return downloadBlob(blob, filename, opts?.nativeMode ?? 'save')
 }
 
 export function apiGet<T>(path: string, token?: string) {

@@ -16,7 +16,7 @@ android {
     defaultConfig {
         applicationId "com.attivro.attendance"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 7
+        versionCode 8
         versionName "1.0.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
