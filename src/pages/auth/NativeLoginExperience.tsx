@@ -179,7 +179,11 @@ export function NativeLoginExperience() {
           role="tab"
           aria-selected={portalTab === 'admin'}
           className={portalTab === 'admin' ? 'is-on' : ''}
-          onClick={() => { setPortalTab('admin'); setError(''); setInfo('') }}
+          onClick={() => {
+            setPortalTab('admin')
+            setError('')
+            setInfo('')
+          }}
         >
           Administrator
         </button>
@@ -188,7 +192,12 @@ export function NativeLoginExperience() {
           role="tab"
           aria-selected={portalTab === 'employee'}
           className={portalTab === 'employee' ? 'is-on' : ''}
-          onClick={() => { setPortalTab('employee'); setError(''); setInfo('') }}
+          onClick={() => {
+            setPortalTab('employee')
+            setError('')
+            setInfo('')
+            if (empCode.includes('@')) setEmpCode('')
+          }}
         >
           Employee
         </button>
@@ -201,7 +210,7 @@ export function NativeLoginExperience() {
           {!supabaseConfigured && (
             <div className="alert alert--warn">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY</div>
           )}
-          <form onSubmit={onAdminSubmit} noValidate>
+          <form onSubmit={onAdminSubmit} noValidate autoComplete="on">
             {adminMode === 'email' ? (
               <>
                 <div className="auth-field">
@@ -211,7 +220,8 @@ export function NativeLoginExperience() {
                     <input
                       id="native-login-email"
                       type="email"
-                      autoComplete="email"
+                      autoComplete="username"
+                      name="atd-admin-email"
                       placeholder="you@company.com"
                       value={email}
                       aria-invalid={fieldErrors.email ? true : undefined}
@@ -231,6 +241,7 @@ export function NativeLoginExperience() {
                       id="native-login-password"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
+                      name="atd-admin-password"
                       placeholder="Your password"
                       value={password}
                       aria-invalid={fieldErrors.password ? true : undefined}
@@ -334,14 +345,18 @@ export function NativeLoginExperience() {
           )}
         </>
       ) : (
-        <form onSubmit={onEmployeeSubmit} noValidate>
+        <form onSubmit={onEmployeeSubmit} noValidate autoComplete="off">
           <div className="auth-field">
             <label htmlFor="native-emp-code">Employee code</label>
             <div className={`auth-field__control${empErrors.code ? ' is-invalid' : ''}`}>
               <UserRound size={16} aria-hidden />
               <input
                 id="native-emp-code"
+                type="text"
                 autoComplete="off"
+                name="atd-employee-code"
+                data-lpignore="true"
+                data-1p-ignore
                 placeholder="EMP001"
                 value={empCode}
                 onChange={e => { setEmpCode(e.target.value); if (empErrors.code) setEmpErrors(f => ({ ...f, code: undefined })) }}
@@ -358,6 +373,9 @@ export function NativeLoginExperience() {
                 type={showPin ? 'text' : 'password'}
                 inputMode="numeric"
                 autoComplete="off"
+                name="atd-employee-pin"
+                data-lpignore="true"
+                data-1p-ignore
                 maxLength={6}
                 placeholder="4–6 digits"
                 value={pin}

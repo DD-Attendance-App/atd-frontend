@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Archive, FileText, IndianRupee, Pencil, Plus, RotateCcw, Trash2, Users, X,
+  Archive, ChevronRight, FileText, IndianRupee, MoreVertical, Pencil, Plus, RotateCcw, Search, Trash2, Users, X,
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { ModalPortal } from '../../components/ModalPortal'
@@ -60,6 +60,7 @@ export function EmployeesPage() {
   }
   const [form, setForm] = useState<FormState>(EMPTY)
   const [msg, setMsg] = useState('')
+  const [search, setSearch] = useState('')
 
   const now = new Date()
   const month = now.getMonth() + 1
@@ -85,6 +86,15 @@ export function EmployeesPage() {
 
   const formOpen = creating || !!editingId
   const employees = data?.employees ?? []
+  const filteredEmployees = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return employees
+    return employees.filter(e => (
+      e.name.toLowerCase().includes(q)
+      || e.emp_code.toLowerCase().includes(q)
+      || (e.phone?.toLowerCase().includes(q) ?? false)
+    ))
+  }, [employees, search])
   const editingEmp = editingId ? employees.find(e => e.id === editingId) : null
   const formBaseline: FormState = editingEmp
     ? {
@@ -274,6 +284,20 @@ export function EmployeesPage() {
       )}
 
       {employees.length > 0 && (
+        <div className="emp-search-bar mobile-only">
+          <Search size={16} aria-hidden style={{ alignSelf: 'center', opacity: 0.45 }} />
+          <input
+            type="search"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search name or code"
+            aria-label="Search employees"
+            autoComplete="off"
+          />
+        </div>
+      )}
+
+      {employees.length > 0 && (
         <div className="panel desktop-only" style={{ overflow: 'auto', padding: 0 }}>
           <table className="data-table emp-table">
             <thead>
@@ -314,22 +338,61 @@ export function EmployeesPage() {
       )}
 
       <div className="mobile-only emp-card-grid">
-        {employees.map(emp => (
-          <div key={emp.id} className="panel emp-card">
-            <div className="emp-card__top">
-              <div>
-                <div className="emp-name">{emp.name}</div>
-                <div className="emp-meta">
-                  {emp.emp_code} · {emp.warehouse?.name ?? 'No warehouse'} · {emp.has_pin ? 'PIN set' : 'No PIN'}
+        {filteredEmployees.map(emp => {
+          const ini = emp.name.trim().split(/\s+/).filter(Boolean)
+          const av = ini.length >= 2
+            ? (ini[0][0] + ini[1][0]).toUpperCase()
+            : emp.name.slice(0, 2).toUpperCase()
+          return (
+            <div key={emp.id} className="emp-row-mobile">
+              <Link to={`/admin/employees/${emp.id}`} className="emp-row-mobile__main">
+                <span className="emp-row-mobile__avatar">{av}</span>
+                <span className="emp-row-mobile__text">
+                  <span className="emp-row-mobile__name">{emp.name}</span>
+                  <span className="emp-row-mobile__meta">
+                    {emp.emp_code} · {emp.has_pin ? 'PIN set' : 'No PIN'}
+                  </span>
+                  <span className="emp-row-mobile__salary">{formatCurrency(emp.monthly_salary)}</span>
+                </span>
+                <ChevronRight size={18} aria-hidden style={{ opacity: 0.35, flexShrink: 0 }} />
+              </Link>
+              <details className="emp-row-mobile__menu">
+                <summary aria-label={`Actions for ${emp.name}`}>
+                  <MoreVertical size={18} />
+                </summary>
+                <div className="emp-row-mobile__menu-panel">
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => openEdit(emp)}>
+                    <Pencil size={14} /> Edit
+                  </button>
+                  <Link to={`/admin/employees/${emp.id}`} className="btn btn--ghost btn--sm">
+                    <FileText size={14} /> Record
+                  </Link>
+                  <Link
+                    to={`/admin/salary/${emp.id}?month=${month}&year=${year}`}
+                    className="btn btn--primary btn--sm"
+                  >
+                    <IndianRupee size={14} /> Pay sheet
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn--danger btn--sm"
+                    disabled={archiveMut.isPending}
+                    onClick={() => {
+                      setMsg('')
+                      setArchiveReason('exited')
+                      setArchiving(emp)
+                    }}
+                  >
+                    <Trash2 size={14} /> Archive
+                  </button>
                 </div>
-                <div className="emp-salary" style={{ marginTop: 4 }}>
-                  {formatCurrency(emp.monthly_salary)}
-                </div>
-              </div>
+              </details>
             </div>
-            <ActionButtons emp={emp} labeled />
-          </div>
-        ))}
+          )
+        })}
+        {filteredEmployees.length === 0 && search.trim() && (
+          <div className="empty" style={{ padding: 16 }}>No match for “{search.trim()}”</div>
+        )}
       </div>
 
       {showArchive && (

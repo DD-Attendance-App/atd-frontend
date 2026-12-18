@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { CalendarCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTheme } from '../../hooks/useTheme'
+import { isDevNativeAuthPreview } from '../../lib/auth-layout'
 import { isNativeApp } from '../../lib/platform'
 import { useModalNativeBack } from '../../hooks/useModalNativeBack'
 
@@ -29,6 +30,7 @@ export function AuthScreenShell({
 }: Props) {
   const { theme, setTheme } = useTheme()
   const native = isNativeApp()
+  const devNativePreview = isDevNativeAuthPreview()
 
   useModalNativeBack(Boolean(onBack), () => onBack?.())
 
@@ -50,6 +52,11 @@ export function AuthScreenShell({
       )}
 
       <div className="auth-screen__inner">
+        {devNativePreview && (
+          <p className="auth-screen__dev-banner" role="status">
+            Dev preview: native auth shell (session). Clear with <code>?nativeAuth=0</code> on login URL.
+          </p>
+        )}
         {showBrand && (
           <header className="auth-screen__brand">
             <div className="auth-screen__logo" aria-hidden>

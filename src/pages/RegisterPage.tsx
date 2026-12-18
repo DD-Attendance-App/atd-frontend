@@ -5,18 +5,19 @@ import { AdminRegisterForm } from '../components/auth/AdminRegisterForm'
 import { useAuthCapabilities } from '../lib/auth-capabilities'
 import { registrationEnabled } from '../lib/auth-redirect'
 import { AuthScreenShell } from '../components/auth/AuthScreenShell'
-import { isNativeApp } from '../lib/platform'
+import { useCompactAuthLayout } from '../lib/auth-layout'
 
 export function RegisterPage() {
   const { loading, admin, employee } = useAuth()
   const { data: caps, isPending } = useAuthCapabilities()
   const regOpen = caps?.registration ?? registrationEnabled()
+  const compactAuth = useCompactAuthLayout()
 
   if (!loading && admin) return <Navigate to="/admin" replace />
   if (!loading && employee) return <Navigate to="/employee" replace />
   if (!isPending && !regOpen) return <Navigate to="/" replace />
 
-  if (isNativeApp()) {
+  if (compactAuth) {
     return (
       <AuthScreenShell
         title="Create your account"

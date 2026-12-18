@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import {
   Building2, CalendarCheck, ClipboardList, FileSpreadsheet, IndianRupee,
-  LayoutDashboard, LogOut, MoreHorizontal, Palette, Settings, Shield, UserRound, Users, Wallet, X,
+  LayoutDashboard, LogOut, MoreHorizontal, Palette, Settings, Shield, Users, Wallet, X,
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { apiGet } from '../lib/api'
+import { AccountAvatar } from '../components/ui/AccountAvatar'
 import { HolidayMarkPrompt } from '../components/HolidayMarkPrompt'
 import { useModalNativeBack } from '../hooks/useModalNativeBack'
 import { WorkspacePreparing } from '../components/WorkspacePreparing'
@@ -126,8 +127,8 @@ function AdminLayoutInner() {
           <NavLink to="/admin/settings" className="btn btn--ghost btn--sm app-shell__icon-btn desktop-only" aria-label="Settings">
             <Settings size={16} />
           </NavLink>
-          <NavLink to="/admin/settings/profile" className="btn btn--ghost btn--sm app-shell__icon-btn mobile-only" aria-label="Account">
-            <UserRound size={16} />
+          <NavLink to="/admin/settings/profile" className="app-shell__account-btn mobile-only" aria-label="Account">
+            <AccountAvatar name={admin?.display_name} email={admin?.email} />
           </NavLink>
           <button type="button" className="btn btn--danger btn--sm app-shell__logout-btn desktop-only" onClick={onLogout} aria-label="Log out">
             <LogOut size={16} />

@@ -69,18 +69,54 @@ export function SalaryPage() {
       </PageSticky>
 
       {data && (
-        <div className="kpi-row kpi-row--salary">
-          {[
-            { label: 'Total Payable', value: formatCurrency(data.totals.payable), color: 'var(--tint-success-fg)' },
-            { label: 'Total Paid', value: formatCurrency(data.totals.paid), color: 'var(--tint-info-fg)' },
-            { label: 'Balance Due', value: formatCurrency(data.totals.balance), color: data.totals.balance > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
-          ].map(k => (
-            <div key={k.label} className="kpi-card">
-              <div className="kpi-card__value kpi-card__value--md" style={{ color: k.color }}>{k.value}</div>
-              <div className="kpi-card__label">{k.label}</div>
-            </div>
-          ))}
-        </div>
+        <>
+          <div className="kpi-row kpi-row--salary desktop-only">
+            {[
+              { label: 'Total Payable', value: formatCurrency(data.totals.payable), color: 'var(--tint-success-fg)' },
+              { label: 'Total Paid', value: formatCurrency(data.totals.paid), color: 'var(--tint-info-fg)' },
+              { label: 'Balance Due', value: formatCurrency(data.totals.balance), color: data.totals.balance > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
+            ].map(k => (
+              <div key={k.label} className="kpi-card">
+                <div className="kpi-card__value kpi-card__value--md" style={{ color: k.color }}>{k.value}</div>
+                <div className="kpi-card__label">{k.label}</div>
+              </div>
+            ))}
+          </div>
+          <div className="salary-summary mobile-only">
+            {(() => {
+              const paidPct = data.totals.payable > 0
+                ? Math.min(100, Math.round((data.totals.paid / data.totals.payable) * 100))
+                : data.totals.paid > 0 ? 100 : 0
+              return (
+                <>
+                  <div className="salary-summary__top">
+                    <span>
+                      <div className="salary-summary__due-label">Balance due</div>
+                      <div
+                        className="salary-summary__due"
+                        style={{ color: data.totals.balance > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' }}
+                      >
+                        {formatCurrency(data.totals.balance)}
+                      </div>
+                    </span>
+                    <span className="badge badge--muted">{paidPct}% paid</span>
+                  </div>
+                  <div className="salary-summary__progress" aria-hidden>
+                    <span style={{ width: `${paidPct}%` }} />
+                  </div>
+                  <div className="salary-summary__line">
+                    <span>Total payable</span>
+                    <strong style={{ color: 'var(--tint-success-fg)' }}>{formatCurrency(data.totals.payable)}</strong>
+                  </div>
+                  <div className="salary-summary__line">
+                    <span>Total paid</span>
+                    <strong style={{ color: 'var(--tint-info-fg)' }}>{formatCurrency(data.totals.paid)}</strong>
+                  </div>
+                </>
+              )
+            })()}
+          </div>
+        </>
       )}
 
       {isLoading && <LoadingState label="Calculating salaries…" rows={5} />}
@@ -130,19 +166,28 @@ export function SalaryPage() {
       <div className="mobile-only salary-card-grid">
         {(data?.summaries ?? []).map(s => {
           const st = statusOf(s)
+          const rowPct = s.payableAmount > 0
+            ? Math.min(100, Math.round((s.paidAmount / s.payableAmount) * 100))
+            : s.paidAmount > 0 ? 100 : 0
           return (
-            <Link key={s.employee.id} to={`/admin/salary/${s.employee.id}?month=${month}&year=${year}`}
-              className="panel" style={{ padding: 14, textDecoration: 'none', display: 'block' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+            <Link
+              key={s.employee.id}
+              to={`/admin/salary/${s.employee.id}?month=${month}&year=${year}`}
+              className="salary-row-mobile"
+            >
+              <div className="salary-row-mobile__head">
                 <div>
-                  <div style={{ fontWeight: 900 }}>{s.employee.name}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                    P {s.presentDays} · A {s.absentDays} · Extra {formatCurrency(s.additionalWork)} · Adv {formatCurrency(s.advanceTotal)}
+                  <div className="salary-row-mobile__name">{s.employee.name}</div>
+                  <div className="salary-row-mobile__meta">
+                    {s.employee.emp_code} · P {s.presentDays} · A {s.absentDays}
                   </div>
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontWeight: 900, color: 'var(--green-primary)' }}>{formatCurrency(s.payableAmount)}</div>
-                  <span className={`badge ${st.cls}`}>{st.label}</span>
+                <div className="salary-row-mobile__amt">{formatCurrency(s.payableAmount)}</div>
+              </div>
+              <div className="salary-row-mobile__foot">
+                <span className={`badge ${st.cls}`}>{st.label}</span>
+                <div className="salary-row-mobile__mini-bar" aria-hidden>
+                  <span style={{ width: `${rowPct}%` }} />
                 </div>
               </div>
             </Link>

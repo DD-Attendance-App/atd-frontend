@@ -78,7 +78,12 @@ export function DashboardPage() {
         <PageHeader
           eyebrow={dateEyebrow}
           title={`Good ${greeting}`}
-          subtitle={<>{warehouseLabel} · {admin?.email || admin?.role}</>}
+          subtitle={
+            <>
+              {warehouseLabel}
+              {admin?.display_name ? ` · ${admin.display_name}` : admin?.email ? ` · ${admin.email}` : null}
+            </>
+          }
           actions={
             attendanceDone ? (
               <Link to="/admin/attendance" className="btn btn--ghost desktop-only">

@@ -102,16 +102,20 @@ export function ReportsPage() {
         <div className="panel__head">Filters</div>
         <div className="panel__body filter-grid">
           <div className="field">
-            <label>Warehouse</label>
-            <select value={activeWarehouseId ?? ''} onChange={e => setActiveWarehouseId(e.target.value || null)}>
+            <label htmlFor="reports-wh">Warehouse</label>
+            <select
+              id="reports-wh"
+              value={activeWarehouseId ?? ''}
+              onChange={e => setActiveWarehouseId(e.target.value || null)}
+            >
               {warehouses.map(w => (
                 <option key={w.id} value={w.id}>{w.name} ({w.code})</option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>Month</label>
-            <select value={month} onChange={e => setMonth(Number(e.target.value))}>
+            <label htmlFor="reports-month">Month</label>
+            <select id="reports-month" value={month} onChange={e => setMonth(Number(e.target.value))}>
               {months.map(m => (
                 <option key={m} value={m}>
                   {new Date(2024, m - 1).toLocaleString('en', { month: 'long' })}
@@ -120,8 +124,8 @@ export function ReportsPage() {
             </select>
           </div>
           <div className="field">
-            <label>Year</label>
-            <select value={year} onChange={e => setYear(Number(e.target.value))}>
+            <label htmlFor="reports-year">Year</label>
+            <select id="reports-year" value={year} onChange={e => setYear(Number(e.target.value))}>
               {years.map(y => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>

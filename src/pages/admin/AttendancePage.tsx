@@ -198,7 +198,7 @@ export function AttendancePage() {
           </div>
         </div>
 
-        <div className="attendance-quick">
+        <div className="attendance-quick desktop-only">
           <div className="attendance-quick__label">Mark all</div>
           <div className="attendance-quick__row">
             {quickActions.map(q => (
@@ -224,7 +224,36 @@ export function AttendancePage() {
           </div>
         </div>
 
-        <div className="attendance-legend" role="list" aria-label="Status legend">
+        <div className="att-toolbar mobile-only">
+          <span className="att-toolbar__stat">{marked}/{activeEmps.length} marked</span>
+          <label className="visually-hidden" htmlFor="att-bulk-mark">Bulk mark all employees</label>
+          <select
+            id="att-bulk-mark"
+            className="att-bulk-select"
+            defaultValue=""
+            disabled={activeEmps.length === 0}
+            onChange={e => {
+              const v = e.target.value
+              if (v) markAll(v)
+              e.target.value = ''
+            }}
+          >
+            <option value="">Bulk mark…</option>
+            {quickActions.map(q => (
+              <option key={q.code} value={q.code}>{q.short}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={clearDraft}
+            disabled={dirtyCount === 0}
+          >
+            Undo
+          </button>
+        </div>
+
+        <div className="attendance-legend desktop-only" role="list" aria-label="Status legend">
           {legendSettings.map(s => (
             <span
               key={s.code}
@@ -236,6 +265,22 @@ export function AttendancePage() {
             </span>
           ))}
         </div>
+
+        <details className="att-legend-fold mobile-only">
+          <summary>Status legend ({legendSettings.length})</summary>
+          <div className="att-legend-fold__row" role="list" aria-label="Status legend">
+            {legendSettings.map(s => (
+              <span
+                key={s.code}
+                role="listitem"
+                className="badge attendance-legend__item"
+                style={{ background: s.color, color: s.text_color }}
+              >
+                {s.code}
+              </span>
+            ))}
+          </div>
+        </details>
       </PageSticky>
 
       {msg && (

@@ -15,7 +15,7 @@ import {
   validateAdminEmailLogin,
   type LoginFieldErrors,
 } from '../lib/login-validation'
-import { isNativeApp } from '../lib/platform'
+import { useCompactAuthLayout } from '../lib/auth-layout'
 import { NativeLoginExperience } from './auth/NativeLoginExperience'
 import { supabaseConfigured } from '../lib/supabase'
 
@@ -63,12 +63,13 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
+  const compactAuth = useCompactAuthLayout()
   useResetGoogleRedirectState(setGoogleBusy)
 
   if (!loading && admin) return <Navigate to="/admin" replace />
   if (!loading && employee) return <Navigate to="/employee" replace />
 
-  if (!loading && isNativeApp()) {
+  if (!loading && compactAuth) {
     return <NativeLoginExperience />
   }
 
@@ -162,7 +163,7 @@ export function LoginPage() {
   })()
 
   return (
-    <div className={`auth-gate${isNativeApp() ? ' auth-gate--native' : ''}`}>
+    <div className="auth-gate">
       <div className="auth-gate__bg" aria-hidden>
         <div className="auth-gate__mesh" />
         <div className="auth-gate__grid-lines" />
@@ -233,24 +234,14 @@ export function LoginPage() {
           data-register={portalTab === 'admin' && adminAccountTab === 'register' ? 'true' : undefined}
         >
             <div className="auth-gate__form-head">
-            {isNativeApp() && portalTab === 'admin' && adminAccountTab === 'signin' && adminMode === 'email' ? (
-              <div className="auth-gate__mobile-hero">
-                <div className="auth-gate__mark auth-gate__mark--lg" aria-hidden><CalendarCheck size={22} /></div>
-                <h2>Welcome back</h2>
-                <p className="auth-gate__subtitle">Sign in to manage your workspace.</p>
-              </div>
-            ) : (
-              <>
-                <h2>{formTitle}</h2>
-                <p className="auth-gate__subtitle">
-                  {portalTab === 'employee'
-                    ? 'Enter your employee code and PIN'
-                    : adminAccountTab === 'register' && regOpen
-                      ? 'No credit card required'
-                      : 'Use your registered admin credentials'}
-                </p>
-              </>
-            )}
+            <h2>{formTitle}</h2>
+            <p className="auth-gate__subtitle">
+              {portalTab === 'employee'
+                ? 'Enter your employee code and PIN'
+                : adminAccountTab === 'register' && regOpen
+                  ? 'No credit card required'
+                  : 'Use your registered admin credentials'}
+            </p>
 
             <nav className="auth-gate__portal-pills" role="tablist" aria-label="Portal">
               <button
@@ -267,7 +258,12 @@ export function LoginPage() {
                 role="tab"
                 aria-selected={portalTab === 'employee'}
                 className={portalTab === 'employee' ? 'is-active' : ''}
-                onClick={() => { setPortalTab('employee'); setError(''); setInfo('') }}
+                onClick={() => {
+                  setPortalTab('employee')
+                  setError('')
+                  setInfo('')
+                  if (empCode.includes('@')) setEmpCode('')
+                }}
               >
                 Employee
               </button>
@@ -304,7 +300,8 @@ export function LoginPage() {
                             <input
                               id="login-email"
                               type="email"
-                              autoComplete="email"
+                              autoComplete="username"
+                              name="atd-admin-email"
                               placeholder="Enter your email"
                               value={email}
                               aria-invalid={fieldErrors.email ? true : undefined}
@@ -326,6 +323,7 @@ export function LoginPage() {
                               id="login-password"
                               type={showPassword ? 'text' : 'password'}
                               autoComplete="current-password"
+                              name="atd-admin-password"
                               placeholder="Enter your password"
                               value={password}
                               aria-invalid={fieldErrors.password ? true : undefined}
@@ -435,15 +433,19 @@ export function LoginPage() {
               )
             ) : (
               <>
-              <form onSubmit={onEmployeeSubmit} className="auth-gate__form" noValidate>
+              <form onSubmit={onEmployeeSubmit} className="auth-gate__form" noValidate autoComplete="off">
                 <div className="field">
                   <label htmlFor="login-emp">Employee code <span className="auth-gate__req">*</span></label>
                   <div className="auth-gate__field auth-gate__field--plain">
                     <UserRound size={16} className="auth-gate__field-icon" />
                     <input
                       id="login-emp"
+                      type="text"
                       required
                       autoComplete="off"
+                      name="atd-employee-code"
+                      data-lpignore="true"
+                      data-1p-ignore
                       placeholder="EMP001"
                       value={empCode}
                       onChange={e => setEmpCode(e.target.value)}
@@ -461,6 +463,9 @@ export function LoginPage() {
                       required
                       inputMode="numeric"
                       autoComplete="off"
+                      name="atd-employee-pin"
+                      data-lpignore="true"
+                      data-1p-ignore
                       maxLength={6}
                       placeholder="4–6 digits"
                       value={pin}
@@ -519,14 +524,12 @@ export function LoginPage() {
               ) : null}
             </div>
 
-            {!isNativeApp() && (
-              <footer className="auth-gate__form-foot">
-                <Link to="/download" className="auth-gate__apk-row">
-                  <Smartphone size={16} strokeWidth={2} aria-hidden />
-                  <span>Get the Android app</span>
-                </Link>
-              </footer>
-            )}
+            <footer className="auth-gate__form-foot">
+              <Link to="/download" className="auth-gate__apk-row">
+                <Smartphone size={16} strokeWidth={2} aria-hidden />
+                <span>Get the Android app</span>
+              </Link>
+            </footer>
         </main>
       </div>
     </div>
