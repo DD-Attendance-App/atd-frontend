@@ -302,28 +302,36 @@
 .emp-row-mobile__text {
   min-width: 0;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
 .emp-row-mobile__name {
+  display: block;
+  width: 100%;
   font-weight: 900;
   font-size: 0.9375rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .emp-row-mobile__meta {
+  display: block;
+  width: 100%;
   font-size: 0.6875rem;
   color: var(--text-muted);
   font-weight: 600;
-  margin-top: 2px;
 }
 
 .emp-row-mobile__salary {
+  display: block;
+  width: 100%;
   font-size: 0.8125rem;
   font-weight: 900;
   color: var(--green-primary);
-  margin-top: 2px;
 }
 
 .emp-row-mobile__menu {
@@ -413,6 +421,103 @@
 }
 
 /* Dashboard tighter on phones */
+.salary-totals-note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.settings-user-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.settings-user-card__name {
+  display: block;
+  font-weight: 900;
+  font-size: 1rem;
+}
+
+.settings-user-card__sub {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.about-attivro__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.about-attivro__logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--green-primary);
+  color: #fff;
+}
+
+.about-attivro__name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+
+.about-attivro__meta {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.about-attivro__meta dt {
+  font-weight: 800;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.about-attivro__meta dd {
+  margin: 2px 0 0;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.about-attivro__notes {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.employee-login-form__decoy {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  pointer-events: none;
+}
+
+@media (max-width: 639px) {
+  .att-head__count {
+    display: none;
+  }
+}
+
 @media (max-width: 430px) {
   .dash-hero {
     padding: 0;

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { firstLoginFieldError, validateAdminEmailLogin } from './login-validation'
+import {
+  firstLoginFieldError,
+  validateAdminEmailLogin,
+  validateEmployeeCode,
+  validateEmployeePin,
+} from './login-validation'
 import { humanizeApiError } from './humanize-api-error'
 
 describe('login validation', () => {
@@ -13,6 +18,17 @@ describe('login validation', () => {
   it('validates email format', () => {
     const e = validateAdminEmailLogin('not-an-email', 'secret')
     expect(e.email).toMatch(/valid email/i)
+  })
+})
+
+describe('employee login validation', () => {
+  it('rejects email-shaped employee codes', () => {
+    expect(validateEmployeeCode('admin@company.com')).toMatch(/email/i)
+  })
+
+  it('validates PIN length', () => {
+    expect(validateEmployeePin('12')).toMatch(/4–6/)
+    expect(validateEmployeePin('1234')).toBeUndefined()
   })
 })
 

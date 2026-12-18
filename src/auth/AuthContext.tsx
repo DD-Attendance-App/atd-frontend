@@ -38,6 +38,8 @@ export type EmployeeUser = {
   emp_code: string
   name: string
   role: 'employee'
+  warehouse_name?: string | null
+  warehouse?: { id: string; name: string; code?: string } | null
 }
 
 type AuthState = {

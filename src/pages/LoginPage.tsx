@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import {
-  Building2, CalendarCheck, ClipboardCheck, Eye, EyeOff, Lock, Mail, Smartphone, UserRound, Users,
+  Building2, CalendarCheck, ClipboardCheck, Eye, EyeOff, Lock, Mail, Smartphone, Users,
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { Spinner } from '../components/ui'
 import { useTheme } from '../hooks/useTheme'
 import { useResetGoogleRedirectState } from '../hooks/useResetGoogleRedirectState'
 import { AdminRegisterForm } from '../components/auth/AdminRegisterForm'
+import { EmployeeLoginForm } from '../components/auth/EmployeeLoginForm'
 import { useAuthCapabilities } from '../lib/auth-capabilities'
 import { authFeatures, normalizeIndiaPhone, registrationEnabled } from '../lib/auth-redirect'
 import {
@@ -55,9 +56,6 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
-  const [empCode, setEmpCode] = useState('')
-  const [pin, setPin] = useState('')
-  const [showPin, setShowPin] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
@@ -126,12 +124,11 @@ export function LoginPage() {
     }
   }
 
-  async function onEmployeeSubmit(e: FormEvent) {
-    e.preventDefault()
+  async function submitEmployeeLogin(code: string, pin: string) {
     setError('')
     setBusy(true)
     try {
-      await loginEmployee(empCode.trim(), pin)
+      await loginEmployee(code, pin)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
@@ -262,7 +259,6 @@ export function LoginPage() {
                   setPortalTab('employee')
                   setError('')
                   setInfo('')
-                  if (empCode.includes('@')) setEmpCode('')
                 }}
               >
                 Employee
@@ -433,61 +429,12 @@ export function LoginPage() {
               )
             ) : (
               <>
-              <form onSubmit={onEmployeeSubmit} className="auth-gate__form" noValidate autoComplete="off">
-                <div className="field">
-                  <label htmlFor="login-emp">Employee code <span className="auth-gate__req">*</span></label>
-                  <div className="auth-gate__field auth-gate__field--plain">
-                    <UserRound size={16} className="auth-gate__field-icon" />
-                    <input
-                      id="login-emp"
-                      type="text"
-                      required
-                      autoComplete="off"
-                      name="atd-employee-code"
-                      data-lpignore="true"
-                      data-1p-ignore
-                      placeholder="EMP001"
-                      value={empCode}
-                      onChange={e => setEmpCode(e.target.value)}
-                      style={{ paddingLeft: 36 }}
-                    />
-                  </div>
-                </div>
-                <div className="field">
-                  <label htmlFor="login-pin">PIN <span className="auth-gate__req">*</span></label>
-                  <div className="auth-gate__field auth-gate__field--plain">
-                    <Lock size={16} className="auth-gate__field-icon" />
-                    <input
-                      id="login-pin"
-                      type={showPin ? 'text' : 'password'}
-                      required
-                      inputMode="numeric"
-                      autoComplete="off"
-                      name="atd-employee-pin"
-                      data-lpignore="true"
-                      data-1p-ignore
-                      maxLength={6}
-                      placeholder="4–6 digits"
-                      value={pin}
-                      onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      style={{ paddingLeft: 36 }}
-                    />
-                    <button
-                      type="button"
-                      className="auth-gate__field-toggle"
-                      onClick={() => setShowPin(v => !v)}
-                      aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
-                    >
-                      {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                </div>
-                {error && <div className="alert alert--danger">{error}</div>}
-                <button type="submit" className={`auth-gate__btn${busy ? ' is-loading' : ''}`} disabled={busy}>
-                  {busy && <Spinner size={16} />}
-                  Login
-                </button>
-              </form>
+              <EmployeeLoginForm
+                key="employee-portal-login-gate"
+                busy={busy}
+                error={error}
+                onSubmit={submitEmployeeLogin}
+              />
               <div className="auth-gate__form-balance" aria-hidden>
                 <div className="auth-gate__balance-forgot" />
                 <div className="auth-gate__balance-or" />

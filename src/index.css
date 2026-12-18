@@ -1752,17 +1752,15 @@ html[data-theme="dark"] .salary-payable-card .btn--ghost {
   }
 }
 .emp-topbar {
-  background:
-    linear-gradient(135deg, #0f172a 0%, #134e3a 100%) padding-box,
-    linear-gradient(135deg, #0f172a 0%, #134e3a 100%) border-box;
-  border-bottom: none !important;
-  color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--panel) 92%, #0f172a);
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text);
+  box-shadow: none;
 }
-.emp-topbar .app-shell__brand-title { color: #fff; }
-.emp-topbar .app-shell__brand-sub { color: rgba(255,255,255,0.7); }
+.emp-topbar .app-shell__brand-title { color: var(--text); }
+.emp-topbar .app-shell__brand-sub { color: var(--text-muted); }
 .emp-topbar .app-shell__brand-icon {
-  background: rgba(255,255,255,0.16);
+  background: color-mix(in srgb, var(--green-primary) 22%, var(--panel));
   box-shadow: none;
 }
 .emp-topbar__logout {

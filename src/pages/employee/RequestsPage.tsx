@@ -72,8 +72,10 @@ export function EmployeeRequestsPage() {
         <div className="panel__head">Raise request</div>
         <div className="panel__body" style={{ display: 'grid', gap: 12 }}>
           <div className="field">
-            <label>Type</label>
-            <select value={form.request_type}
+            <label htmlFor="emp-req-type">Type</label>
+            <select
+              id="emp-req-type"
+              value={form.request_type}
               onChange={e => {
                 const request_type = e.target.value
                 setForm(f => ({
@@ -103,8 +105,10 @@ export function EmployeeRequestsPage() {
           )}
           {(form.request_type === 'correction' || form.request_type === 'ot_claim') && (
             <div className="field">
-              <label>Mark as</label>
-              <select value={form.requested_status}
+              <label htmlFor="emp-req-status">Mark as</label>
+              <select
+                id="emp-req-status"
+                value={form.requested_status}
                 onChange={e => setForm(f => ({ ...f, requested_status: e.target.value }))}>
                 {['P', 'A', 'H', 'L', 'OT', '2P', '2OT', 'HD', 'WO'].map(c => (
                   <option key={c} value={c}>{c}</option>
@@ -113,8 +117,9 @@ export function EmployeeRequestsPage() {
             </div>
           )}
           <div className="field">
-            <label>Reason</label>
+            <label htmlFor="emp-req-reason">Reason</label>
             <textarea
+              id="emp-req-reason"
               style={{ minHeight: 80, resize: 'vertical' }}
               placeholder="Optional note"
               value={form.reason}

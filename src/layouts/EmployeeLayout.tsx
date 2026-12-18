@@ -1,8 +1,9 @@
 import {
-  CalendarCheck, CalendarDays, ClipboardList, Home, IndianRupee, LogOut, Settings, UserRound, Wallet,
+  CalendarCheck, CalendarDays, ClipboardList, Home, IndianRupee, LogOut, Settings, Wallet,
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { AccountAvatar } from '../components/ui/AccountAvatar'
 import { useNativeSystemBars } from '../hooks/useNativeSystemBars'
 
 const NAV = [
@@ -39,8 +40,8 @@ export function EmployeeLayout() {
             <div className="app-shell__brand-sub">Employee portal</div>
           </div>
         </NavLink>
-        <NavLink to="/employee/settings/profile" className="btn btn--ghost btn--sm app-shell__icon-btn mobile-only" aria-label="Account">
-          <UserRound size={16} />
+        <NavLink to="/employee/settings" className="app-shell__account-btn mobile-only" aria-label="Settings">
+          <AccountAvatar name={employee?.name} />
         </NavLink>
         <NavLink to="/employee/settings" className="btn btn--ghost btn--sm app-shell__icon-btn desktop-only" aria-label="Settings">
           <Settings size={16} />

@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Eye, EyeOff, Lock, Mail, UserRound } from 'lucide-react'
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { AdminRegisterForm } from '../../components/auth/AdminRegisterForm'
+import { EmployeeLoginForm } from '../../components/auth/EmployeeLoginForm'
 import { AuthScreenShell } from '../../components/auth/AuthScreenShell'
 import { Spinner } from '../../components/ui'
 import { useAuthCapabilities } from '../../lib/auth-capabilities'
@@ -50,15 +51,11 @@ export function NativeLoginExperience() {
   const [showPassword, setShowPassword] = useState(false)
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
-  const [empCode, setEmpCode] = useState('')
-  const [pin, setPin] = useState('')
-  const [showPin, setShowPin] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
-  const [empErrors, setEmpErrors] = useState<{ code?: string; pin?: string }>({})
   useResetGoogleRedirectState(setGoogleBusy)
 
   async function onAdminSubmit(e: FormEvent) {
@@ -99,20 +96,11 @@ export function NativeLoginExperience() {
     }
   }
 
-  async function onEmployeeSubmit(e: FormEvent) {
-    e.preventDefault()
+  async function submitEmployeeLogin(code: string, pin: string) {
     setError('')
-    setEmpErrors({})
-    const next: { code?: string; pin?: string } = {}
-    if (!empCode.trim()) next.code = 'Employee code is required'
-    if (!pin.trim()) next.pin = 'PIN is required'
-    if (next.code || next.pin) {
-      setEmpErrors(next)
-      return
-    }
     setBusy(true)
     try {
-      await loginEmployee(empCode.trim(), pin)
+      await loginEmployee(code, pin)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
@@ -206,7 +194,6 @@ export function NativeLoginExperience() {
             setPortalTab('employee')
             setError('')
             setInfo('')
-            if (empCode.includes('@')) setEmpCode('')
           }}
         >
           Employee
@@ -355,57 +342,12 @@ export function NativeLoginExperience() {
           )}
         </>
       ) : (
-        <form onSubmit={onEmployeeSubmit} noValidate autoComplete="off">
-          <div className="auth-field">
-            <label htmlFor="native-emp-code">Employee code</label>
-            <div className={`auth-field__control${empErrors.code ? ' is-invalid' : ''}`}>
-              <UserRound size={16} aria-hidden />
-              <input
-                id="native-emp-code"
-                type="text"
-                autoComplete="off"
-                name="atd-employee-code"
-                data-lpignore="true"
-                data-1p-ignore
-                placeholder="EMP001"
-                value={empCode}
-                onChange={e => { setEmpCode(e.target.value); if (empErrors.code) setEmpErrors(f => ({ ...f, code: undefined })) }}
-              />
-            </div>
-            {empErrors.code && <p className="field-error" role="alert">{empErrors.code}</p>}
-          </div>
-          <div className="auth-field">
-            <label htmlFor="native-emp-pin">PIN</label>
-            <div className={`auth-field__control${empErrors.pin ? ' is-invalid' : ''}`}>
-              <Lock size={16} aria-hidden />
-              <input
-                id="native-emp-pin"
-                type={showPin ? 'text' : 'password'}
-                inputMode="numeric"
-                autoComplete="off"
-                name="atd-employee-pin"
-                data-lpignore="true"
-                data-1p-ignore
-                maxLength={6}
-                placeholder="4–6 digits"
-                value={pin}
-                onChange={e => {
-                  setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
-                  if (empErrors.pin) setEmpErrors(f => ({ ...f, pin: undefined }))
-                }}
-              />
-              <button type="button" className="auth-field__toggle" onClick={() => setShowPin(v => !v)} aria-label={showPin ? 'Hide PIN' : 'Show PIN'}>
-                {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-            {empErrors.pin && <p className="field-error" role="alert">{empErrors.pin}</p>}
-          </div>
-          {error && <div className="alert alert--danger">{error}</div>}
-          <button type="submit" className={`auth-btn auth-btn--primary${busy ? ' is-loading' : ''}`} disabled={busy}>
-            {busy && <Spinner size={16} />}
-            Login
-          </button>
-        </form>
+        <EmployeeLoginForm
+          key="employee-portal-login"
+          busy={busy}
+          error={error}
+          onSubmit={submitEmployeeLogin}
+        />
       )}
     </AuthScreenShell>
   )

@@ -30,7 +30,13 @@ export function SalaryPage() {
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
       return apiGet<{
         summaries: SalaryRow[]
-        totals: { payable: number; paid: number; balance: number }
+        totals: {
+          payable: number
+          paid: number
+          balance: number
+          overpaid: number
+          netUnsettled: number
+        }
       }>(`/api/admin/salary?${qs}`, adminToken!)
     },
     enabled: !!adminToken,
@@ -74,7 +80,7 @@ export function SalaryPage() {
             {[
               { label: 'Total Payable', value: formatCurrency(data.totals.payable), color: 'var(--tint-success-fg)' },
               { label: 'Total Paid', value: formatCurrency(data.totals.paid), color: 'var(--tint-info-fg)' },
-              { label: 'Balance Due', value: formatCurrency(data.totals.balance), color: data.totals.balance > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
+              { label: 'Outstanding balance', value: formatCurrency(data.totals.balance), color: data.totals.balance > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
             ].map(k => (
               <div key={k.label} className="kpi-card">
                 <div className="kpi-card__value kpi-card__value--md" style={{ color: k.color }}>{k.value}</div>
@@ -82,6 +88,12 @@ export function SalaryPage() {
               </div>
             ))}
           </div>
+          {data.totals.overpaid > 0.005 && (
+            <p className="salary-totals-note desktop-only" role="note">
+              Outstanding balance is the sum of each employee&apos;s remaining amount ({formatCurrency(data.totals.balance)}).
+              {' '}Total paid exceeds payable on some rows by {formatCurrency(data.totals.overpaid)}, so payable − paid ({formatCurrency(data.totals.netUnsettled)}) differs from outstanding.
+            </p>
+          )}
           <div className="salary-summary mobile-only">
             {(() => {
               const paidPct = data.totals.payable > 0
@@ -91,7 +103,7 @@ export function SalaryPage() {
                 <>
                   <div className="salary-summary__top">
                     <span>
-                      <div className="salary-summary__due-label">Balance due</div>
+                      <div className="salary-summary__due-label">Outstanding balance</div>
                       <div
                         className="salary-summary__due"
                         style={{ color: data.totals.balance > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' }}
@@ -112,6 +124,11 @@ export function SalaryPage() {
                     <span>Total paid</span>
                     <strong style={{ color: 'var(--tint-info-fg)' }}>{formatCurrency(data.totals.paid)}</strong>
                   </div>
+                  {data.totals.overpaid > 0.005 && (
+                    <p className="salary-totals-note" role="note">
+                      Includes {formatCurrency(data.totals.overpaid)} overpayment credit — outstanding is not payable − paid.
+                    </p>
+                  )}
                 </>
               )
             })()}

@@ -271,6 +271,8 @@
   background: var(--panel);
   color: var(--text);
   box-shadow: 0 1px 4px color-mix(in srgb, var(--text) 12%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--green-primary) 55%, transparent);
+  outline-offset: -2px;
 }
 
 .auth-screen--onboard .auth-screen__inner {

@@ -73,15 +73,33 @@ export function AppUpdateSettingsPanel() {
     return () => clearTimeout(t)
   }, [toast])
 
-  if (!isAndroidInAppUpdatesEnabled()) return null
+  const androidUpdates = isAndroidInAppUpdatesEnabled()
 
   async function checkNow() {
+    if (!androidUpdates) return
     setBusy(true)
     try {
       await checkForAppUpdate({ manual: true })
     } finally {
       setTimeout(() => setBusy(false), 600)
     }
+  }
+
+  if (!androidUpdates) {
+    return (
+      <div className="panel glass-card app-update-settings">
+        <div className="panel__head">App updates</div>
+        <div className="panel__body appearance-stack">
+          <p className="text-muted" style={{ margin: 0, lineHeight: 1.5, fontSize: '0.875rem' }}>
+            In-app updates are available in the signed Android app. This browser session cannot install APK updates.
+            Download the Android build to receive release notifications inside Attivro.
+          </p>
+          <Link to="/download" className="btn btn--secondary">
+            <Smartphone size={16} /> Android download & release info
+          </Link>
+        </div>
+      </div>
+    )
   }
 
   return (

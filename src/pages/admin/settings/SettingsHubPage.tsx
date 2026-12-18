@@ -3,7 +3,6 @@ import {
 } from 'lucide-react'
 import { PageHeader, PageStack, PageSticky } from '../../../components/ui'
 import { SettingsNavRow } from '../../../components/settings/SettingsNavRow'
-import { isAndroidInAppUpdatesEnabled } from '../../../lib/releases/update-service'
 
 export function AdminSettingsHubPage() {
   return (
@@ -27,9 +26,7 @@ export function AdminSettingsHubPage() {
       <section className="settings-hub-section">
         <h2 className="settings-hub-section__title">Preferences</h2>
         <SettingsNavRow to="/admin/appearance" icon={<Palette size={18} />} title="Appearance" description="Theme, density, motion" />
-        {isAndroidInAppUpdatesEnabled() && (
-          <SettingsNavRow to="/admin/settings/updates" icon={<Smartphone size={18} />} title="App updates" description="Version and manual check" />
-        )}
+        <SettingsNavRow to="/admin/settings/updates" icon={<Smartphone size={18} />} title="App updates" description="Version and manual check" />
         <SettingsNavRow to="/download" icon={<Info size={18} />} title="About Attivro" description="Version and download" />
       </section>
 

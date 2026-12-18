@@ -47,6 +47,8 @@ const EmployeeExpensesPage = lazy(() => import('./pages/employee/ExpensesPage').
 const EmployeeSettingsPage = lazy(() => import('./pages/employee/SettingsPage').then(m => ({ default: m.EmployeeSettingsPage })))
 const EmployeeProfilePage = lazy(() => import('./pages/employee/settings/EmployeeProfilePage').then(m => ({ default: m.EmployeeProfilePage })))
 const EmployeeAppUpdatesPage = lazy(() => import('./pages/employee/settings/EmployeeAppUpdatesPage').then(m => ({ default: m.EmployeeAppUpdatesPage })))
+const EmployeeAppearancePage = lazy(() => import('./pages/employee/settings/EmployeeAppearancePage').then(m => ({ default: m.EmployeeAppearancePage })))
+const EmployeeAboutPage = lazy(() => import('./pages/employee/settings/EmployeeAboutPage').then(m => ({ default: m.EmployeeAboutPage })))
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage').then(m => ({ default: m.PlaceholderPage })))
 const DownloadAppPage = lazy(() => import('./pages/DownloadAppPage').then(m => ({ default: m.DownloadAppPage })))
 const PlatformDashboardPage = lazy(() => import('./pages/platform/PlatformDashboardPage').then(m => ({ default: m.PlatformDashboardPage })))
@@ -139,6 +141,8 @@ export default function App() {
                   <Route path="settings" element={<L><EmployeeSettingsPage /></L>} />
                   <Route path="settings/profile" element={<L><EmployeeProfilePage /></L>} />
                   <Route path="settings/updates" element={<L><EmployeeAppUpdatesPage /></L>} />
+                  <Route path="settings/appearance" element={<L><EmployeeAppearancePage /></L>} />
+                  <Route path="settings/about" element={<L><EmployeeAboutPage /></L>} />
                 </Route>
               </Route>
 
