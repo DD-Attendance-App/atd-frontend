@@ -55,7 +55,6 @@ export function AdminEmailLoginForm({
       const emailEl = emailRef.current
       const passEl = passwordRef.current
       const dirtyEmail = emailEl?.value ?? email
-      const dirtyPass = passEl?.value ?? password
       if (looksLikeEmployeeCredentialInEmail(dirtyEmail)) {
         if (emailEl) emailEl.value = ''
         if (passEl) passEl.value = ''
@@ -63,11 +62,6 @@ export function AdminEmailLoginForm({
         setPassword('')
       } else if (emailEl?.value && emailEl.value !== email && emailEl.value.includes('@')) {
         setEmail(emailEl.value)
-      }
-      const pinLike = dirtyPass && /^\d{4,6}$/.test(dirtyPass)
-      if (pinLike && (looksLikeEmployeeCredentialInEmail(dirtyEmail || email) || !email.includes('@'))) {
-        if (passEl) passEl.value = ''
-        setPassword('')
       }
     }, 150)
     return () => window.clearTimeout(t)
