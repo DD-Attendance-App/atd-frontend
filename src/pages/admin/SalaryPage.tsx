@@ -126,7 +126,7 @@ export function SalaryPage() {
                   </div>
                   {data.totals.overpaid > 0.005 && (
                     <p className="salary-totals-note" role="note">
-                      Includes {formatCurrency(data.totals.overpaid)} overpayment credit — outstanding is not payable − paid.
+                      {formatCurrency(data.totals.overpaid)} overpayment credit on some rows — outstanding is what each employee still owes.
                     </p>
                   )}
                 </>

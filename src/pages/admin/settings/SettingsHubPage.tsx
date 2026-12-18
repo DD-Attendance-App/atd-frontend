@@ -3,10 +3,13 @@ import {
 } from 'lucide-react'
 import { PageHeader, PageStack, PageSticky } from '../../../components/ui'
 import { SettingsNavRow } from '../../../components/settings/SettingsNavRow'
+import { isNativeApp } from '../../../lib/platform'
 
 export function AdminSettingsHubPage() {
+  const native = isNativeApp()
+
   return (
-    <PageStack>
+    <PageStack className={native ? 'settings-hub--native' : undefined}>
       <PageSticky>
         <PageHeader title="Settings" subtitle="Account, workspace, and app preferences" />
       </PageSticky>

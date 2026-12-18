@@ -10,6 +10,7 @@ import {
   subscribeUpdateSnapshot,
   type UpdateCheckResult,
 } from '../../lib/releases/update-service'
+import { isNativeApp } from '../../lib/platform'
 
 function formatCheckedAt(ms: number | null): string {
   if (ms == null) return 'Never'
@@ -102,8 +103,10 @@ export function AppUpdateSettingsPanel() {
     )
   }
 
+  const native = isNativeApp()
+
   return (
-    <div className="panel glass-card app-update-settings">
+    <div className={`panel glass-card app-update-settings${native ? ' app-update-settings--native' : ''}`}>
       <div className="panel__head">App updates</div>
       <div className="panel__body appearance-stack">
         <dl className="app-update-settings__grid">

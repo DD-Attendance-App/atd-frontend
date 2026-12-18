@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { Info, LogOut, Palette, Smartphone, User } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { PageHeader, PageStack, PageSticky } from '../../components/ui'
+import { isNativeApp } from '../../lib/platform'
 import { SettingsNavRow } from '../../components/settings/SettingsNavRow'
 import { SettingsUserCard } from '../../components/settings/SettingsUserCard'
 
@@ -18,8 +19,10 @@ export function EmployeeSettingsPage() {
 
   const subtitle = [employee?.emp_code, site].filter(Boolean).join(' · ') || 'Employee portal'
 
+  const native = isNativeApp()
+
   return (
-    <PageStack className="settings-hub--compact">
+    <PageStack className={native ? 'settings-hub--native' : 'settings-hub--compact'}>
       <PageSticky>
         <PageHeader title="Settings" subtitle="Account, preferences, and app updates" />
       </PageSticky>
