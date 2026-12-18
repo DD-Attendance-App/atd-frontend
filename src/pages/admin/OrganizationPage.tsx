@@ -5,6 +5,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { ModalPortal } from '../../components/ModalPortal'
+import { useModalNativeBack } from '../../hooks/useModalNativeBack'
+import { requestModalClose } from '../../lib/guarded-close'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
 import { apiDelete, apiFetch, apiGet, apiPatch, apiPost } from '../../lib/api'
 import { invalidateAfterWarehouse } from '../../lib/invalidate'
@@ -137,6 +139,28 @@ export function OrganizationPage() {
     setEditing(null)
     setUserForm(EMPTY_USER)
   }
+
+  const orgModalOpen = !!(userModal || assignFor || whModal || editWh)
+  const userFormDirty = !!userModal && (
+    userForm.email.trim() !== ''
+    || userForm.password !== ''
+    || userForm.display_name.trim() !== ''
+    || userForm.role !== EMPTY_USER.role
+  )
+  const whFormDirty = whModal && (whForm.code.trim() || whForm.name.trim() || whForm.address.trim())
+
+  function closeTopOrgModal() {
+    if (userModal) closeUserModal()
+    else if (assignFor) setAssignFor(null)
+    else if (whModal) {
+      setWhModal(false)
+      setWhForm({ code: '', name: '', address: '' })
+    } else if (editWh) setEditWh(null)
+  }
+
+  useModalNativeBack(orgModalOpen, closeTopOrgModal, {
+    dirty: Boolean(userFormDirty || (editWh && whFormDirty)),
+  })
 
   const createUserMut = useMutation({
     mutationFn: () => apiPost('/api/admin/team/users', {
@@ -455,7 +479,7 @@ export function OrganizationPage() {
       {userModal && (
         <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={userModal === 'create' ? 'New user' : 'Edit user'}>
-          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={closeUserModal} />
+          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={() => requestModalClose(closeUserModal, userFormDirty)} />
           <form className="modal-sheet__panel" onSubmit={onUserSubmit}>
             <div className="modal-sheet__head">
               <div>

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { CalendarCheck, Mail } from 'lucide-react'
+import { Mail } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
+import { AuthScreenShell } from '../../components/auth/AuthScreenShell'
 import { Spinner } from '../../components/ui'
+import { isNativeApp } from '../../lib/platform'
 
 export function CheckEmailPage() {
   const location = useLocation()
@@ -31,32 +33,32 @@ export function CheckEmailPage() {
   }
 
   return (
-    <div className="auth-check">
-      <div className="auth-check__card glass-card">
-        <div className="auth-check__icon"><Mail size={28} /></div>
-        <div className="auth-check__brand">
-          <CalendarCheck size={18} /> Attivro
-        </div>
-        <h1>Confirm your email</h1>
-        <p>
-          {email
-            ? <>We sent a link to <strong>{email}</strong>. Open it to activate your account, then you can set up your company.</>
-            : <>Optional verification email resent. Sign-in does not require this step when Confirm email is off in Supabase.</>}
-        </p>
-        <p className="auth-check__hint">
-          After confirming you will land in Attivro. If nothing happens, sign in with the same email and password.
-        </p>
-        {info && <div className="alert alert--ok" style={{ marginTop: 12 }}>{info}</div>}
-        {error && <div className="alert alert--danger" style={{ marginTop: 12 }}>{error}</div>}
-        <div className="auth-check__actions">
-          {email && (
-            <button type="button" className="btn btn--ghost auth-check__btn" disabled={busy} onClick={onResend}>
-              {busy ? <Spinner size={16} /> : 'Resend email'}
-            </button>
-          )}
-          <Link to="/" className="btn btn--primary auth-check__btn">Back to sign in</Link>
+    <AuthScreenShell
+      title="Confirm your email"
+      subtitle={email ? `We sent a link to ${email}. Open it to activate your account.` : 'Check your inbox for the confirmation link.'}
+      backHref="/"
+      backLabel="Back to sign in"
+      showBrand={!isNativeApp()}
+    >
+      <div className="auth-field" aria-hidden>
+        <div className="auth-field__control" style={{ justifyContent: 'center', minHeight: 56 }}>
+          <Mail size={22} aria-hidden />
         </div>
       </div>
-    </div>
+      <p className="text-muted" style={{ fontSize: '0.875rem', lineHeight: 1.5 }}>
+        After confirming you will land in Attivro. If nothing happens, sign in with the same email and password.
+      </p>
+      {info && <div className="alert alert--ok">{info}</div>}
+      {error && <div className="alert alert--danger">{error}</div>}
+      {email && (
+        <button type="button" className={`auth-btn auth-btn--ghost${busy ? ' is-loading' : ''}`} disabled={busy} onClick={onResend}>
+          {busy && <Spinner size={16} />}
+          Resend email
+        </button>
+      )}
+      <Link to="/" className="auth-btn auth-btn--primary" style={{ textAlign: 'center', textDecoration: 'none' }}>
+        Back to sign in
+      </Link>
+    </AuthScreenShell>
   )
 }

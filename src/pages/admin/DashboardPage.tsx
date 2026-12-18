@@ -97,16 +97,16 @@ export function DashboardPage() {
       {isLoading && <LoadingState label="Loading dashboard…" rows={3} />}
 
       {k && (
-        <div className="kpi-row">
+        <div className="dash-kpi-grid">
           {[
             { label: 'Present today', value: k.presentToday, color: 'var(--tint-success-fg)' },
             { label: 'Not marked', value: k.notMarked, color: k.notMarked > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
             { label: 'Pending requests', value: k.pendingReq, color: k.pendingReq > 0 ? 'var(--tint-warn-fg)' : 'var(--tint-success-fg)' },
             { label: 'Balance due', value: formatCurrency(k.balanceDue), color: k.balanceDue > 0 ? 'var(--tint-danger-fg)' : 'var(--tint-success-fg)' },
           ].map(item => (
-            <div key={item.label} className="kpi-card">
-              <div className="kpi-card__value" style={{ color: item.color }}>{item.value}</div>
-              <div className="kpi-card__label">{item.label}</div>
+            <div key={item.label} className="dash-kpi">
+              <div className="dash-kpi__label">{item.label}</div>
+              <div className="dash-kpi__value" style={{ color: item.color }}>{item.value}</div>
             </div>
           ))}
         </div>
@@ -129,10 +129,12 @@ export function DashboardPage() {
           </div>
           <div className="dash-actions stagger-children">
             {actions.map(a => (
-              <Link key={a.to} to={a.to} className="action-tile" style={{ background: a.tint, color: a.fg }}>
-                <div className="action-tile__icon"><a.icon size={20} color={a.fg} /></div>
-                <div className="action-tile__title">{a.label}</div>
-                <div className="action-tile__sub">{a.sub}</div>
+              <Link key={a.to} to={a.to} className="dash-action">
+                <div className="dash-action__icon" style={{ background: a.tint, color: a.fg }}>
+                  <a.icon size={20} color={a.fg} />
+                </div>
+                <div className="dash-action__title">{a.label}</div>
+                <div className="dash-action__sub">{a.sub}</div>
               </Link>
             ))}
           </div>
@@ -155,7 +157,10 @@ export function DashboardPage() {
           </div>
           <div className="panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {(data?.recentRequests?.length ?? 0) === 0 && (
-              <div className="empty" style={{ padding: '20px 0' }}>No pending requests</div>
+              <div className="empty-state">
+                <p className="empty-state__title">All caught up</p>
+                <p className="empty-state__body">No pending requests right now.</p>
+              </div>
             )}
             {data?.recentRequests?.map(req => (
               <div key={req.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>

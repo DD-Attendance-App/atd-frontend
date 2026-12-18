@@ -1,9 +1,11 @@
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { CalendarCheck, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { AdminRegisterForm } from '../components/auth/AdminRegisterForm'
 import { useAuthCapabilities } from '../lib/auth-capabilities'
 import { registrationEnabled } from '../lib/auth-redirect'
+import { AuthScreenShell } from '../components/auth/AuthScreenShell'
+import { isNativeApp } from '../lib/platform'
 
 export function RegisterPage() {
   const { loading, admin, employee } = useAuth()
@@ -13,6 +15,18 @@ export function RegisterPage() {
   if (!loading && admin) return <Navigate to="/admin" replace />
   if (!loading && employee) return <Navigate to="/employee" replace />
   if (!isPending && !regOpen) return <Navigate to="/" replace />
+
+  if (isNativeApp()) {
+    return (
+      <AuthScreenShell
+        title="Create your account"
+        subtitle="Start your workspace in minutes."
+        footer={<>Already have an account? <Link to="/" className="linkish">Sign in</Link></>}
+      >
+        <AdminRegisterForm variant="screen" />
+      </AuthScreenShell>
+    )
+  }
 
   return (
     <div className="auth-split">

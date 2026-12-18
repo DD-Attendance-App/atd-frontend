@@ -4,6 +4,8 @@ import { ArrowLeft, Pencil, Plus, Power, Trash2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { ModalPortal } from '../../components/ModalPortal'
+import { useModalNativeBack } from '../../hooks/useModalNativeBack'
+import { requestModalClose } from '../../lib/guarded-close'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../lib/api'
 import { invalidateAfterAttendanceSettings } from '../../lib/invalidate'
@@ -70,6 +72,8 @@ export function SettingsPage() {
   const settings = data?.settings ?? []
   const editing = editingId ? settings.find(s => s.id === editingId) : null
   const formOpen = creating || !!editingId
+  const formBaseline = editing ? fromSetting(editing) : EMPTY_FORM
+  const formDirty = formOpen && JSON.stringify(form) !== JSON.stringify(formBaseline)
 
   function refresh() {
     void invalidateAfterAttendanceSettings(qc)
@@ -94,6 +98,8 @@ export function SettingsPage() {
     setEditingId(null)
     setForm(EMPTY_FORM)
   }
+
+  useModalNativeBack(formOpen, closeForm, { dirty: formDirty })
 
   const saveMut = useMutation({
     mutationFn: async () => {
@@ -265,7 +271,7 @@ export function SettingsPage() {
       {formOpen && (
         <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={editing ? `Edit ${editing.code}` : 'New attendance type'}>
-          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={closeForm} />
+          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={() => requestModalClose(closeForm, formDirty)} />
           <form
             className="modal-sheet__panel modal-sheet__panel--wide"
             onSubmit={(e: FormEvent) => {

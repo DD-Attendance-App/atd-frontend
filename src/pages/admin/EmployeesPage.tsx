@@ -6,6 +6,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { ModalPortal } from '../../components/ModalPortal'
+import { useModalNativeBack } from '../../hooks/useModalNativeBack'
+import { requestModalClose } from '../../lib/guarded-close'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
 import { apiGet, apiPatch, apiPost } from '../../lib/api'
 import { DateField } from '../../components/DateField'
@@ -83,6 +85,19 @@ export function EmployeesPage() {
 
   const formOpen = creating || !!editingId
   const employees = data?.employees ?? []
+  const editingEmp = editingId ? employees.find(e => e.id === editingId) : null
+  const formBaseline: FormState = editingEmp
+    ? {
+      name: editingEmp.name,
+      emp_code: editingEmp.emp_code,
+      phone: editingEmp.phone ?? '',
+      monthly_salary: String(editingEmp.monthly_salary ?? 0),
+      joining_date: editingEmp.joining_date?.slice(0, 10) || todayISO(),
+      pin: '',
+      warehouse_id: editingEmp.warehouse_id ?? editingEmp.warehouse?.id ?? '',
+    }
+    : { ...EMPTY, warehouse_id: activeWarehouseId ?? warehouses[0]?.id ?? '' }
+  const formDirty = formOpen && JSON.stringify(form) !== JSON.stringify(formBaseline)
   const archived = archivedQ.data?.employees ?? []
 
   function openCreate() {
@@ -112,6 +127,9 @@ export function EmployeesPage() {
     setEditingId(null)
     setForm(EMPTY)
   }
+
+  useModalNativeBack(formOpen, closeForm, { dirty: formDirty })
+  useModalNativeBack(!!archiving, () => setArchiving(null))
 
   const saveMut = useMutation({
     mutationFn: async () => {
@@ -382,7 +400,7 @@ export function EmployeesPage() {
       {formOpen && (
         <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={editingId ? 'Edit employee' : 'New employee'}>
-          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={closeForm} />
+          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={() => requestModalClose(closeForm, formDirty)} />
           <form
             className="modal-sheet__panel modal-sheet__panel--wide"
             onSubmit={(e: FormEvent) => { e.preventDefault(); saveMut.mutate() }}

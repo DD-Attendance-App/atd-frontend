@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Calculator, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { ModalPortal } from '../../components/ModalPortal'
+import { useModalNativeBack } from '../../hooks/useModalNativeBack'
+import { requestModalClose } from '../../lib/guarded-close'
 import { LoadingState, Spinner } from '../../components/ui'
 import { DateField } from '../../components/DateField'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../lib/api'
@@ -64,6 +66,21 @@ export function LeaveBonusRulesPanel() {
 
   const rules = data?.rules ?? []
   const formOpen = creating || !!editingId
+  const editingRule = editingId ? rules.find(r => r.id === editingId) : null
+  const formBaseline: FormState = editingRule
+    ? {
+      code: editingRule.code,
+      label: editingRule.label,
+      period_type: editingRule.period_type,
+      period_start: editingRule.period_start.slice(0, 10),
+      period_end: editingRule.period_end.slice(0, 10),
+      max_leave_days: String(editingRule.max_leave_days),
+      bonus_amount: String(editingRule.bonus_amount),
+      count_statuses: (editingRule.count_statuses ?? ['L']).join(','),
+      is_active: editingRule.is_active,
+    }
+    : EMPTY
+  const formDirty = formOpen && JSON.stringify(form) !== JSON.stringify(formBaseline)
 
   function openCreate() {
     setEditingId(null)
@@ -94,6 +111,8 @@ export function LeaveBonusRulesPanel() {
     setEditingId(null)
     setForm(EMPTY)
   }
+
+  useModalNativeBack(formOpen, closeForm, { dirty: formDirty })
 
   const saveMut = useMutation({
     mutationFn: async () => {
@@ -218,7 +237,7 @@ export function LeaveBonusRulesPanel() {
       {formOpen && (
         <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label={editingId ? 'Edit leave bonus rule' : 'New leave bonus rule'}>
-          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={closeForm} />
+          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={() => requestModalClose(closeForm, formDirty)} />
           <form
             className="modal-sheet__panel modal-sheet__panel--wide"
             onSubmit={(e: FormEvent) => { e.preventDefault(); saveMut.mutate() }}

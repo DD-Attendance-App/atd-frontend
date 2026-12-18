@@ -5,6 +5,8 @@ import { ArrowRight, MapPin, Plus, Search, Wallet, X } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { DateField } from '../../components/DateField'
 import { ModalPortal } from '../../components/ModalPortal'
+import { useModalNativeBack } from '../../hooks/useModalNativeBack'
+import { requestModalClose } from '../../lib/guarded-close'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
 import { apiGet, apiPost, apiUpload } from '../../lib/api'
 import { formatCurrency, formatDateLong, todayISO } from '../../lib/format'
@@ -62,6 +64,20 @@ export function ExpensesPage() {
     payment_method: 'cash' as 'cash' | 'upi' | 'online',
   })
   const [fundProofFile, setFundProofFile] = useState<File | null>(null)
+
+  function closeCreate() {
+    setCreating(false)
+    setFundProofFile(null)
+  }
+
+  const createDirty = creating && (
+    form.title.trim() !== ''
+    || form.location.trim() !== ''
+    || form.notes.trim() !== ''
+    || form.fund_amount.trim() !== ''
+    || fundProofFile != null
+  )
+  useModalNativeBack(creating, closeCreate, { dirty: createDirty })
 
   const query = useMemo(() => {
     const p = new URLSearchParams()
@@ -344,7 +360,7 @@ export function ExpensesPage() {
       {creating && (
         <ModalPortal>
         <div className="modal-sheet" role="dialog" aria-modal="true" aria-label="New expense trip">
-          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={() => setCreating(false)} />
+          <button type="button" className="modal-sheet__backdrop" aria-label="Close" onClick={() => requestModalClose(closeCreate, createDirty)} />
           <form
             className="modal-sheet__panel modal-sheet__panel--wide"
             onSubmit={(e: FormEvent) => { e.preventDefault(); createMut.mutate() }}

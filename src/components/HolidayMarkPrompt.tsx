@@ -9,6 +9,7 @@ import { invalidateAfterAttendance } from '../lib/invalidate'
 import { useWarehouse } from '../lib/warehouse'
 import type { AttendanceRecord, Employee } from '../types'
 import { ModalPortal } from './ModalPortal'
+import { useModalNativeBack } from '../hooks/useModalNativeBack'
 import { Spinner } from './ui'
 import { tenantQueryKey } from '../lib/tenant-query'
 
@@ -77,6 +78,11 @@ export function HolidayMarkPrompt() {
     localStorage.setItem(DISMISS_KEY(today), '1')
     setHidden(true)
   }
+
+  const promptOpen = Boolean(
+    holiday && canEdit && !hidden && needsMark && !employeesQ.isLoading && !recordsQ.isLoading,
+  )
+  useModalNativeBack(promptOpen, dismiss)
 
   if (!holiday || !canEdit || hidden || !needsMark) return null
   if (employeesQ.isLoading || recordsQ.isLoading) return null

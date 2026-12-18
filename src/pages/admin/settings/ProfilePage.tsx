@@ -112,11 +112,18 @@ export function AdminProfilePage() {
       <div className="panel">
         <div className="panel__body">
           <h3 className="panel__title" style={{ marginTop: 0 }}>Account security</h3>
-          <p className="text-muted" style={{ marginBottom: 12 }}>
-            {admin?.email
-              ? 'Update your password via email. Google sign-in continues to use your Google account.'
-              : 'You signed in with Google. Manage your Google account security in Google settings.'}
-          </p>
+          {admin?.auth_providers?.includes('google') && (
+            <p className="text-muted" style={{ marginBottom: 12 }}>
+              Google sign-in is enabled for this account. Use Google account security settings to manage access.
+            </p>
+          )}
+          {admin?.email && (
+            <p className="text-muted" style={{ marginBottom: 12 }}>
+              {admin.auth_providers?.includes('google')
+                ? 'You can also set or reset an email password for the same address.'
+                : 'Update your password via email.'}
+            </p>
+          )}
           {admin?.email && (
             <Link to="/auth/forgot-password" className="btn btn--secondary btn--sm">
               Send password reset email

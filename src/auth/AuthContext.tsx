@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { ApiError, apiGet, apiPost, setActiveCompanyId } from '../lib/api'
+import { ApiError, apiGet, apiPatch, apiPost, setActiveCompanyId } from '../lib/api'
 import { humanizeApiError } from '../lib/humanize-api-error'
 import { runOncePerToken } from './admin-hydrate-lock'
 import { normalizeIndiaPhone } from '../lib/auth-redirect'
@@ -30,6 +30,7 @@ export type AdminUser = {
   company_role?: string | null
   company_name?: string | null
   email_verified?: boolean
+  auth_providers?: string[]
 }
 
 export type EmployeeUser = {
@@ -57,6 +58,7 @@ type AuthState = {
   logout: () => Promise<void>
   /** Reload /api/auth/me after profile or workspace changes */
   refreshAdminProfile: () => Promise<void>
+  updateEmployeeProfile: (name: string) => Promise<void>
   /** After OAuth / magic link — profile + /me before routing into /admin */
   bootstrapAdminSession: (accessToken: string) => Promise<void>
 }
@@ -337,6 +339,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await hydrateEmployee(res.token)
   }, [hydrateEmployee])
 
+  const updateEmployeeProfile = useCallback(async (name: string) => {
+    const token = empToken ?? localStorage.getItem(EMP_TOKEN_KEY)
+    if (!token) throw new Error('Not signed in')
+    const res = await apiPatch<{ ok: boolean; name: string; emp_code: string }>(
+      '/api/auth/employee/profile',
+      { name: name.trim() },
+      token,
+    )
+    setEmployee(prev => (prev ? { ...prev, name: res.name, emp_code: res.emp_code } : prev))
+  }, [empToken])
+
   const refreshAdminProfile = useCallback(async () => {
     const token = adminToken ?? (supabase ? (await supabase.auth.getSession()).data.session?.access_token : null)
     if (!token) return
@@ -380,13 +393,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resendSignupEmail,
       logout,
       refreshAdminProfile,
+      updateEmployeeProfile,
       bootstrapAdminSession,
     }),
     [
       loading, admin, adminToken, employee, empToken,
       loginAdmin, registerAdmin, loginWithGoogle, sendPhoneOtp, verifyPhoneOtp,
       loginEmployee, requestPasswordReset, updatePassword, resendSignupEmail, logout,
-      refreshAdminProfile, bootstrapAdminSession,
+      refreshAdminProfile, updateEmployeeProfile, bootstrapAdminSession,
     ],
   )
 

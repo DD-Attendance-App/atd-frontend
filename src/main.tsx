@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import './styles/auth-gate.css'
 import './styles/auth-screen.css'
+import './styles/app-polish.css'
 import App from './App.tsx'
 import { initNativeShell } from './lib/native-shell'
 

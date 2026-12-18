@@ -19,6 +19,7 @@ import { CheckEmailPage } from './pages/auth/CheckEmailPage'
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
 import { useMobileShellScroll } from './hooks/useMobileShellScroll'
+import { UiPreviewPage } from './pages/dev/UiPreviewPage'
 import { AppUpdateHost } from './components/updates/AppUpdateHost'
 
 import { OnboardingPage } from './pages/admin/OnboardingPage'
@@ -90,6 +91,7 @@ export default function App() {
               <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
               <Route path="/download" element={<L><DownloadAppPage /></L>} />
               <Route path="/app" element={<Navigate to="/download" replace />} />
+              {import.meta.env.DEV && <Route path="/dev/ui-preview" element={<UiPreviewPage />} />}
 
               <Route element={<RequirePlatformAdmin />}>
                 <Route path="/platform" element={<PlatformLayout />}>

@@ -1,5 +1,5 @@
 import {
-  CalendarCheck, CalendarDays, ClipboardList, Home, IndianRupee, LogOut, Settings, Wallet,
+  CalendarCheck, CalendarDays, ClipboardList, Home, IndianRupee, LogOut, Settings, UserRound, Wallet,
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -39,7 +39,10 @@ export function EmployeeLayout() {
             <div className="app-shell__brand-sub">Employee portal</div>
           </div>
         </NavLink>
-        <NavLink to="/employee/settings" className="btn btn--ghost btn--sm app-shell__icon-btn" aria-label="Settings">
+        <NavLink to="/employee/settings/profile" className="btn btn--ghost btn--sm app-shell__icon-btn mobile-only" aria-label="Account">
+          <UserRound size={16} />
+        </NavLink>
+        <NavLink to="/employee/settings" className="btn btn--ghost btn--sm app-shell__icon-btn desktop-only" aria-label="Settings">
           <Settings size={16} />
         </NavLink>
       </header>

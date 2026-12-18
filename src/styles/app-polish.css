@@ -1,0 +1,205 @@
+/* Attivro app-wide polish — shared layout, cards, empty states (light/dark via tokens) */
+
+:root {
+  --touch-target: 48px;
+  --page-gap: 14px;
+  --card-radius: 14px;
+  --section-gap: 18px;
+}
+
+.page-stack > * + * {
+  margin-top: var(--page-gap);
+}
+
+.dash-hero {
+  padding: 4px 0 2px;
+}
+
+.dash-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .dash-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.dash-kpi {
+  border-radius: var(--card-radius);
+  padding: 14px 14px 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  min-height: 88px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dash-kpi__label {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.dash-kpi__value {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.dash-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 720px) {
+  .dash-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.dash-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--card-radius);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  text-decoration: none;
+  color: inherit;
+  min-height: var(--touch-target);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.dash-action:active {
+  transform: scale(0.98);
+}
+
+.dash-action__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.dash-action__title {
+  font-weight: 800;
+  font-size: 0.9375rem;
+}
+
+.dash-action__sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 28px 20px;
+  border-radius: var(--card-radius);
+  border: 1px dashed var(--border);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  color: var(--text-muted);
+}
+
+.empty-state__title {
+  font-weight: 900;
+  color: var(--text);
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.empty-state__body {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.app-shell__tab {
+  min-height: var(--touch-target);
+  padding-top: 6px;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px) * 0.25);
+}
+
+.app-shell__icon-btn {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+}
+
+.panel.glass-card,
+.glass-card.panel {
+  border-radius: var(--card-radius);
+}
+
+.modal-sheet__head {
+  gap: 12px;
+}
+
+.modal-sheet__head .btn[aria-label='Close'] {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.data-table-wrap {
+  border-radius: var(--card-radius);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.auth-check {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--bg);
+}
+
+.auth-check__card {
+  width: 100%;
+  max-width: 26rem;
+  padding: 24px 20px;
+  text-align: center;
+}
+
+.auth-check__icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--green-primary) 18%, transparent);
+  color: var(--green-primary);
+}
+
+.auth-check__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+  margin-bottom: 12px;
+}
+
+.auth-check__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.auth-check__btn {
+  width: 100%;
+  min-height: var(--touch-target);
+}
