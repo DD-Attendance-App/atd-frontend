@@ -69,6 +69,35 @@ const apkPath = resolve(process.cwd(), apkArg)
 const body = readFileSync(apkPath)
 const gradleText = readFileSync(gradlePath, 'utf8')
 const { versionCode, versionName } = readGradleVersions(gradleText)
+
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+const repoCode = Number(manifest.versionCode ?? 0)
+if (versionCode <= repoCode) {
+  console.error(
+    `Rejected publish: versionCode ${versionCode} must be greater than repo manifest ${repoCode}.`,
+  )
+  process.exit(1)
+}
+
+let liveCode = repoCode
+try {
+  const liveUrl =
+    process.env.LIVE_MANIFEST_URL?.trim()
+    || 'https://ddatd-app.vercel.app/releases/attivro-release.json'
+  const res = await fetch(liveUrl, { headers: { accept: 'application/json' } })
+  if (res.ok) {
+    const live = await res.json()
+    liveCode = Math.max(liveCode, Number(live.versionCode ?? 0))
+  }
+} catch {
+  /* assert-publish-version should have run in CI; continue with repo guard only */
+}
+if (versionCode <= liveCode) {
+  console.error(
+    `Rejected publish: versionCode ${versionCode} must be greater than live production ${liveCode}.`,
+  )
+  process.exit(1)
+}
 const apkFileName = `attivro-${versionName}.apk`
 const objectKey = apkFileName
 const sha256 = sha256Buffer(body)
