@@ -29,7 +29,7 @@ export async function syncSystemBarsStyle(appearance: SystemBarAppearance): Prom
 
 /** Mark native shell + splash/back; system bar style synced from theme/layout hooks. */
 export async function initNativeShell(): Promise<void> {
-  if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('nativeShell') === '1') {
+  if (new URLSearchParams(window.location.search).get('nativeShell') === '1' && !isNativeApp()) {
     document.documentElement.setAttribute('data-native', 'true')
     document.body.classList.add('shell-scroll-mobile')
   }
