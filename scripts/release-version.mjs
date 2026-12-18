@@ -57,6 +57,24 @@ function writeGradle(text, versionName, versionCode) {
   writeFileSync(gradlePath, out, 'utf8')
 }
 
+const pinName = parseArg('pin')
+const pinCode = parseArg('code')
+if (pinName != null || pinCode != null) {
+  if (!pinName || pinCode == null) {
+    console.error('Use --pin <semver> --code <int> together (no auto bump).')
+    process.exit(1)
+  }
+  const code = Number(pinCode)
+  if (!Number.isInteger(code) || code < 1) {
+    console.error('Invalid --code')
+    process.exit(1)
+  }
+  const { text } = readGradle()
+  writeGradle(text, pinName, code)
+  console.log(`Pinned release version to ${pinName} (${code})`)
+  process.exit(0)
+}
+
 const bump = (parseArg('bump') || 'patch').toLowerCase()
 if (!['patch', 'minor', 'major'].includes(bump)) {
   console.error('Invalid --bump (patch|minor|major)')
@@ -84,6 +102,12 @@ if (gradleCode > publishedCode) {
   }
 } else {
   nextCode = publishedCode + 1
+  if (gradleCode >= nextCode && gradleName) {
+    console.error(
+      `Rejected: Gradle versionCode ${gradleCode} must not exceed unpublished bump target; use --pin for intentional versions.`,
+    )
+    process.exit(1)
+  }
   nextName = bumpSemver(publishedName || gradleName, bump)
   writeGradle(text, nextName, nextCode)
   console.log(`Release version set to ${nextName} (${nextCode})`)
