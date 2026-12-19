@@ -31,7 +31,7 @@ function RegisterPageDesktop() {
         subtitle="Start your workspace in minutes."
         footer={<>Already have an account? <Link to="/" className="linkish">Sign in</Link></>}
       >
-        <AdminRegisterForm variant="screen" />
+        <AdminRegisterForm variant="screen" hideHeader compactSwitch />
       </AuthScreenShell>
     )
   }

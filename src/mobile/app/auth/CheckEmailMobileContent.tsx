@@ -40,6 +40,7 @@ export function CheckEmailMobileContent() {
       backHref="/"
       backLabel="Back to sign in"
       showBrand={false}
+      embedded
     >
       <div className="auth-field" aria-hidden>
         <div className="auth-field__control" style={{ justifyContent: 'center', minHeight: 56 }}>

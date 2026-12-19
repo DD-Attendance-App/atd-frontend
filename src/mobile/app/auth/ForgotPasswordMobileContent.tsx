@@ -46,6 +46,7 @@ export function ForgotPasswordMobileContent() {
       backHref="/"
       backLabel="Back to sign in"
       showBrand={false}
+      embedded
     >
       {error && <div className="alert alert--danger">{error}</div>}
       {done ? (

@@ -11,6 +11,7 @@ import { useWarehouse } from '../../lib/warehouse'
 import { tenantQueryKey } from '../../lib/tenant-query'
 import { MobileShell } from '../components/MobileShell'
 import { MobileChromeProvider, useMobileChrome } from '../integration/MobileChromeContext'
+import { MobileRouteErrorBoundary } from '../integration/MobileRouteErrorBoundary'
 import { NativeMobileAppProvider } from '../integration/NativeMobileAppProvider'
 import { ADMIN_MORE_LINKS, ADMIN_TAB_NAV, adminActiveTab } from './adminMobileNav'
 import { initialsFromUser } from '../lib/initials'
@@ -48,7 +49,11 @@ function AdminMobileLayoutInner() {
     const holdRoutes = whLoading && !isOnboarding
     return (
       <NativeMobileAppProvider>
-        {holdRoutes ? <WorkspacePreparing /> : <Outlet />}
+        {holdRoutes ? <WorkspacePreparing /> : (
+          <MobileRouteErrorBoundary label={location.pathname}>
+            <Outlet />
+          </MobileRouteErrorBoundary>
+        )}
       </NativeMobileAppProvider>
     )
   }
@@ -94,7 +99,9 @@ function AdminMobileLayoutInner() {
         onMoreTab={() => setMoreOpen(true)}
         moreTabActive={moreTabActive}
       >
-        <Outlet />
+        <MobileRouteErrorBoundary label={location.pathname}>
+          <Outlet />
+        </MobileRouteErrorBoundary>
       </MobileShell>
 
       {moreOpen && (

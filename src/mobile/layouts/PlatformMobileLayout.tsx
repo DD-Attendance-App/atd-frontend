@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { useModalNativeBack } from '../../hooks/useModalNativeBack'
 import { MobileShell } from '../components/MobileShell'
 import { MobileChromeProvider, useMobileChrome } from '../integration/MobileChromeContext'
+import { MobileRouteErrorBoundary } from '../integration/MobileRouteErrorBoundary'
 import { NativeMobileAppProvider } from '../integration/NativeMobileAppProvider'
 import { PLATFORM_MORE_LINKS, PLATFORM_TAB_NAV, platformMoreActive } from './platformMobileNav'
 import { initialsFromUser } from '../lib/initials'
@@ -42,7 +43,9 @@ function PlatformMobileLayoutInner() {
         onMoreTab={() => setMoreOpen(true)}
         moreTabActive={moreTabActive}
       >
-        <Outlet />
+        <MobileRouteErrorBoundary label={location.pathname}>
+          <Outlet />
+        </MobileRouteErrorBoundary>
       </MobileShell>
       {moreOpen && (
         <div className="m3-sheet-scrim">

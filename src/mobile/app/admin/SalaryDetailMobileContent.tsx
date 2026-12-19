@@ -1,5 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../../../auth/AuthContext'
@@ -68,15 +68,19 @@ export function SalaryDetailMobileContent() {
     onError: (e: Error) => setMsg(e.message),
   })
 
+  const stickyFooter = useMemo(() => (
+    salary ? (
+      <button type="submit" form="m3-salary-save" className="m3-btn m3-btn--primary" disabled={saveMut.isPending}>
+        {saveMut.isPending ? 'Saving…' : 'Save salary'}
+      </button>
+    ) : undefined
+  ), [salary, saveMut.isPending])
+
   useMobileChrome({
     title: salary?.employee.name ?? 'Salary',
     subtitle: salary ? `${salary.employee.emp_code} · ${monthLabel(month, year)}` : monthLabel(month, year),
     hideNav: true,
-    stickyFooter: salary ? (
-      <button type="submit" form="m3-salary-save" className="m3-btn m3-btn--primary" disabled={saveMut.isPending}>
-        {saveMut.isPending ? 'Saving…' : 'Save salary'}
-      </button>
-    ) : undefined,
+    stickyFooter,
   })
 
   function shift(delta: number) {

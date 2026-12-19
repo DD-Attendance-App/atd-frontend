@@ -294,7 +294,7 @@ export function AdminRegisterForm({ compactSwitch, hideHeader, variant = 'split'
         )
       )}
 
-      {!compactSwitch && !gate && (
+      {!compactSwitch && !gate && !screen && (
         <p className="auth-split__switch">
           Already have an account? <Link to="/">Sign in</Link>
         </p>

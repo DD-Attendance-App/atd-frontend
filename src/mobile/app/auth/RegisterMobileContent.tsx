@@ -19,9 +19,10 @@ export function RegisterMobileContent() {
     <AuthScreenShell
       title="Create your account"
       subtitle="Start your workspace in minutes."
+      embedded
       footer={<>Already have an account? <Link to="/" className="linkish">Sign in</Link></>}
     >
-      <AdminRegisterForm variant="screen" />
+      <AdminRegisterForm variant="screen" hideHeader compactSwitch />
     </AuthScreenShell>
   )
 

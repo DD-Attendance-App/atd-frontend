@@ -161,19 +161,22 @@ export function NativeLoginExperience() {
     <span>PIN reset? Contact your site admin.</span>
   ) : null
 
+  const nativeV3 = isNativeMobileV3()
+
   const body = (
     <AuthScreenShell
       title={title}
       subtitle={subtitle}
       footer={footer}
-      showBrand={!isNativeMobileV3()}
+      showBrand={!nativeV3}
+      embedded={nativeV3}
       devPreviewBanner={
         isDevNativeAuthPreview()
           ? 'Dev preview: native login shell (session). Clear with ?nativeAuth=0 on the login URL.'
           : undefined
       }
     >
-      {isNativeMobileV3() && <MobileAuthBrand />}
+      {nativeV3 && <MobileAuthBrand />}
       <nav className="auth-screen__tabs" role="tablist" aria-label="Portal">
         <button
           type="button"
@@ -204,7 +207,12 @@ export function NativeLoginExperience() {
       </nav>
 
       {portalTab === 'admin' && adminAccountTab === 'register' && regOpen ? (
-        <AdminRegisterForm variant="screen" onSwitchSignIn={() => setAdminAccountTab('signin')} />
+        <AdminRegisterForm
+          variant="screen"
+          hideHeader
+          compactSwitch
+          onSwitchSignIn={() => setAdminAccountTab('signin')}
+        />
       ) : portalTab === 'admin' ? (
         <>
           {!supabaseConfigured && (

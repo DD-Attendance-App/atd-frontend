@@ -3,7 +3,6 @@ import { Building2, PauseCircle, UserSquare2, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
-import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Card, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
 import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
 
@@ -21,8 +20,6 @@ export function PlatformDashboardMobileContent() {
     }>('/api/platform/overview', adminToken!),
     enabled: !!adminToken,
   })
-
-  useMobileChrome({ title: 'Platform', subtitle: 'Cross-tenant overview' })
 
   if (isLoading) return <MobileLoadingBlock />
   if (error) return <MobileErrorBlock message={error instanceof Error ? error.message : 'Failed to load'} onRetry={() => void refetch()} />

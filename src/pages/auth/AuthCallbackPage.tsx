@@ -7,6 +7,7 @@ import { oauthParamsFromLocation } from '../../lib/oauth-params'
 import { humanizeApiError } from '../../lib/humanize-api-error'
 import { supabase } from '../../lib/supabase'
 import { NativeAuthV3Shell } from '../../mobile/integration/NativeAuthV3Shell'
+import { isNativeMobileV3 } from '../../mobile/integration/useNativeMobileV3'
 
 /**
  * OAuth return URL. PKCE: Supabase client (detectSessionInUrl) + one-shot code exchange if needed.
@@ -115,7 +116,7 @@ export function AuthCallbackPage() {
   if (error) {
     return (
       <NativeAuthV3Shell>
-        <AuthScreenShell title="Sign-in problem" subtitle="We could not finish connecting your account." backHref="/" backLabel="Back to sign in">
+        <AuthScreenShell title="Sign-in problem" subtitle="We could not finish connecting your account." backHref="/" backLabel="Back to sign in" embedded={isNativeMobileV3()}>
           <div className="alert alert--danger">{error}</div>
           <button type="button" className="auth-btn auth-btn--primary" onClick={() => navigate('/', { replace: true })}>
             Try again
@@ -127,7 +128,7 @@ export function AuthCallbackPage() {
 
   return (
     <NativeAuthV3Shell>
-      <AuthScreenShell title="Signing you in" subtitle="Completing Google authentication…" showBrand>
+      <AuthScreenShell title="Signing you in" subtitle="Completing Google authentication…" showBrand embedded={isNativeMobileV3()}>
         <WorkspacePreparing label="Signing you in…" />
       </AuthScreenShell>
     </NativeAuthV3Shell>

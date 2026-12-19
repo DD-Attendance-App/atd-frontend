@@ -75,6 +75,7 @@ export function ResetPasswordMobileContent() {
       backHref="/auth/forgot-password"
       backLabel="Request new link"
       showBrand={false}
+      embedded
     >
       {error && <div className="alert alert--danger">{error}</div>}
       {ready ? (
