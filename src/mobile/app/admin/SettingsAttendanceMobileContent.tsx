@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Pencil, Plus, Power, Trash2 } from 'lucide-react'
-import { LeaveBonusRulesPanel } from '../../../pages/admin/LeaveBonusRulesPanel'
+import { LeaveBonusRulesMobileContent } from './LeaveBonusRulesMobileContent'
 import { AttendanceSettingsSheets } from '../../../pages/admin/settings/AttendanceSettingsSheets'
 import { useAttendanceSettingsAdmin } from '../../../pages/admin/settings/useAttendanceSettingsAdmin'
 import { Spinner } from '../../../components/ui'
@@ -58,10 +58,8 @@ export function SettingsAttendanceMobileContent() {
           )
         })}
       </M3List>
-      <p className="m3-section-label" id="leave-bonus">Leave bonus rules</p>
-      <div className="m3-desktop-bridge">
-        <LeaveBonusRulesPanel />
-      </div>
+      <p className="m3-section-label" id="leave-bonus" style={{ marginTop: 8 }}>Leave bonus rules</p>
+      <LeaveBonusRulesMobileContent />
       <AttendanceSettingsSheets a={a} />
     </>
   )

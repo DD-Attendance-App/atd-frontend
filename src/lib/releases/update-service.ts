@@ -150,6 +150,15 @@ export async function checkForAppUpdate(options?: {
         latestRelease: release,
       })
 
+      const installedPkg = installed.packageName?.trim()
+      if (installedPkg && installedPkg !== release.packageName) {
+        const label = 'In-app updates apply to the production Attivro app only'
+        patchSnapshot({ statusLabel: label })
+        const result: UpdateCheckResult = { status: 'up_to_date', installed }
+        if (manual) notify(result)
+        return result
+      }
+
       const cmp = compareVersionCode(installed.versionCode, release.versionCode)
       if (cmp !== 'upgrade') {
         const label =

@@ -3,6 +3,8 @@ import { registerPlugin } from '@capacitor/core'
 export type AppVersionInfo = {
   versionName: string
   versionCode: number
+  /** Android applicationId (e.g. com.attivro.attendance.debug). */
+  packageName?: string
 }
 
 export type ApkVerifyInput = {
