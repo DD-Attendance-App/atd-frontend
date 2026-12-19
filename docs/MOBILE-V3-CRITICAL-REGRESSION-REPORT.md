@@ -155,3 +155,10 @@ The previous fix addressed unstable **context object** deps but left **stickyFoo
 ## Round 2 follow-up (2026-12-19)
 
 Device QA after `d2a69e5` confirmed #185 is gone; Round 2 UI/functional corrections are documented in `MOBILE-V3-QA-ROUND2-REPORT.md` (calendar CSS, settings IA, About & updates, connection boot, More cleanup). MobileChrome architecture from this report is **preserved**.
+
+| Round 2 APK | Value |
+|-------------|--------|
+| Commit | `17522f2` |
+| Path | `android/app/build/outputs/apk/debug/app-debug.apk` |
+| SHA-256 | `75044B39F6E32D416636914301D1AEC2C8F1F60E11BC091DF19F29DD68C03D84` |
+| Timestamp | 2026-12-19T17:06:22+05:30 |

@@ -34,8 +34,9 @@
 | Frontend build | Pass |
 | Frontend tests | **55** Vitest + **4** release scripts |
 | Backend tests | **69** pass |
-| Capacitor sync | See APK section |
-| `assembleDebug` | See APK section |
+| Capacitor sync | **Pass** |
+| `assembleDebug` | **Pass** |
+| ADB devices | **None attached** |
 
 ---
 
@@ -46,9 +47,11 @@
 | Package | `com.attivro.attendance.debug` |
 | Label | Attivro DEV |
 | Path | `d:\ATD\atd-frontend\android\app\build\outputs\apk\debug\app-debug.apk` |
-| SHA-256 | _(filled after assemble)_ |
-| Timestamp | _(filled after assemble)_ |
-| Embedded commit | _(filled after commit + mobile build)_ |
+| SHA-256 | `75044B39F6E32D416636914301D1AEC2C8F1F60E11BC091DF19F29DD68C03D84` |
+| Timestamp | 2026-12-19T17:06:22+05:30 |
+| Size | ~5.24 MB |
+| Embedded commit | `17522f2` (`VITE_GIT_COMMIT` from mobile build) |
+| Production signing / merge / publish | Not done |
 
 ```text
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r d:\ATD\atd-frontend\android\app\build\outputs\apk\debug\app-debug.apk
