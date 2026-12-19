@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { Pencil, Plus, Power, Trash2 } from 'lucide-react'
-import { LeaveBonusRulesMobileContent } from './LeaveBonusRulesMobileContent'
 import { AttendanceSettingsSheets } from '../../../pages/admin/settings/AttendanceSettingsSheets'
 import { useAttendanceSettingsAdmin } from '../../../pages/admin/settings/useAttendanceSettingsAdmin'
 import { Spinner } from '../../../components/ui'
@@ -10,7 +9,7 @@ import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
 
 export function SettingsAttendanceMobileContent() {
   const a = useAttendanceSettingsAdmin()
-  useMobileChrome({ title: 'Attendance settings', subtitle: 'Types · leave bonus · salary rules' })
+  useMobileChrome({ title: 'Attendance types', subtitle: 'Codes, colors, salary rules' })
 
   if (a.isLoading) return <MobileLoadingBlock />
   if (a.error) return <MobileErrorBlock message={(a.error as Error).message} onRetry={() => void a.refetch()} />
@@ -58,8 +57,6 @@ export function SettingsAttendanceMobileContent() {
           )
         })}
       </M3List>
-      <p className="m3-section-label" id="leave-bonus" style={{ marginTop: 8 }}>Leave bonus rules</p>
-      <LeaveBonusRulesMobileContent />
       <AttendanceSettingsSheets a={a} />
     </>
   )

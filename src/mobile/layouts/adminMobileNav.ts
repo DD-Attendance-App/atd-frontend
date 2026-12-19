@@ -1,6 +1,6 @@
 import {
   Building2, CalendarCheck, ClipboardList, FileSpreadsheet, IndianRupee, LayoutGrid,
-  MoreHorizontal, Palette, Settings, Users, Wallet,
+  MoreHorizontal, Settings, Users, Wallet,
 } from 'lucide-react'
 import type { AppNavItem } from '../components/MobileShell'
 
@@ -17,7 +17,6 @@ export const ADMIN_MORE_LINKS = [
   { to: '/admin/requests', label: 'Requests', icon: ClipboardList },
   { to: '/admin/reports', label: 'Reports', icon: FileSpreadsheet },
   { to: '/admin/organization', label: 'Organization', icon: Building2 },
-  { to: '/admin/appearance', label: 'Appearance', icon: Palette },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ] as const
 

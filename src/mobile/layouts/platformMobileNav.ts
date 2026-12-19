@@ -16,6 +16,6 @@ export const PLATFORM_MORE_LINKS = [
 ] as const
 
 export function platformMoreActive(pathname: string): boolean {
-  return ['/platform/plans', '/platform/permissions', '/platform/audit', '/platform/settings']
+  return ['/platform/plans', '/platform/permissions', '/platform/audit', '/platform/settings', '/platform/appearance']
     .some(p => pathname === p || pathname.startsWith(p + '/'))
 }

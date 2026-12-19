@@ -115,7 +115,11 @@ export function MobileShell({
             <span className="m3-app-bar__title">Platform</span>
             <p className="m3-app-bar__sub" style={{ marginTop: 2 }}>Super admin</p>
           </div>
-          <div className="m3-avatar">{avatarLabel}</div>
+          {profileHref ? (
+            <NavLink to={profileHref} className="m3-avatar" aria-label="Account">{avatarLabel}</NavLink>
+          ) : (
+            <div className="m3-avatar">{avatarLabel}</div>
+          )}
         </>
       ) : headerVariant === 'employee' ? (
         <>
@@ -126,7 +130,11 @@ export function MobileShell({
             <span className="m3-app-bar__title">Attivro</span>
             <p className="m3-app-bar__sub" style={{ marginTop: 2 }}>{warehouse}</p>
           </div>
-          <div className="m3-avatar">{avatarLabel}</div>
+          {profileHref ? (
+            <NavLink to={profileHref} className="m3-avatar" aria-label="Account">{avatarLabel}</NavLink>
+          ) : (
+            <div className="m3-avatar">{avatarLabel}</div>
+          )}
         </>
       ) : (
         <>

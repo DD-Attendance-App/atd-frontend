@@ -27,29 +27,33 @@
 | `/admin/requests` | Admin | `RequestsMobileContent` | |
 | `/admin/reports` | Admin | `ReportsMobileContent` | Save + native share |
 | `/admin/organization` | Admin | `OrganizationMobileContent` | Full team/site CRUD + assign (`useAdminOrganization`) |
-| `/admin/settings` | Admin | `SettingsHubMobileContent` | |
-| `/admin/settings/attendance` | Admin | `SettingsAttendanceMobileContent` | Types CRUD + `LeaveBonusRulesMobileContent` |
+| `/admin/settings` | Admin | `SettingsHubMobileContent` | Role hub; sign-out; no Help |
+| `/admin/settings/attendance` | Admin | `SettingsAttendanceMobileContent` | Types CRUD only (mobile) |
+| `/admin/settings/leave-bonus` | Admin | `LeaveBonusSettingsMobileContent` | Separate destination |
+| `/admin/settings/about` | Admin | `AboutAndUpdatesMobileContent` | Combined About & updates |
+| `/admin/settings/updates` | Admin | → redirect | Navigates to `/admin/settings/about` |
 | `/admin/settings/profile` | Admin | `AdminProfileMobileContent` | |
-| `/admin/settings/updates` | Admin | `AppUpdatesMobileContent` | |
 | `/admin/appearance` | Admin | `AppearanceMobileContent` | |
 | `/employee` | Employee | `EmployeeHomeMobileContent` | |
 | `/employee/attendance` | Employee | `EmployeeAttendanceMobileContent` | |
 | `/employee/salary` | Employee | `EmployeeSalaryMobileContent` | |
 | `/employee/expenses` | Employee | `EmployeeExpensesMobileContent` | |
 | `/employee/requests` | Employee | `EmployeeRequestsMobileContent` | |
-| `/employee/settings` | Employee | `EmployeeSettingsMobileContent` | |
+| `/employee/settings` | Employee | `EmployeeSettingsMobileContent` | Avatar + Settings quick action |
 | `/employee/settings/profile` | Employee | `EmployeeProfileMobileContent` | |
 | `/employee/settings/appearance` | Employee | `EmployeeAppearanceMobileContent` | |
-| `/employee/settings/updates` | Employee | `AppUpdatesMobileContent` | |
-| `/employee/settings/about` | Employee | `EmployeeAboutMobileContent` | |
+| `/employee/settings/updates` | Employee | → redirect | Navigates to about |
+| `/employee/settings/about` | Employee | `AboutAndUpdatesMobileContent` | Combined About & updates |
 | `/platform` | Platform | `PlatformDashboardMobileContent` | |
 | `/platform/companies` | Platform | `PlatformCompaniesMobileContent` | |
 | `/platform/users` | Platform | `PlatformUsersMobileContent` | Invite + roles (`usePlatformUsers`) |
 | `/platform/plans` | Platform | `PlatformPlansMobileContent` | |
 | `/platform/permissions` | Platform | `PlatformPermissionsMobileContent` | Read-only matrix |
 | `/platform/audit` | Platform | `PlatformAuditMobileContent` | |
-| `/platform/settings` | Platform | `PlatformSettingsMobileContent` | |
-| `/download` | Public | Desktop page | Linked from settings; not in-app shell |
+| `/platform/settings` | Platform | `PlatformSettingsMobileContent` | Platform flags + Appearance + About |
+| `/platform/appearance` | Platform | `AppearanceMobileContent` | Shared theme panel |
+| `/platform/settings/about` | Platform | `AboutAndUpdatesMobileContent` | |
+| `/download` | Public | Desktop page | Website download only; not native About |
 
 **Mobile content inventory:** 38 `*MobileContent.tsx` under `src/mobile/app/` plus `NativeLoginExperience` for native login (39 native surfaces).
 

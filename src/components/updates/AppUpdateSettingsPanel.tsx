@@ -55,10 +55,14 @@ export function AppUpdateSettingsPanel() {
     const unsubCheck = subscribeUpdateChecks((result: UpdateCheckResult) => {
       if (result.status === 'up_to_date') {
         setToast('You are on the latest Attivro build.')
+      } else if (result.status === 'skipped_channel') {
+        setToast(result.message)
       } else if (result.status === 'error') {
         setToast(result.message)
       } else if (result.status === 'update_available') {
         setToast(`Update ${result.release.versionName} is available.`)
+      } else if (result.status === 'unavailable') {
+        setToast('Update checking is not available in this build.')
       }
     })
 

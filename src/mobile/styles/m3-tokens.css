@@ -596,6 +596,197 @@
   animation: m3-shimmer 1.2s ease infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .attivro-mobile-app .m3-skeleton {
+    animation: none;
+  }
+}
+
+/* Employee / shared month calendar — 7-column grid (was missing → vertical stack on device) */
+.attivro-mobile-app .m3-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+
+.attivro-mobile-app .m3-cal-dow {
+  margin: 0;
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--m3-text-muted);
+  letter-spacing: 0.02em;
+  padding: 4px 0;
+}
+
+.attivro-mobile-app .m3-cal-day {
+  aspect-ratio: 1;
+  min-height: 40px;
+  max-height: 52px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  background: var(--m3-surface);
+  border: 1px solid var(--m3-border);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--m3-text);
+  overflow: hidden;
+}
+
+.attivro-mobile-app .m3-cal-day.is-empty {
+  background: transparent;
+  border-color: transparent;
+  pointer-events: none;
+}
+
+.attivro-mobile-app .m3-cal-day.is-today {
+  border-color: var(--m3-primary);
+  box-shadow: inset 0 0 0 1px var(--m3-primary);
+}
+
+.attivro-mobile-app .m3-cal-day.is-future {
+  opacity: 0.45;
+}
+
+.attivro-mobile-app .m3-cal-day.has-mark {
+  background: var(--m3-surface-2);
+}
+
+.attivro-mobile-app .m3-cal-day__status {
+  font-size: 0.5625rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--m3-primary);
+}
+
+.attivro-mobile-app .m3-cal-day.has-mark[data-status='A'] .m3-cal-day__status,
+.attivro-mobile-app .m3-cal-day.has-mark[data-status='A'] {
+  color: var(--m3-error);
+}
+
+.attivro-mobile-app .m3-cal-day.has-mark[data-status='P'] .m3-cal-day__status,
+.attivro-mobile-app .m3-cal-day.has-mark[data-status='2P'] .m3-cal-day__status {
+  color: var(--m3-success);
+}
+
+.attivro-mobile-app .m3-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Compact month strip (dashboard) */
+.attivro-mobile-app .m3-mini-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+
+.attivro-mobile-app .m3-mini-cal__dow {
+  text-align: center;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--m3-text-muted);
+}
+
+.attivro-mobile-app .m3-mini-cal__day {
+  aspect-ratio: 1;
+  min-height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--m3-text-muted);
+  background: var(--m3-surface);
+  border: 1px solid transparent;
+}
+
+.attivro-mobile-app .m3-mini-cal__day.is-empty {
+  background: transparent;
+  border: none;
+}
+
+.attivro-mobile-app .m3-mini-cal__day.is-today {
+  border-color: var(--m3-primary);
+  color: var(--m3-primary);
+}
+
+.attivro-mobile-app .m3-mini-cal__day.has-status {
+  background: color-mix(in srgb, var(--m3-primary) 16%, var(--m3-surface));
+  color: var(--m3-text);
+}
+
+.attivro-mobile-app .m3-mini-cal__day.has-status[data-status='A'] {
+  background: color-mix(in srgb, var(--m3-error) 18%, var(--m3-surface));
+  color: var(--m3-error);
+}
+
+.attivro-mobile-app .m3-mini-cal__day.has-status[data-status='P'],
+.attivro-mobile-app .m3-mini-cal__day.has-status[data-status='2P'] {
+  background: color-mix(in srgb, var(--m3-success) 18%, var(--m3-surface));
+  color: var(--m3-success);
+}
+
+/* Branded connection / cold-start boot */
+.attivro-mobile-app .m3-boot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px 20px;
+  gap: 12px;
+  min-height: 220px;
+}
+
+.attivro-mobile-app .m3-boot__logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--m3-primary);
+  color: var(--m3-on-primary);
+  display: grid;
+  place-items: center;
+}
+
+.attivro-mobile-app .m3-boot__logo.is-pulse {
+  animation: m3-boot-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attivro-mobile-app .m3-boot__logo.is-pulse {
+    animation: none;
+  }
+}
+
+@keyframes m3-boot-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.06); opacity: 0.88; }
+}
+
+.attivro-mobile-app .m3-boot__title {
+  margin: 0;
+  font-size: var(--m3-section);
+  font-weight: 800;
+}
+
+.attivro-mobile-app .m3-boot__sub {
+  margin: 0;
+  max-width: 280px;
+  font-size: var(--m3-caption);
+  color: var(--m3-text-muted);
+  line-height: 1.45;
+}
+
 @keyframes m3-shimmer {
   0% { background-position: 100% 0; }
   100% { background-position: -100% 0; }

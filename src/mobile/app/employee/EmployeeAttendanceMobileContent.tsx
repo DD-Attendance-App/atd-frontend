@@ -5,12 +5,12 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
 import type { AttendanceRecord } from '../../../types'
+import { MonthAttendanceCalendar } from '../../components/MonthAttendanceCalendar'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
-import { M3Div, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
+import { M3Muted, M3Row } from '../../components/ui-helpers'
 import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
 
 const PRESENT_LIKE = new Set(['P', '2P', 'OT', '2OT', '3OT'])
-const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 function fullMonth(month: number, year: number) {
   return new Date(year, month - 1, 1).toLocaleString('en', { month: 'long', year: 'numeric' })
@@ -20,6 +20,7 @@ export function EmployeeAttendanceMobileContent() {
   const { empToken, employee } = useAuth()
   const [month, setMonth] = useState(() => new Date().getMonth() + 1)
   const [year, setYear] = useState(() => new Date().getFullYear())
+  const todayISO = useMemo(() => new Date().toISOString().slice(0, 10), [])
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['emp-attendance', month, year],
@@ -54,8 +55,6 @@ export function EmployeeAttendanceMobileContent() {
   if (isLoading) return <MobileLoadingBlock />
   if (error) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
 
-  const daysInMonth = new Date(year, month, 0).getDate()
-  const firstDay = new Date(year, month - 1, 1).getDay()
   const presentDays = records.filter(r => PRESENT_LIKE.has(r.status)).length
   const absentDays = records.filter(r => r.status === 'A').length
 
@@ -66,24 +65,24 @@ export function EmployeeAttendanceMobileContent() {
         <span style={{ flex: 1, textAlign: 'center', fontWeight: 800 }}>{fullMonth(month, year)}</span>
         <button type="button" className="m3-icon-btn" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={22} /></button>
       </M3Row>
-      <M3Row gap={8} style={{ marginBottom: 12 }}>
+      <M3Row gap={8} style={{ marginBottom: 12 }} wrap>
         <span className="m3-chip m3-chip--success">Present {presentDays}</span>
         <span className="m3-chip m3-chip--error">Absent {absentDays}</span>
+        <span className="m3-chip m3-chip--muted">Unmarked days are not absent</span>
       </M3Row>
-      <M3Div className="m3-cal-grid">
-        {DAY_LABELS.map(d => <M3Small key={d} style={{ textAlign: 'center' }}>{d}</M3Small>)}
-        {Array.from({ length: firstDay }, (_, i) => <span key={`e-${i}`} />)}
-        {Array.from({ length: daysInMonth }, (_, i) => {
-          const day = i + 1
-          const st = attMap[day]
-          return (
-            <div key={day} className={`m3-cal-day${st ? ' has-mark' : ''}`} title={st ?? ''}>
-              <span>{day}</span>
-              {st && <small>{st}</small>}
-            </div>
-          )
-        })}
-      </M3Div>
+      <MonthAttendanceCalendar
+        month={month}
+        year={year}
+        statusByDay={attMap}
+        todayISO={todayISO}
+        legend={(
+          <div className="m3-cal-legend">
+            <span className="m3-chip m3-chip--success">P present</span>
+            <span className="m3-chip m3-chip--error">A absent</span>
+            <span className="m3-chip m3-chip--muted">blank = no record</span>
+          </div>
+        )}
+      />
       <Link to="/employee/requests" className="m3-btn m3-btn--tonal" style={{ marginTop: 16, textDecoration: 'none' }}>Request correction or leave</Link>
       <M3Muted style={{ marginTop: 12 }}>Statuses are set by your site admin.</M3Muted>
     </>

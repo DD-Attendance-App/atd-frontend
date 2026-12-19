@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Info, LogOut, Palette, Smartphone, User } from 'lucide-react'
+import { Info, LogOut, Palette, User } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { isNativeApp } from '../../lib/platform'
@@ -25,7 +25,6 @@ function EmployeeSettingsPageDesktop() {
   }
 
   const subtitle = [employee?.emp_code, site].filter(Boolean).join(' · ') || 'Employee portal'
-
   const native = isNativeApp()
 
   return (
@@ -63,26 +62,10 @@ function EmployeeSettingsPageDesktop() {
       <section className="settings-hub-section">
         <h2 className="settings-hub-section__title">Application</h2>
         <SettingsNavRow
-          to="/employee/settings/updates"
-          icon={<Smartphone size={18} />}
-          title="App updates"
-          description="Installed version & check for updates"
-        />
-        <SettingsNavRow
           to="/employee/settings/about"
           icon={<Info size={18} />}
-          title="About Attivro"
-          description="Version & release notes"
-        />
-      </section>
-
-      <section className="settings-hub-section">
-        <h2 className="settings-hub-section__title">Support</h2>
-        <SettingsNavRow
-          to="/download"
-          icon={<Info size={18} />}
-          title="Help & support"
-          description="Android download · contact your site admin for PIN help"
+          title="About & updates"
+          description="Version, channel, check for updates"
         />
       </section>
 

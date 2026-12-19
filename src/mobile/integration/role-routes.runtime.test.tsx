@@ -70,6 +70,9 @@ const ADMIN = [
   { to: '/admin/organization', label: 'Organization', Page: switchPage('Organization') },
   { to: '/admin/settings', label: 'Settings', Page: switchPage('Settings') },
   { to: '/admin/settings/profile', label: 'Profile', Page: switchPage('Profile') },
+  { to: '/admin/settings/attendance', label: 'Attendance types', Page: switchPage('Attendance types') },
+  { to: '/admin/settings/leave-bonus', label: 'Leave bonus rules', Page: switchPage('Leave bonus rules') },
+  { to: '/admin/settings/about', label: 'About & updates', Page: switchPage('About & updates') },
 ]
 
 afterEach(() => {

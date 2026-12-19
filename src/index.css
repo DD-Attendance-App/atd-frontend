@@ -4261,6 +4261,26 @@ html[data-native="true"] .app-shell__tab.is-active {
   font-weight: 600;
   color: var(--text-muted);
 }
+.workspace-boot__sub {
+  margin: 10px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  max-width: 280px;
+  margin-inline: auto;
+}
+.workspace-boot__logo.is-pulse {
+  animation: workspace-boot-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-boot__logo.is-pulse {
+    animation: none;
+  }
+}
+@keyframes workspace-boot-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.06); opacity: 0.88; }
+}
 
 /* legacy onboard tokens (unused) */
 .onboard {

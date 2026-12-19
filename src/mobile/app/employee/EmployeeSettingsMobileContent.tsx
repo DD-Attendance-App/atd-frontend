@@ -1,4 +1,4 @@
-import { Info, LogOut, Palette, Smartphone, User } from 'lucide-react'
+import { Info, LogOut, Palette, User } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
@@ -27,8 +27,7 @@ export function EmployeeSettingsMobileContent() {
         <SettingsNavMobile to="/employee/settings/appearance" icon={<Palette size={18} />} title="Appearance" description="Theme, density, text size" />
       </SettingsSection>
       <SettingsSection title="Application">
-        <SettingsNavMobile to="/employee/settings/updates" icon={<Smartphone size={18} />} title="App updates" description="Version & check for updates" />
-        <SettingsNavMobile to="/employee/settings/about" icon={<Info size={18} />} title="About Attivro" description="Version & release notes" />
+        <SettingsNavMobile to="/employee/settings/about" icon={<Info size={18} />} title="About & updates" description="Version, channel, check for updates" />
       </SettingsSection>
       <button type="button" className="m3-btn m3-btn--tonal" style={{ marginTop: 8 }} onClick={() => void onSignOut()}>
         <LogOut size={18} /> Sign out

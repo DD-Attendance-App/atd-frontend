@@ -38,7 +38,8 @@ const EmployeeDetailPage = lazy(() => import('./pages/admin/EmployeeDetailPage')
 const RequestsPage = lazy(() => import('./pages/admin/RequestsPage').then(m => ({ default: m.RequestsPage })))
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage').then(m => ({ default: m.SettingsPage })))
 const AdminSettingsHubPage = lazy(() => import('./pages/admin/settings/SettingsHubPage').then(m => ({ default: m.AdminSettingsHubPage })))
-const SettingsAppUpdatesPage = lazy(() => import('./pages/admin/settings/SettingsAppUpdatesPage').then(m => ({ default: m.SettingsAppUpdatesPage })))
+const LeaveBonusSettingsPage = lazy(() => import('./pages/admin/settings/LeaveBonusSettingsPage').then(m => ({ default: m.LeaveBonusSettingsPage })))
+const AdminAboutAndUpdatesPage = lazy(() => import('./pages/admin/settings/AboutAndUpdatesPage').then(m => ({ default: m.AdminAboutAndUpdatesPage })))
 const AdminProfilePage = lazy(() => import('./pages/admin/settings/ProfilePage').then(m => ({ default: m.AdminProfilePage })))
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage').then(m => ({ default: m.ReportsPage })))
 const AppearancePage = lazy(() => import('./pages/admin/AppearancePage').then(m => ({ default: m.AppearancePage })))
@@ -52,7 +53,6 @@ const EmployeeRequestsPage = lazy(() => import('./pages/employee/RequestsPage').
 const EmployeeExpensesPage = lazy(() => import('./pages/employee/ExpensesPage').then(m => ({ default: m.EmployeeExpensesPage })))
 const EmployeeSettingsPage = lazy(() => import('./pages/employee/SettingsPage').then(m => ({ default: m.EmployeeSettingsPage })))
 const EmployeeProfilePage = lazy(() => import('./pages/employee/settings/EmployeeProfilePage').then(m => ({ default: m.EmployeeProfilePage })))
-const EmployeeAppUpdatesPage = lazy(() => import('./pages/employee/settings/EmployeeAppUpdatesPage').then(m => ({ default: m.EmployeeAppUpdatesPage })))
 const EmployeeAppearancePage = lazy(() => import('./pages/employee/settings/EmployeeAppearancePage').then(m => ({ default: m.EmployeeAppearancePage })))
 const EmployeeAboutPage = lazy(() => import('./pages/employee/settings/EmployeeAboutPage').then(m => ({ default: m.EmployeeAboutPage })))
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage').then(m => ({ default: m.PlaceholderPage })))
@@ -64,6 +64,7 @@ const PlatformPlansPage = lazy(() => import('./pages/platform/PlatformPlansPage'
 const PlatformPermissionsPage = lazy(() => import('./pages/platform/PlatformPermissionsPage').then(m => ({ default: m.PlatformPermissionsPage })))
 const PlatformAuditPage = lazy(() => import('./pages/platform/PlatformAuditPage').then(m => ({ default: m.PlatformAuditPage })))
 const PlatformSettingsPage = lazy(() => import('./pages/platform/PlatformSettingsPage').then(m => ({ default: m.PlatformSettingsPage })))
+const PlatformAboutPage = lazy(() => import('./pages/platform/PlatformAboutPage').then(m => ({ default: m.PlatformAboutPage })))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -115,7 +116,9 @@ export default function App() {
                   <Route path="plans" element={<L><PlatformPlansPage /></L>} />
                   <Route path="permissions" element={<L><PlatformPermissionsPage /></L>} />
                   <Route path="audit" element={<L><PlatformAuditPage /></L>} />
+                  <Route path="appearance" element={<L><AppearancePage /></L>} />
                   <Route path="settings" element={<L><PlatformSettingsPage /></L>} />
+                  <Route path="settings/about" element={<L><PlatformAboutPage /></L>} />
                 </Route>
               </Route>
 
@@ -137,7 +140,9 @@ export default function App() {
                     <Route path="appearance" element={<L><AppearancePage /></L>} />
                     <Route path="settings" element={<L><AdminSettingsHubPage /></L>} />
                     <Route path="settings/attendance" element={<L><SettingsPage /></L>} />
-                    <Route path="settings/updates" element={<L><SettingsAppUpdatesPage /></L>} />
+                    <Route path="settings/leave-bonus" element={<L><LeaveBonusSettingsPage /></L>} />
+                    <Route path="settings/about" element={<L><AdminAboutAndUpdatesPage /></L>} />
+                    <Route path="settings/updates" element={<Navigate to="/admin/settings/about" replace />} />
                     <Route path="settings/profile" element={<L><AdminProfilePage /></L>} />
                   </Route>
                 </Route>
@@ -152,7 +157,7 @@ export default function App() {
                   <Route path="requests" element={<L><EmployeeRequestsPage /></L>} />
                   <Route path="settings" element={<L><EmployeeSettingsPage /></L>} />
                   <Route path="settings/profile" element={<L><EmployeeProfilePage /></L>} />
-                  <Route path="settings/updates" element={<L><EmployeeAppUpdatesPage /></L>} />
+                  <Route path="settings/updates" element={<Navigate to="/employee/settings/about" replace />} />
                   <Route path="settings/appearance" element={<L><EmployeeAppearancePage /></L>} />
                   <Route path="settings/about" element={<L><EmployeeAboutPage /></L>} />
                 </Route>

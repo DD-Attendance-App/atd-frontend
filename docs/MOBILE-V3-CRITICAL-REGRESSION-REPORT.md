@@ -149,3 +149,9 @@ Confirm Settings shows a **new** `Build: commit …` line matching the pushed sh
 ## Bottom line
 
 The previous fix addressed unstable **context object** deps but left **stickyFooter React-element identity** and **publisher re-subscription** in the loop. Those are fixed by splitting chrome API/read contexts and moving sticky footers to an external store. **Reinstall the new APK and confirm the Build line before accepting.**
+
+---
+
+## Round 2 follow-up (2026-12-19)
+
+Device QA after `d2a69e5` confirmed #185 is gone; Round 2 UI/functional corrections are documented in `MOBILE-V3-QA-ROUND2-REPORT.md` (calendar CSS, settings IA, About & updates, connection boot, More cleanup). MobileChrome architecture from this report is **preserved**.
