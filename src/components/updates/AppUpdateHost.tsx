@@ -44,6 +44,8 @@ export function AppUpdateHost() {
         setManualMessage('')
       } else if (result.status === 'error') {
         setManualMessage(result.message)
+      } else if (result.status === 'skipped_channel') {
+        setManualMessage(result.message)
       } else if (result.status === 'up_to_date') {
         setManualMessage('You are on the latest Attivro build.')
       }

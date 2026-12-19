@@ -6,7 +6,14 @@ import { AuthScreenShell } from '../../components/auth/AuthScreenShell'
 import { Spinner } from '../../components/ui'
 import { isNativeApp } from '../../lib/platform'
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { CheckEmailMobileContent } from '../../mobile/app/auth/CheckEmailMobileContent'
+
 export function CheckEmailPage() {
+  return <NativePageSwitch mobile={CheckEmailMobileContent} desktop={CheckEmailPageDesktop} />
+}
+
+function CheckEmailPageDesktop() {
   const location = useLocation()
   const { resendSignupEmail } = useAuth()
   const email = (location.state as { email?: string } | null)?.email ?? ''

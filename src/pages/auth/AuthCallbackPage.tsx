@@ -2,18 +2,22 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { AuthScreenShell } from '../../components/auth/AuthScreenShell'
-import { WorkspacePreparing } from '../../components/WorkspacePreparing'
 import { oauthParamsFromLocation } from '../../lib/oauth-params'
 import { humanizeApiError } from '../../lib/humanize-api-error'
 import { supabase } from '../../lib/supabase'
+import { NativeAuthV3Shell } from '../../mobile/integration/NativeAuthV3Shell'
+import { isNativeMobileV3 } from '../../mobile/integration/useNativeMobileV3'
+import { MobileBootBlock } from '../../mobile/app/shared/mobile-states'
 
 /**
  * OAuth return URL. PKCE: Supabase client (detectSessionInUrl) + one-shot code exchange if needed.
+ * Loading UI: single branded boot — never nest AuthScreenShell brand + WorkspacePreparing.
  */
 export function AuthCallbackPage() {
   const { bootstrapAdminSession } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState('')
+  const [status, setStatus] = useState('Completing Google authentication…')
 
   useEffect(() => {
     const client = supabase
@@ -50,6 +54,7 @@ export function AuthCallbackPage() {
     const complete = async (accessToken: string) => {
       if (finished || completing) return
       completing = true
+      if (!cancelled) setStatus('Preparing your workspace…')
       try {
         await bootstrapAdminSession(accessToken)
         goNext()
@@ -71,6 +76,7 @@ export function AuthCallbackPage() {
 
       if (code && !codeExchanged) {
         codeExchanged = true
+        if (!cancelled) setStatus('Confirming your Google account…')
         const exchanged = await client.auth.exchangeCodeForSession(code)
         if (exchanged.error && !/already used|verifier/i.test(exchanged.error.message)) {
           throw exchanged.error
@@ -113,18 +119,22 @@ export function AuthCallbackPage() {
 
   if (error) {
     return (
-      <AuthScreenShell title="Sign-in problem" subtitle="We could not finish connecting your account." backHref="/" backLabel="Back to sign in">
-        <div className="alert alert--danger">{error}</div>
-        <button type="button" className="auth-btn auth-btn--primary" onClick={() => navigate('/', { replace: true })}>
-          Try again
-        </button>
-      </AuthScreenShell>
+      <NativeAuthV3Shell>
+        <AuthScreenShell title="Sign-in problem" subtitle="We could not finish connecting your account." backHref="/" backLabel="Back to sign in" embedded={isNativeMobileV3()}>
+          <div className="alert alert--danger">{error}</div>
+          <button type="button" className="auth-btn auth-btn--primary" onClick={() => navigate('/', { replace: true })}>
+            Try again
+          </button>
+        </AuthScreenShell>
+      </NativeAuthV3Shell>
     )
   }
 
   return (
-    <AuthScreenShell title="Signing you in" subtitle="Completing Google authentication…" showBrand>
-      <WorkspacePreparing label="Signing you in…" />
-    </AuthScreenShell>
+    <NativeAuthV3Shell>
+      <div className="auth-callback-boot" data-testid="auth-callback-loading">
+        <MobileBootBlock state="connecting" title="Signing you in" sub={status} />
+      </div>
+    </NativeAuthV3Shell>
   )
 }

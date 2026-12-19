@@ -10,6 +10,7 @@ import {
   subscribeUpdateSnapshot,
   type UpdateCheckResult,
 } from '../../lib/releases/update-service'
+import { isNativeApp } from '../../lib/platform'
 
 function formatCheckedAt(ms: number | null): string {
   if (ms == null) return 'Never'
@@ -54,10 +55,14 @@ export function AppUpdateSettingsPanel() {
     const unsubCheck = subscribeUpdateChecks((result: UpdateCheckResult) => {
       if (result.status === 'up_to_date') {
         setToast('You are on the latest Attivro build.')
+      } else if (result.status === 'skipped_channel') {
+        setToast(result.message)
       } else if (result.status === 'error') {
         setToast(result.message)
       } else if (result.status === 'update_available') {
         setToast(`Update ${result.release.versionName} is available.`)
+      } else if (result.status === 'unavailable') {
+        setToast('Update checking is not available in this build.')
       }
     })
 
@@ -102,8 +107,10 @@ export function AppUpdateSettingsPanel() {
     )
   }
 
+  const native = isNativeApp()
+
   return (
-    <div className="panel glass-card app-update-settings">
+    <div className={`panel glass-card app-update-settings${native ? ' app-update-settings--native' : ''}`}>
       <div className="panel__head">App updates</div>
       <div className="panel__body appearance-stack">
         <dl className="app-update-settings__grid">

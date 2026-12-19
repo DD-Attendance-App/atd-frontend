@@ -13,7 +13,14 @@ type Plan = {
   max_warehouses?: number | null
 }
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { PlatformPlansMobileContent } from '../../mobile/app/platform/PlatformPlansMobileContent'
+
 export function PlatformPlansPage() {
+  return <NativePageSwitch mobile={PlatformPlansMobileContent} desktop={PlatformPlansPageDesktop} />
+}
+
+function PlatformPlansPageDesktop() {
   const { adminToken } = useAuth()
   const { data, isLoading, error } = useQuery({
     queryKey: ['platform', 'plans'],

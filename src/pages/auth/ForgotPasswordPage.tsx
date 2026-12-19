@@ -6,7 +6,14 @@ import { AuthScreenShell } from '../../components/auth/AuthScreenShell'
 import { Spinner } from '../../components/ui'
 import { isNativeApp } from '../../lib/platform'
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { ForgotPasswordMobileContent } from '../../mobile/app/auth/ForgotPasswordMobileContent'
+
 export function ForgotPasswordPage() {
+  return <NativePageSwitch mobile={ForgotPasswordMobileContent} desktop={ForgotPasswordPageDesktop} />
+}
+
+function ForgotPasswordPageDesktop() {
   const { requestPasswordReset } = useAuth()
   const [email, setEmail] = useState('')
   const [emailError, setEmailError] = useState('')

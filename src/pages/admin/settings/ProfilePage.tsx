@@ -5,6 +5,8 @@ import { useAuth } from '../../../auth/AuthContext'
 import { PageHeader, PageStack, PageSticky, Spinner } from '../../../components/ui'
 import { apiPatch } from '../../../lib/api'
 import { humanizeApiError } from '../../../lib/humanize-api-error'
+import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
+import { AdminProfileMobileContent } from '../../../mobile/app/admin/AdminProfileMobileContent'
 
 function initials(name?: string | null, email?: string | null) {
   const base = (name || email || 'A').trim()
@@ -14,6 +16,10 @@ function initials(name?: string | null, email?: string | null) {
 }
 
 export function AdminProfilePage() {
+  return <NativePageSwitch mobile={AdminProfileMobileContent} desktop={AdminProfilePageDesktop} />
+}
+
+function AdminProfilePageDesktop() {
   const { admin, adminToken, logout, refreshAdminProfile } = useAuth()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)

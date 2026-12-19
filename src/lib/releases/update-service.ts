@@ -14,6 +14,7 @@ const REMIND_LATER_MS = 24 * 60 * 60 * 1000
 export type UpdateCheckResult =
   | { status: 'unavailable' }
   | { status: 'up_to_date'; installed: AppVersionInfo }
+  | { status: 'skipped_channel'; installed: AppVersionInfo; message: string }
   | { status: 'update_available'; installed: AppVersionInfo; release: ReleaseManifest; mandatory: boolean }
   | { status: 'error'; message: string }
 
@@ -149,6 +150,19 @@ export async function checkForAppUpdate(options?: {
         lastCheckedAt: Date.now(),
         latestRelease: release,
       })
+
+      const installedPkg = installed.packageName?.trim()
+      if (installedPkg && installedPkg !== release.packageName) {
+        const label = 'DEV builds do not install production APK updates'
+        patchSnapshot({ statusLabel: label })
+        const result: UpdateCheckResult = {
+          status: 'skipped_channel',
+          installed,
+          message: label,
+        }
+        if (manual) notify(result)
+        return result
+      }
 
       const cmp = compareVersionCode(installed.versionCode, release.versionCode)
       if (cmp !== 'upgrade') {

@@ -10,6 +10,8 @@ import { invalidateAfterAttendance } from '../../lib/invalidate'
 import { useWarehouse } from '../../lib/warehouse'
 import type { AttendanceRecord, AttendanceSetting, Employee } from '../../types'
 import { tenantQueryKey } from '../../lib/tenant-query'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { AttendanceMobileContent } from '../../mobile/app/admin/AttendanceMobileContent'
 
 /** First click from empty → P, then common statuses, then any custom types */
 const CYCLE_PRIORITY = ['P', 'A', 'H', 'L', 'OT', '2P', '2OT', '3OT', 'HD', 'WO', 'LP']
@@ -47,6 +49,10 @@ function buildCycle(settings: AttendanceSetting[]): string[] {
 }
 
 export function AttendancePage() {
+  return <NativePageSwitch mobile={AttendanceMobileContent} desktop={AttendancePageDesktop} />
+}
+
+function AttendancePageDesktop() {
   const { admin, adminToken } = useAuth()
   const { activeWarehouseId, warehouseLabel } = useWarehouse()
   const qc = useQueryClient()

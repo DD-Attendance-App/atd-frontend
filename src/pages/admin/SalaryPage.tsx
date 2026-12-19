@@ -1,58 +1,19 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useAuth } from '../../auth/AuthContext'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
-import { apiGet } from '../../lib/api'
 import { formatCurrency, monthLabel } from '../../lib/format'
-import { useWarehouse } from '../../lib/warehouse'
-import type { SalaryCalculation, WarehouseRef } from '../../types'
-import { tenantQueryKey } from '../../lib/tenant-query'
-
-type SalaryRow = SalaryCalculation & {
-  employee: SalaryCalculation['employee'] & {
-    warehouse_id?: string | null
-    warehouse?: WarehouseRef | null
-  }
-}
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { SalaryMobileContent } from '../../mobile/app/admin/SalaryMobileContent'
+import { useAdminSalaryList } from './salary/useAdminSalaryList'
 
 export function SalaryPage() {
-  const { admin, adminToken } = useAuth()
-  const { activeWarehouseId, warehouseLabel } = useWarehouse()
-  const [month, setMonth] = useState(() => new Date().getMonth() + 1)
-  const [year, setYear] = useState(() => new Date().getFullYear())
+  return <NativePageSwitch mobile={SalaryMobileContent} desktop={SalaryPageDesktop} />
+}
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'salary-list', month, year, activeWarehouseId),
-    queryFn: () => {
-      const qs = new URLSearchParams({ month: String(month), year: String(year) })
-      if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
-      return apiGet<{
-        summaries: SalaryRow[]
-        totals: {
-          payable: number
-          paid: number
-          balance: number
-          overpaid: number
-          netUnsettled: number
-        }
-      }>(`/api/admin/salary?${qs}`, adminToken!)
-    },
-    enabled: !!adminToken,
-  })
-
-  function shift(delta: number) {
-    const d = new Date(year, month - 1 + delta, 1)
-    setMonth(d.getMonth() + 1)
-    setYear(d.getFullYear())
-  }
-
-  function statusOf(s: SalaryRow) {
-    if (s.paidAmount > 0 && s.balanceAmount <= 0) return { label: 'Paid', cls: 'badge--ok' }
-    if (s.paidAmount > 0) return { label: `Bal ${formatCurrency(s.balanceAmount)}`, cls: 'badge--danger' }
-    return { label: 'Unpaid', cls: 'badge--warn' }
-  }
+function SalaryPageDesktop() {
+  const {
+    month, year, shift, warehouseLabel, data, isLoading, error, statusOf,
+  } = useAdminSalaryList()
 
   return (
     <PageStack>
@@ -126,7 +87,7 @@ export function SalaryPage() {
                   </div>
                   {data.totals.overpaid > 0.005 && (
                     <p className="salary-totals-note" role="note">
-                      Includes {formatCurrency(data.totals.overpaid)} overpayment credit — outstanding is not payable − paid.
+                      {formatCurrency(data.totals.overpaid)} overpayment credit on some rows — outstanding is what each employee still owes.
                     </p>
                   )}
                 </>

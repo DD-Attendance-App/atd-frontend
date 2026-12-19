@@ -5,7 +5,14 @@ import { useAuth } from '../../auth/AuthContext'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { PlatformDashboardMobileContent } from '../../mobile/app/platform/PlatformDashboardMobileContent'
+
 export function PlatformDashboardPage() {
+  return <NativePageSwitch mobile={PlatformDashboardMobileContent} desktop={PlatformDashboardPageDesktop} />
+}
+
+function PlatformDashboardPageDesktop() {
   const { adminToken } = useAuth()
   const { data, isLoading, error } = useQuery({
     queryKey: ['platform', 'overview'],

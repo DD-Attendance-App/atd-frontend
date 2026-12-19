@@ -3,6 +3,8 @@ import {
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { isNativeMobileV3 } from '../mobile/integration/useNativeMobileV3'
+import { PlatformMobileLayout } from '../mobile/layouts/PlatformMobileLayout'
 
 const NAV = [
   { to: '/platform', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -15,6 +17,11 @@ const NAV = [
 ]
 
 export function PlatformLayout() {
+  if (isNativeMobileV3()) return <PlatformMobileLayout />
+  return <PlatformLayoutDesktop />
+}
+
+function PlatformLayoutDesktop() {
   const { admin, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()

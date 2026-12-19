@@ -217,4 +217,18 @@ describe('App update runtime regressions', () => {
     render(<AppShell />)
     expect(screen.getByTestId('main-app')).toBeTruthy()
   })
+
+  it('DEV debug package does not report misleading up_to_date', async () => {
+    vi.mocked(AttivroAppUpdate.getAppVersion).mockResolvedValueOnce({
+      versionName: '1.0.1-dev',
+      versionCode: 2,
+      packageName: 'com.attivro.attendance.debug',
+    })
+    fetchReleaseManifest.mockResolvedValueOnce(MOCK_RELEASE)
+    const result = await checkForAppUpdate({ manual: true })
+    expect(result.status).toBe('skipped_channel')
+    if (result.status === 'skipped_channel') {
+      expect(result.message).toMatch(/DEV builds do not install production/i)
+    }
+  })
 })

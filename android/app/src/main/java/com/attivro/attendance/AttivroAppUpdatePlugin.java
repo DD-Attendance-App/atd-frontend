@@ -44,6 +44,7 @@ public class AttivroAppUpdatePlugin extends Plugin {
             PackageInfo info = pm.getPackageInfo(pkg, 0);
             JSObject ret = new JSObject();
             ret.put("versionName", info.versionName != null ? info.versionName : "");
+            ret.put("packageName", pkg);
             long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
             ret.put("versionCode", (int) code);
             call.resolve(ret);

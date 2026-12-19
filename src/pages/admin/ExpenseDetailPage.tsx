@@ -10,6 +10,8 @@ import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, apiUpload } from '..
 import { formatCurrency, formatDateLong, todayISO } from '../../lib/format'
 import { invalidateAfterExpense } from '../../lib/invalidate'
 import { tenantQueryKey } from '../../lib/tenant-query'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { ExpenseDetailMobileContent } from '../../mobile/app/admin/ExpenseDetailMobileContent'
 
 type Fund = {
   id: string
@@ -65,6 +67,10 @@ function methodLabel(m?: string | null) {
 }
 
 export function ExpenseDetailPage() {
+  return <NativePageSwitch mobile={ExpenseDetailMobileContent} desktop={ExpenseDetailPageDesktop} />
+}
+
+function ExpenseDetailPageDesktop() {
   const { id } = useParams<{ id: string }>()
   const { adminToken, admin } = useAuth()
   const qc = useQueryClient()

@@ -3,7 +3,14 @@ import { PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { authFeatures, registrationEnabled } from '../../lib/auth-redirect'
 import { useAuthCapabilities } from '../../lib/auth-capabilities'
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { PlatformSettingsMobileContent } from '../../mobile/app/platform/PlatformSettingsMobileContent'
+
 export function PlatformSettingsPage() {
+  return <NativePageSwitch mobile={PlatformSettingsMobileContent} desktop={PlatformSettingsPageDesktop} />
+}
+
+function PlatformSettingsPageDesktop() {
   const { data: caps } = useAuthCapabilities()
 
   return (

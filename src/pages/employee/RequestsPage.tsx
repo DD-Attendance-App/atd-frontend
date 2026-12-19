@@ -22,7 +22,14 @@ const TYPE_STATUS: Record<string, string> = {
   correction: 'P',
 }
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { EmployeeRequestsMobileContent } from '../../mobile/app/employee/EmployeeRequestsMobileContent'
+
 export function EmployeeRequestsPage() {
+  return <NativePageSwitch mobile={EmployeeRequestsMobileContent} desktop={EmployeeRequestsPageDesktop} />
+}
+
+function EmployeeRequestsPageDesktop() {
   const { empToken } = useAuth()
   const qc = useQueryClient()
   const [form, setForm] = useState({

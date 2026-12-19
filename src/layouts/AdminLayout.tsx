@@ -13,6 +13,9 @@ import { useModalNativeBack } from '../hooks/useModalNativeBack'
 import { WorkspacePreparing } from '../components/WorkspacePreparing'
 import { WarehouseProvider, useWarehouse } from '../lib/warehouse'
 import { tenantQueryKey } from '../lib/tenant-query'
+import { isNativeApp } from '../lib/platform'
+import { isNativeMobileV3 } from '../mobile/integration/useNativeMobileV3'
+import { AdminMobileLayout } from '../mobile/layouts/AdminMobileLayout'
 
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean }
 
@@ -42,6 +45,13 @@ const MORE: NavItem[] = [
 ]
 
 export function AdminLayout() {
+  if (isNativeMobileV3()) {
+    return (
+      <WarehouseProvider>
+        <AdminMobileLayout />
+      </WarehouseProvider>
+    )
+  }
   return (
     <WarehouseProvider>
       <AdminLayoutInner />
@@ -98,14 +108,16 @@ function AdminLayoutInner() {
     )
   }
 
+  const nativeShell = isNativeApp()
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell${nativeShell ? ' app-shell--native' : ''}`}>
       <header className="app-shell__top">
         <NavLink to="/admin" className="app-shell__brand" end>
           <div className="app-shell__brand-icon"><CalendarCheck size={16} /></div>
           <div>
             <div className="app-shell__brand-title">Attivro</div>
-            <div className="app-shell__brand-sub">{whName}</div>
+            {!nativeShell && <div className="app-shell__brand-sub">{whName}</div>}
           </div>
         </NavLink>
         <div className="app-shell__top-tools">

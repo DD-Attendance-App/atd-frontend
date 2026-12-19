@@ -10,6 +10,8 @@ import { apiGet } from '../../lib/api'
 import { formatCurrency, formatDateRange, monthLabel } from '../../lib/format'
 import { useWarehouse } from '../../lib/warehouse'
 import { tenantQueryKey } from '../../lib/tenant-query'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { DashboardMobileContent } from '../../mobile/app/admin/DashboardMobileContent'
 
 type Dash = {
   today: string
@@ -38,6 +40,10 @@ function empName(r: Dash['recentRequests'][0]) {
 }
 
 export function DashboardPage() {
+  return <NativePageSwitch mobile={DashboardMobileContent} desktop={DashboardPageDesktop} />
+}
+
+function DashboardPageDesktop() {
   const { admin, adminToken } = useAuth()
   const { activeWarehouseId, warehouseLabel } = useWarehouse()
   const { data, isLoading, error } = useQuery({

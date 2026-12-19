@@ -1,65 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Users } from 'lucide-react'
-import { useState } from 'react'
-import { useAuth } from '../../auth/AuthContext'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
-import { apiGet, apiPatch, apiPost } from '../../lib/api'
-
-type UserRow = {
-  id: string
-  email: string
-  display_name: string | null
-  role: string
-  is_active: boolean
-  is_super_admin: boolean
-  created_at: string
-}
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { PlatformUsersMobileContent } from '../../mobile/app/platform/PlatformUsersMobileContent'
+import { usePlatformUsers } from './usePlatformUsers'
 
 export function PlatformUsersPage() {
-  const { adminToken } = useAuth()
-  const qc = useQueryClient()
-  const [q, setQ] = useState('')
-  const [page, setPage] = useState(0)
-  const pageSize = 25
-  const [inviteEmail, setInviteEmail] = useState('')
-  const [inviteName, setInviteName] = useState('')
-  const [inviteOpen, setInviteOpen] = useState(false)
-  const [inviteError, setInviteError] = useState('')
+  return <NativePageSwitch mobile={PlatformUsersMobileContent} desktop={PlatformUsersPageDesktop} />
+}
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['platform', 'users', q, page],
-    queryFn: () => {
-      const params = new URLSearchParams({ offset: String(page * pageSize), limit: String(pageSize) })
-      if (q.trim()) params.set('q', q.trim())
-      return apiGet<{ users: UserRow[]; total: number }>(`/api/platform/users?${params}`, adminToken!)
-    },
-    enabled: !!adminToken,
-  })
-
-  const invite = useMutation({
-    mutationFn: () =>
-      apiPost<{ user: UserRow }>(
-        '/api/platform/users',
-        { email: inviteEmail.trim(), display_name: inviteName.trim() || undefined, role: 'admin' },
-        adminToken!,
-      ),
-    onSuccess: () => {
-      setInviteOpen(false)
-      setInviteEmail('')
-      setInviteName('')
-      setInviteError('')
-      qc.invalidateQueries({ queryKey: ['platform', 'users'] })
-    },
-    onError: (err: unknown) => {
-      setInviteError(err instanceof Error ? err.message : 'Invite failed')
-    },
-  })
-
-  const mutate = useMutation({
-    mutationFn: (p: { id: string; is_active?: boolean; role?: string }) =>
-      apiPatch(`/api/platform/users/${p.id}`, { is_active: p.is_active, role: p.role }, adminToken!),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform', 'users'] }),
-  })
+function PlatformUsersPageDesktop() {
+  const u = usePlatformUsers()
 
   return (
     <PageStack variant="platform">
@@ -75,44 +25,44 @@ export function PlatformUsersPage() {
           <input
             className="filter-row__search"
             placeholder="Search email or name…"
-            value={q}
-            onChange={e => { setQ(e.target.value); setPage(0) }}
-            onKeyDown={e => e.key === 'Enter' && refetch()}
+            value={u.q}
+            onChange={e => { u.setQ(e.target.value); u.setPage(0) }}
+            onKeyDown={e => e.key === 'Enter' && u.refetch()}
             aria-label="Search users"
           />
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => refetch()}>Search</button>
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => setInviteOpen(v => !v)}>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => u.refetch()}>Search</button>
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => u.setInviteOpen(v => !v)}>
             Invite user
           </button>
         </div>
-        {inviteOpen && (
+        {u.inviteOpen && (
           <form
             className="filter-row filter-row--stack"
-            onSubmit={e => { e.preventDefault(); invite.mutate() }}
+            onSubmit={e => { e.preventDefault(); u.invite.mutate() }}
             style={{ padding: '0 16px 12px', borderBottom: '1px solid var(--hairline)' }}
           >
             <input
               type="email"
               required
               placeholder="Email"
-              value={inviteEmail}
-              onChange={e => setInviteEmail(e.target.value)}
+              value={u.inviteEmail}
+              onChange={e => u.setInviteEmail(e.target.value)}
             />
             <input
               placeholder="Display name (optional)"
-              value={inviteName}
-              onChange={e => setInviteName(e.target.value)}
+              value={u.inviteName}
+              onChange={e => u.setInviteName(e.target.value)}
             />
-            <button type="submit" className="btn btn--primary btn--sm" disabled={invite.isPending}>
+            <button type="submit" className="btn btn--primary btn--sm" disabled={u.invite.isPending}>
               Send invite
             </button>
-            {inviteError && <Alert variant="danger">{inviteError}</Alert>}
+            {u.inviteError && <Alert variant="danger">{u.inviteError}</Alert>}
           </form>
         )}
         <div className="panel__body table-scroll">
-          {isLoading && <LoadingState />}
-          {error && <Alert variant="danger">{error instanceof Error ? error.message : 'Failed to load'}</Alert>}
-          {data && (
+          {u.isLoading && <LoadingState />}
+          {u.error && <Alert variant="danger">{u.error instanceof Error ? u.error.message : 'Failed to load'}</Alert>}
+          {!u.isLoading && !u.error && (
             <table className="data-table">
               <thead>
                 <tr>
@@ -123,44 +73,44 @@ export function PlatformUsersPage() {
                 </tr>
               </thead>
               <tbody>
-                {data.users.length === 0 && <tr><td colSpan={4} className="empty">No users</td></tr>}
-                {data.users.map(u => (
-                  <tr key={u.id}>
+                {u.users.length === 0 && <tr><td colSpan={4} className="empty">No users</td></tr>}
+                {u.users.map(row => (
+                  <tr key={row.id}>
                     <td>
-                      <strong>{u.display_name || u.email}</strong>
-                      <div className="text-muted" style={{ fontSize: 11 }}>{u.email}</div>
-                      {u.is_super_admin && <span className="pill pill--info" style={{ marginTop: 4 }}>super admin</span>}
+                      <strong>{row.display_name || row.email}</strong>
+                      <div className="text-muted" style={{ fontSize: 11 }}>{row.email}</div>
+                      {row.is_super_admin && <span className="pill pill--info" style={{ marginTop: 4 }}>super admin</span>}
                     </td>
                     <td className="hide-mobile">
-                      {!u.is_super_admin ? (
+                      {!row.is_super_admin ? (
                         <select
                           className="field-select field-select--sm"
-                          value={u.role}
-                          disabled={mutate.isPending}
-                          onChange={e => mutate.mutate({ id: u.id, role: e.target.value })}
+                          value={row.role}
+                          disabled={u.mutate.isPending}
+                          onChange={e => u.mutate.mutate({ id: row.id, role: e.target.value })}
                         >
                           <option value="admin">admin</option>
                           <option value="manager">manager</option>
                           <option value="viewer">viewer</option>
                         </select>
                       ) : (
-                        u.role
+                        row.role
                       )}
                     </td>
                     <td>
-                      <span className={`pill pill--${u.is_active ? 'success' : 'danger'}`}>
-                        {u.is_active ? 'active' : 'disabled'}
+                      <span className={`pill pill--${row.is_active ? 'success' : 'danger'}`}>
+                        {row.is_active ? 'active' : 'disabled'}
                       </span>
                     </td>
                     <td className="table-actions">
-                      {!u.is_super_admin && (
+                      {!row.is_super_admin && (
                         <button
                           type="button"
-                          className={`btn btn--sm ${u.is_active ? 'btn--ghost' : 'btn--primary'}`}
-                          disabled={mutate.isPending}
-                          onClick={() => mutate.mutate({ id: u.id, is_active: !u.is_active })}
+                          className={`btn btn--sm ${row.is_active ? 'btn--ghost' : 'btn--primary'}`}
+                          disabled={u.mutate.isPending}
+                          onClick={() => u.mutate.mutate({ id: row.id, is_active: !row.is_active })}
                         >
-                          {u.is_active ? 'Disable' : 'Enable'}
+                          {row.is_active ? 'Disable' : 'Enable'}
                         </button>
                       )}
                     </td>
@@ -170,18 +120,18 @@ export function PlatformUsersPage() {
             </table>
           )}
         </div>
-        {data && data.total > pageSize && (
+        {u.total > u.pageSize && (
           <div className="panel__foot filter-row" style={{ justifyContent: 'space-between' }}>
             <span className="text-muted" style={{ fontSize: 12 }}>
-              {page * pageSize + 1}–{Math.min((page + 1) * pageSize, data.total)} of {data.total}
+              {u.page * u.pageSize + 1}–{Math.min((u.page + 1) * u.pageSize, u.total)} of {u.total}
             </span>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="btn btn--ghost btn--sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Prev</button>
+              <button type="button" className="btn btn--ghost btn--sm" disabled={u.page === 0} onClick={() => u.setPage(p => p - 1)}>Prev</button>
               <button
                 type="button"
                 className="btn btn--ghost btn--sm"
-                disabled={(page + 1) * pageSize >= data.total}
-                onClick={() => setPage(p => p + 1)}
+                disabled={(u.page + 1) * u.pageSize >= u.total}
+                onClick={() => u.setPage(p => p + 1)}
               >
                 Next
               </button>

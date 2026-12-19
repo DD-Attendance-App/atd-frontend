@@ -17,6 +17,11 @@ type Props = {
   onBack?: () => void
   /** DEV-only notice (e.g. native shell preview on desktop). */
   devPreviewBanner?: string
+  /**
+   * Nested inside V3 MobileAuthShell — skip full-viewport + safe-area padding
+   * so insets are applied exactly once by `.m3-body--auth`.
+   */
+  embedded?: boolean
 }
 
 export function AuthScreenShell({
@@ -29,6 +34,7 @@ export function AuthScreenShell({
   backLabel = 'Back',
   onBack,
   devPreviewBanner,
+  embedded = false,
 }: Props) {
   const { theme, setTheme } = useTheme()
   const native = isNativeApp()
@@ -36,7 +42,7 @@ export function AuthScreenShell({
   useModalNativeBack(Boolean(onBack), () => onBack?.())
 
   return (
-    <div className={`auth-screen${native ? ' auth-screen--native' : ''}`}>
+    <div className={`auth-screen${native && !embedded ? ' auth-screen--native' : ''}${embedded ? ' auth-screen--embedded' : ''}`}>
       {!native && (
         <div className="auth-screen__theme" role="group" aria-label="Color theme">
           {(['light', 'dark', 'system'] as const).map(t => (
