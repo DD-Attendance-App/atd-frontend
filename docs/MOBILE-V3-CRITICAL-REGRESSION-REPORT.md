@@ -2,7 +2,7 @@
 
 **Branch:** `feature/mobile-v3-integration`  
 **Failed build under test:** `af70151` (Attivro DEV APK — manual Android rejection)  
-**Corrected commit:** `feature/mobile-v3-integration` (this fix commit)  
+**Corrected commit:** `6c6f1a6`  
 **Report date:** 2025-12-19  
 **Device QA status:** **Not claimed passed.** ADB / emulator were unavailable in this agent environment. Manual acceptance on a physical Android device is required.
 
