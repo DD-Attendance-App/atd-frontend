@@ -23,6 +23,9 @@ import { UiPreviewPage } from './pages/dev/UiPreviewPage'
 const MobilePrototypeGallery = lazy(() =>
   import('./mobile/pages/MobilePrototypeGallery').then(m => ({ default: m.MobilePrototypeGallery })),
 )
+const MobilePreviewStandalone = lazy(() =>
+  import('./mobile/pages/MobilePreviewStandalone').then(m => ({ default: m.MobilePreviewStandalone })),
+)
 import { AppUpdateHost } from './components/updates/AppUpdateHost'
 
 import { OnboardingPage } from './pages/admin/OnboardingPage'
@@ -99,6 +102,9 @@ export default function App() {
               {import.meta.env.DEV && <Route path="/dev/ui-preview" element={<UiPreviewPage />} />}
               {import.meta.env.DEV && (
                 <Route path="/dev/mobile-prototypes" element={<L><MobilePrototypeGallery /></L>} />
+              )}
+              {import.meta.env.DEV && (
+                <Route path="/dev/mobile-preview" element={<L><MobilePreviewStandalone /></L>} />
               )}
 
               <Route element={<RequirePlatformAdmin />}>

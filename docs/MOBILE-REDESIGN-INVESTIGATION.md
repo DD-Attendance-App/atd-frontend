@@ -35,8 +35,16 @@ Even when installed correctly, the redesign was:
 
 So the app could ship 1.0.7 code and still **look** like the screenshots, with only minor padding changes.
 
-## Recommended path (approved by product)
+## Verify on device (still required)
 
-1. Dedicated `src/mobile/` presentation layer with real mobile screens.
-2. Six-screen visual prototype at ~393dp (`/dev/mobile-prototypes`) for approval.
-3. Wire native routes only after approval; no APK until then.
+Before closing the packaging hypothesis:
+
+1. On the phone: **Settings → App updates** (or About) — note **versionName** and **versionCode**.
+2. Compare to the GitHub verify workflow inputs (**branch** + `pin_version` / `pin_version_code`).
+3. Optional: unzip the APK and inspect `assets/public/assets/index-*.js` for strings such as `m-report-row` (1.0.7) vs only `report-tile--card` (1.0.6).
+
+## Recommended path
+
+1. Dedicated `src/mobile/` presentation layer (not CSS patches on desktop DOM).
+2. **Prototype V2** at `/dev/mobile-prototypes` (iframe 393×852) — approval before production wiring.
+3. No APK / main merge until explicit visual sign-off.
