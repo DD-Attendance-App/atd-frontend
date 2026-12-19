@@ -20,6 +20,9 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
 import { useMobileShellScroll } from './hooks/useMobileShellScroll'
 import { UiPreviewPage } from './pages/dev/UiPreviewPage'
+const MobilePrototypeGallery = lazy(() =>
+  import('./mobile/pages/MobilePrototypeGallery').then(m => ({ default: m.MobilePrototypeGallery })),
+)
 import { AppUpdateHost } from './components/updates/AppUpdateHost'
 
 import { OnboardingPage } from './pages/admin/OnboardingPage'
@@ -94,6 +97,9 @@ export default function App() {
               <Route path="/download" element={<L><DownloadAppPage /></L>} />
               <Route path="/app" element={<Navigate to="/download" replace />} />
               {import.meta.env.DEV && <Route path="/dev/ui-preview" element={<UiPreviewPage />} />}
+              {import.meta.env.DEV && (
+                <Route path="/dev/mobile-prototypes" element={<L><MobilePrototypeGallery /></L>} />
+              )}
 
               <Route element={<RequirePlatformAdmin />}>
                 <Route path="/platform" element={<PlatformLayout />}>

@@ -1,0 +1,353 @@
+/**
+ * Material 3–inspired mobile prototype tokens.
+ * Scoped to `.attivro-mobile-app` only — never imported on desktop routes.
+ */
+.attivro-mobile-app {
+  --m3-teal: #00a651;
+  --m3-teal-container: color-mix(in srgb, var(--m3-teal) 18%, transparent);
+  --m3-on-surface: #e8eaed;
+  --m3-on-surface-variant: #9aa0a6;
+  --m3-surface: #0d1117;
+  --m3-surface-container: #161b22;
+  --m3-surface-container-high: #1c2128;
+  --m3-outline: #30363d;
+  --m3-outline-variant: #21262d;
+  --m3-error: #f87171;
+  --m3-radius-xs: 8px;
+  --m3-radius-sm: 12px;
+  --m3-radius-md: 16px;
+  --m3-pad-h: 16px;
+  --m3-gap: 8px;
+  --m3-gap-lg: 16px;
+  --m3-touch: 48px;
+  --m3-bar: 56px;
+  --m3-nav: 64px;
+  --m3-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--m3-font);
+  color: var(--m3-on-surface);
+  background: var(--m3-surface);
+  min-height: 100dvh;
+  box-sizing: border-box;
+}
+
+.attivro-mobile-app[data-m3-theme='light'] {
+  --m3-on-surface: #1a1c1e;
+  --m3-on-surface-variant: #5c636a;
+  --m3-surface: #f4f6f8;
+  --m3-surface-container: #ffffff;
+  --m3-surface-container-high: #eef1f4;
+  --m3-outline: #d0d7de;
+  --m3-outline-variant: #e8ecf0;
+}
+
+.attivro-mobile-app *,
+.attivro-mobile-app *::before,
+.attivro-mobile-app *::after {
+  box-sizing: border-box;
+}
+
+.attivro-mobile-app .m3-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--m3-gap-lg) var(--m3-pad-h);
+  padding-bottom: calc(var(--m3-nav) + env(safe-area-inset-bottom, 0px) + 16px);
+}
+
+.attivro-mobile-app .m3-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--m3-bar);
+  padding: env(safe-area-inset-top, 0px) var(--m3-pad-h) 0;
+  background: var(--m3-surface-container);
+  border-bottom: 1px solid var(--m3-outline-variant);
+}
+
+.attivro-mobile-app .m3-top-bar__logo {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--m3-radius-xs);
+  background: var(--m3-teal);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.attivro-mobile-app .m3-top-bar__title {
+  font-size: 1rem;
+  font-weight: 800;
+  flex: 1;
+  min-width: 0;
+}
+
+.attivro-mobile-app .m3-top-bar__wh {
+  max-width: 42%;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--m3-outline);
+  background: var(--m3-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attivro-mobile-app .m3-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--m3-teal-container);
+  color: var(--m3-teal);
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.attivro-mobile-app .m3-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-around;
+  min-height: var(--m3-nav);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--m3-surface-container);
+  border-top: 1px solid var(--m3-outline-variant);
+  z-index: 20;
+}
+
+.attivro-mobile-app .m3-nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--m3-touch);
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--m3-on-surface-variant);
+  border: none;
+  background: transparent;
+}
+
+.attivro-mobile-app .m3-nav-item.is-active {
+  color: var(--m3-teal);
+  position: relative;
+}
+
+.attivro-mobile-app .m3-nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 28%;
+  right: 28%;
+  height: 2px;
+  background: var(--m3-teal);
+  border-radius: 2px;
+}
+
+.attivro-mobile-app .m3-screen-title {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px;
+}
+
+.attivro-mobile-app .m3-screen-sub {
+  font-size: 0.8125rem;
+  color: var(--m3-on-surface-variant);
+  margin: 0 0 var(--m3-gap-lg);
+  line-height: 1.35;
+}
+
+.attivro-mobile-app .m3-field {
+  margin-bottom: var(--m3-gap-lg);
+}
+
+.attivro-mobile-app .m3-field label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--m3-on-surface-variant);
+  margin-bottom: 6px;
+}
+
+.attivro-mobile-app .m3-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--m3-touch);
+  padding: 0 14px;
+  border-radius: var(--m3-radius-sm);
+  border: 1px solid var(--m3-outline);
+  background: var(--m3-surface-container);
+}
+
+.attivro-mobile-app .m3-input-wrap:focus-within {
+  border-color: var(--m3-teal);
+  outline: 2px solid color-mix(in srgb, var(--m3-teal) 35%, transparent);
+  outline-offset: 0;
+}
+
+.attivro-mobile-app .m3-input-wrap input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--m3-on-surface);
+  font-size: 1rem;
+  min-height: 44px;
+  padding: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.attivro-mobile-app .m3-input-wrap input:-webkit-autofill,
+.attivro-mobile-app .m3-input-wrap input:-webkit-autofill:hover,
+.attivro-mobile-app .m3-input-wrap input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--m3-surface-container) inset;
+  -webkit-text-fill-color: var(--m3-on-surface);
+  transition: background-color 9999s ease-out;
+}
+
+.attivro-mobile-app .m3-segment {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: var(--m3-radius-sm);
+  background: var(--m3-surface-container-high);
+  margin-bottom: var(--m3-gap-lg);
+}
+
+.attivro-mobile-app .m3-segment button {
+  flex: 1;
+  min-height: 40px;
+  border: none;
+  border-radius: var(--m3-radius-xs);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background: transparent;
+  color: var(--m3-on-surface-variant);
+}
+
+.attivro-mobile-app .m3-segment button.is-active {
+  background: var(--m3-surface-container);
+  color: var(--m3-teal);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.attivro-mobile-app .m3-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--m3-touch);
+  border-radius: var(--m3-radius-sm);
+  border: none;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  cursor: default;
+}
+
+.attivro-mobile-app .m3-btn--primary {
+  background: var(--m3-teal);
+  color: #fff;
+}
+
+.attivro-mobile-app .m3-btn--tonal {
+  background: var(--m3-surface-container-high);
+  color: var(--m3-on-surface);
+  border: 1px solid var(--m3-outline);
+}
+
+.attivro-mobile-app .m3-btn--text {
+  background: transparent;
+  color: var(--m3-teal);
+  min-height: 40px;
+  width: auto;
+  margin-left: auto;
+  font-size: 0.8125rem;
+}
+
+.attivro-mobile-app .m3-list {
+  border-radius: var(--m3-radius-sm);
+  border: 1px solid var(--m3-outline-variant);
+  background: var(--m3-surface-container);
+  overflow: hidden;
+}
+
+.attivro-mobile-app .m3-list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--m3-touch);
+  padding: 10px var(--m3-pad-h);
+  border-bottom: 1px solid var(--m3-outline-variant);
+}
+
+.attivro-mobile-app .m3-list-row:last-child {
+  border-bottom: none;
+}
+
+.attivro-mobile-app .m3-kpi-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--m3-gap);
+  margin-bottom: var(--m3-gap-lg);
+}
+
+.attivro-mobile-app .m3-kpi {
+  padding: 12px;
+  border-radius: var(--m3-radius-sm);
+  background: var(--m3-surface-container);
+  border: 1px solid var(--m3-outline-variant);
+}
+
+.attivro-mobile-app .m3-kpi__label {
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--m3-on-surface-variant);
+}
+
+.attivro-mobile-app .m3-kpi__value {
+  font-size: 1.25rem;
+  font-weight: 900;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.attivro-mobile-app .m3-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--m3-outline-variant);
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.attivro-mobile-app .m3-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--m3-teal);
+  border-radius: inherit;
+}
+
+.attivro-mobile-app .m3-section-label {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--m3-on-surface-variant);
+  margin: 0 0 var(--m3-gap) 4px;
+}
