@@ -11,6 +11,10 @@ import { authFeatures, normalizeIndiaPhone, registrationEnabled } from '../../li
 import { isDevNativeAuthPreview } from '../../lib/auth-layout'
 import { supabaseConfigured } from '../../lib/supabase'
 import { useResetGoogleRedirectState } from '../../hooks/useResetGoogleRedirectState'
+import { isNativeMobileV3 } from '../../mobile/integration/useNativeMobileV3'
+import { NativeMobileAppProvider } from '../../mobile/integration/NativeMobileAppProvider'
+import { MobileAuthBrand, MobileAuthShell } from '../../mobile/components/MobileShell'
+import '../../mobile/styles/m3-form-bridge.css'
 
 function GoogleMark() {
   return (
@@ -157,17 +161,19 @@ export function NativeLoginExperience() {
     <span>PIN reset? Contact your site admin.</span>
   ) : null
 
-  return (
+  const body = (
     <AuthScreenShell
       title={title}
       subtitle={subtitle}
       footer={footer}
+      showBrand={!isNativeMobileV3()}
       devPreviewBanner={
         isDevNativeAuthPreview()
           ? 'Dev preview: native login shell (session). Clear with ?nativeAuth=0 on the login URL.'
           : undefined
       }
     >
+      {isNativeMobileV3() && <MobileAuthBrand />}
       <nav className="auth-screen__tabs" role="tablist" aria-label="Portal">
         <button
           type="button"
@@ -301,4 +307,14 @@ export function NativeLoginExperience() {
       )}
     </AuthScreenShell>
   )
+
+  if (isNativeMobileV3()) {
+    return (
+      <NativeMobileAppProvider>
+        <MobileAuthShell mode="app">{body}</MobileAuthShell>
+      </NativeMobileAppProvider>
+    )
+  }
+
+  return body
 }

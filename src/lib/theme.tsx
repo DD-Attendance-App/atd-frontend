@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useNativeSystemBars } from '../hooks/useNativeSystemBars'
+import { isNativeApp } from './platform'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type Density = 'compact' | 'comfortable' | 'spacious'
@@ -35,7 +36,7 @@ const LEGACY_THEME_KEY = 'atd-theme'
 
 const DEFAULTS: AppearanceState = {
   theme: 'system',
-  density: 'compact',
+  density: isNativeApp() ? 'comfortable' : 'compact',
   textScale: 'md',
   motion: 'full',
 }

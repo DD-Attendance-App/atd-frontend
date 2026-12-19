@@ -1,0 +1,112 @@
+/** Maps existing auth form markup to M3 look inside native mobile shell. */
+.attivro-mobile-app .auth-screen {
+  background: transparent;
+  min-height: 0;
+  padding: 0;
+}
+
+.attivro-mobile-app .auth-screen__inner {
+  max-width: none;
+  padding: 0;
+}
+
+.attivro-mobile-app .auth-screen__tabs {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: var(--m3-radius-sm);
+  background: var(--m3-surface-2);
+  margin-bottom: var(--m3-gap-lg);
+}
+
+.attivro-mobile-app .auth-screen__tabs button {
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--m3-text-muted);
+  font-weight: 700;
+  font-size: var(--m3-caption);
+}
+
+.attivro-mobile-app .auth-screen__tabs button.is-on {
+  background: var(--m3-surface);
+  color: var(--m3-primary);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  outline: 2px solid color-mix(in srgb, var(--m3-primary) 45%, transparent);
+}
+
+.attivro-mobile-app .auth-field label {
+  font-size: var(--m3-caption);
+  font-weight: 600;
+  color: var(--m3-text-muted);
+  margin-bottom: 6px;
+}
+
+.attivro-mobile-app .auth-field__control,
+.attivro-mobile-app .m3-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--m3-touch);
+  padding: 0 14px;
+  border-radius: var(--m3-radius-sm);
+  border: 1px solid var(--m3-border);
+  background: var(--m3-surface);
+}
+
+.attivro-mobile-app .auth-field__control input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--m3-text);
+  font-size: 1rem;
+  min-height: 44px;
+}
+
+.attivro-mobile-app .auth-btn--primary,
+.attivro-mobile-app .auth-oauth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--m3-touch);
+  width: 100%;
+  border-radius: var(--m3-radius-sm);
+  font-weight: 700;
+}
+
+.attivro-mobile-app .auth-btn--primary {
+  background: var(--m3-primary);
+  color: var(--m3-on-primary);
+  border: none;
+}
+
+.attivro-mobile-app .auth-oauth {
+  background: var(--m3-surface);
+  border: 1px solid var(--m3-border);
+  color: var(--m3-text);
+}
+
+.attivro-mobile-app .auth-divider {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--m3-text-muted);
+  margin: 12px 0;
+}
+
+.attivro-mobile-app .auth-screen__footer {
+  margin-top: auto;
+  padding-top: 16px;
+  text-align: center;
+  color: var(--m3-text-muted);
+}
+
+.attivro-mobile-app .linkish {
+  color: var(--m3-primary);
+  font-weight: 700;
+  background: none;
+  border: none;
+  cursor: pointer;
+}

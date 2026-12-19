@@ -806,6 +806,17 @@ html.mobile-preview-standalone #root {
   height: 100%;
 }
 
+html[data-mobile-v3='true'],
+html[data-mobile-v3='true'] body,
+html[data-mobile-v3='true'] #root {
+  height: 100%;
+  overflow: hidden;
+}
+
+html[data-mobile-v3='true'] body.shell-scroll-mobile {
+  overflow: hidden;
+}
+
 .attivro-mobile-app .m3-offline-banner {
   position: absolute;
   left: 0;

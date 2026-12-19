@@ -6,6 +6,8 @@ import { useAuth } from '../auth/AuthContext'
 import { AccountAvatar } from '../components/ui/AccountAvatar'
 import { useNativeSystemBars } from '../hooks/useNativeSystemBars'
 import { isNativeApp } from '../lib/platform'
+import { isNativeMobileV3 } from '../mobile/integration/useNativeMobileV3'
+import { EmployeeMobileLayout } from '../mobile/layouts/EmployeeMobileLayout'
 
 const NAV = [
   { to: '/employee', label: 'Home', icon: Home, end: true },
@@ -16,6 +18,11 @@ const NAV = [
 ]
 
 export function EmployeeLayout() {
+  if (isNativeMobileV3()) return <EmployeeMobileLayout />
+  return <EmployeeLayoutDesktop />
+}
+
+function EmployeeLayoutDesktop() {
   const { employee, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()

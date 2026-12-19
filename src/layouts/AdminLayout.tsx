@@ -14,6 +14,8 @@ import { WorkspacePreparing } from '../components/WorkspacePreparing'
 import { WarehouseProvider, useWarehouse } from '../lib/warehouse'
 import { tenantQueryKey } from '../lib/tenant-query'
 import { isNativeApp } from '../lib/platform'
+import { isNativeMobileV3 } from '../mobile/integration/useNativeMobileV3'
+import { AdminMobileLayout } from '../mobile/layouts/AdminMobileLayout'
 
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean }
 
@@ -43,6 +45,13 @@ const MORE: NavItem[] = [
 ]
 
 export function AdminLayout() {
+  if (isNativeMobileV3()) {
+    return (
+      <WarehouseProvider>
+        <AdminMobileLayout />
+      </WarehouseProvider>
+    )
+  }
   return (
     <WarehouseProvider>
       <AdminLayoutInner />

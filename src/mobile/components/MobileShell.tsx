@@ -1,4 +1,6 @@
+import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
 import {
   Building2, CalendarCheck, CalendarDays, ChevronLeft, Home, IndianRupee,
   LayoutDashboard, LayoutGrid, MoreHorizontal, Shield, Users,
@@ -9,7 +11,8 @@ export type AdminNavId = 'home' | 'attendance' | 'salary' | 'employees' | 'more'
 export type PlatformNavId = 'overview' | 'companies' | 'users' | 'more'
 export type EmployeeNavId = 'home' | 'attendance' | 'salary' | 'more'
 
-type NavItem = { id: string; label: string; icon: typeof LayoutGrid }
+type NavItem = { id: string; label: string; icon: LucideIcon }
+export type AppNavItem = NavItem & { to: string; end?: boolean; badge?: number; action?: 'more' }
 
 const ADMIN_NAV: NavItem[] = [
   { id: 'home', label: 'Home', icon: LayoutGrid },
@@ -35,42 +38,65 @@ const EMPLOYEE_NAV: NavItem[] = [
 
 type ShellProps = {
   children: ReactNode
+  mode?: 'prototype' | 'app'
   navPreset?: MobileNavPreset
+  appNav?: AppNavItem[]
   activeNav?: string
   showNav?: boolean
   warehouse?: string
+  warehouseSelect?: ReactNode
+  profileHref?: string
   stickyFooter?: ReactNode
   headerVariant?: 'tenant' | 'platform' | 'employee'
   avatarLabel?: string
+  onBack?: () => void
+  onMoreTab?: () => void
+  moreTabActive?: boolean
   /** Sub-page: back + title bar */
   subPage?: { title: string; subtitle?: string }
 }
 
 export function MobileShell({
   children,
+  mode = 'prototype',
   navPreset = 'admin',
+  appNav,
   activeNav = 'home',
   showNav = true,
   warehouse = 'Head Office (HQ)',
+  warehouseSelect,
+  profileHref,
   stickyFooter,
   subPage,
   headerVariant = 'tenant',
   avatarLabel = 'GS',
+  onBack,
+  onMoreTab,
+  moreTabActive,
 }: ShellProps) {
-  const nav =
+  const navigate = useNavigate()
+  const presetNav =
     navPreset === 'platform' ? PLATFORM_NAV : navPreset === 'employee' ? EMPLOYEE_NAV : ADMIN_NAV
+  const isApp = mode === 'app'
 
   return (
   <>
-    <div className="m3-status-bar" aria-hidden>
-      <span>11:24</span>
-      <span>LTE · 84%</span>
-    </div>
+    {!isApp && (
+      <div className="m3-status-bar" aria-hidden>
+        <span>11:24</span>
+        <span>LTE · 84%</span>
+      </div>
+    )}
     <header className={`m3-app-bar${subPage ? ' m3-app-bar--sub' : ''}`}>
       {subPage ? (
         <>
           <div className="m3-app-bar__row">
-            <button type="button" className="m3-app-bar__back" aria-label="Back">
+            <button
+              type="button"
+              className="m3-app-bar__back"
+              aria-label="Back"
+              onClick={() => (onBack ? onBack() : navigate(-1))}
+            >
               <ChevronLeft size={22} />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -107,16 +133,68 @@ export function MobileShell({
             <CalendarCheck size={18} />
           </div>
           <span className="m3-app-bar__title">Attivro</span>
-          <span className="m3-wh-chip" title={warehouse}>{warehouse}</span>
-          <div className="m3-avatar">{avatarLabel}</div>
+          {warehouseSelect ?? (
+            <span className="m3-wh-chip" title={warehouse}>{warehouse}</span>
+          )}
+          {profileHref ? (
+            <NavLink to={profileHref} className="m3-avatar" aria-label="Account">{avatarLabel}</NavLink>
+          ) : (
+            <div className="m3-avatar">{avatarLabel}</div>
+          )}
         </>
       )}
     </header>
     <div className="m3-body">{children}</div>
     {stickyFooter && <div className="m3-sticky-foot">{stickyFooter}</div>}
-    {showNav && (
+    {showNav && appNav && (
       <nav className="m3-bottom-nav" aria-label="Main">
-        {nav.map(item => (
+        {appNav.map(item => {
+          const badgeEl = (item.badge ?? 0) > 0 ? (
+            <span
+              style={{
+                position: 'absolute', top: -2, right: 4, fontSize: 9, fontWeight: 800,
+                background: 'var(--m3-warn)', color: '#000', borderRadius: 999, padding: '1px 4px',
+              }}
+            >
+              {item.badge! > 99 ? '99+' : item.badge}
+            </span>
+          ) : null
+          if (item.action === 'more' && onMoreTab) {
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`m3-nav-btn${moreTabActive ? ' is-active' : ''}`}
+                onClick={onMoreTab}
+              >
+                <span className="m3-nav-btn__icon" style={{ position: 'relative' }}>
+                  <item.icon size={22} strokeWidth={moreTabActive ? 2.4 : 1.8} />
+                  {badgeEl}
+                </span>
+                {item.label}
+              </button>
+            )
+          }
+          return (
+            <NavLink
+              key={item.id}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) => `m3-nav-btn${isActive ? ' is-active' : ''}`}
+            >
+              <span className="m3-nav-btn__icon" style={{ position: 'relative' }}>
+                <item.icon size={22} strokeWidth={2} />
+                {badgeEl}
+              </span>
+              {item.label}
+            </NavLink>
+          )
+        })}
+      </nav>
+    )}
+    {showNav && !appNav && (
+      <nav className="m3-bottom-nav" aria-label="Main">
+        {presetNav.map(item => (
           <button
             key={item.id}
             type="button"
@@ -130,20 +208,22 @@ export function MobileShell({
         ))}
       </nav>
     )}
-    <div className="m3-gesture-bar" aria-hidden />
+    {!isApp && <div className="m3-gesture-bar" aria-hidden />}
   </>
   )
 }
 
-export function MobileAuthShell({ children }: { children: ReactNode }) {
+export function MobileAuthShell({ children, mode = 'prototype' }: { children: ReactNode; mode?: 'prototype' | 'app' }) {
   return (
     <>
-      <div className="m3-status-bar" aria-hidden>
-        <span>11:24</span>
-        <span>LTE · 84%</span>
-      </div>
+      {mode !== 'app' && (
+        <div className="m3-status-bar" aria-hidden>
+          <span>11:24</span>
+          <span>LTE · 84%</span>
+        </div>
+      )}
       <div className="m3-body m3-body--auth">{children}</div>
-      <div className="m3-gesture-bar" aria-hidden />
+      {mode !== 'app' && <div className="m3-gesture-bar" aria-hidden />}
     </>
   )
 }
