@@ -11,7 +11,7 @@ import type { SalaryCalculation } from '../../../types'
 import { tenantQueryKey } from '../../../lib/tenant-query'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3Muted, M3Row, fmtInr } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileDetailSkeleton } from '../shared/mobile-states'
 
 export function SalaryDetailMobileContent() {
   const { empId = '' } = useParams()
@@ -93,7 +93,7 @@ export function SalaryDetailMobileContent() {
     saveMut.mutate()
   }
 
-  if (isLoading) return <MobileLoadingBlock />
+  if (isLoading) return <MobileDetailSkeleton />
   if (error) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
   if (!salary) return null
 

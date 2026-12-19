@@ -3,14 +3,14 @@ import { Search, UserPlus } from 'lucide-react'
 import { usePlatformUsers } from '../../../pages/platform/usePlatformUsers'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 export function PlatformUsersMobileContent() {
   const u = usePlatformUsers()
   const [showInvite, setShowInvite] = useState(false)
   useMobileChrome({ title: 'Users', subtitle: `${u.total} platform admins` })
 
-  if (u.isLoading) return <MobileLoadingBlock />
+  if (u.isLoading) return <MobileListSkeleton />
   if (u.error) return <MobileErrorBlock message={u.error instanceof Error ? u.error.message : 'Failed'} onRetry={() => void u.refetch()} />
 
   return (

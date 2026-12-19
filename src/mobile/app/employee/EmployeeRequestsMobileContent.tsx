@@ -6,7 +6,7 @@ import { apiGet, apiPost } from '../../../lib/api'
 import { formatDateRange, todayISO } from '../../../lib/format'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Div, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 type EmpRequest = {
   id: string
@@ -61,7 +61,7 @@ export function EmployeeRequestsMobileContent() {
     createMut.mutate()
   }
 
-  if (isLoading) return <MobileLoadingBlock />
+  if (isLoading) return <MobileListSkeleton />
   if (error) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
 
   const requests = data?.requests ?? []

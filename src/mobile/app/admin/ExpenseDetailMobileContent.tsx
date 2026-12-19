@@ -5,7 +5,7 @@ import { useAdminExpenseDetail } from '../../../pages/admin/expenses/useAdminExp
 import { formatCurrency, formatDateLong } from '../../../lib/format'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileDetailSkeleton } from '../shared/mobile-states'
 
 function tripEmployee(trip: NonNullable<ReturnType<typeof useAdminExpenseDetail>['data']>['trip']) {
   const e = trip.employees
@@ -23,7 +23,7 @@ export function ExpenseDetailMobileContent() {
     hideNav: true,
   })
 
-  if (x.isLoading) return <MobileLoadingBlock />
+  if (x.isLoading) return <MobileDetailSkeleton />
   if (x.error) return <MobileErrorBlock message={(x.error as Error).message} onRetry={() => void x.refetch()} />
   if (!x.data) return null
 

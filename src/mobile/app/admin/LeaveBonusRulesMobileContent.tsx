@@ -3,12 +3,12 @@ import { LeaveBonusRulesSheets } from '../../../pages/admin/settings/LeaveBonusR
 import { useLeaveBonusRules } from '../../../pages/admin/settings/useLeaveBonusRules'
 import { Spinner } from '../../../components/ui'
 import { M3Block, M3Div, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 export function LeaveBonusRulesMobileContent() {
   const lb = useLeaveBonusRules()
 
-  if (lb.isLoading) return <MobileLoadingBlock />
+  if (lb.isLoading) return <MobileListSkeleton />
   if (lb.error) return <MobileErrorBlock message={(lb.error as Error).message} onRetry={() => void lb.refetch()} />
 
   return (

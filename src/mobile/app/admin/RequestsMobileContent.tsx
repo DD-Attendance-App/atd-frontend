@@ -2,13 +2,13 @@ import { formatDateRange } from '../../../lib/format'
 import { empLabel, useAdminRequests } from '../../../pages/admin/requests/useAdminRequests'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 export function RequestsMobileContent() {
   const r = useAdminRequests()
   useMobileChrome({ title: 'Requests', subtitle: `${r.warehouseLabel} · leave · OT · corrections` })
 
-  if (r.isLoading) return <MobileLoadingBlock />
+  if (r.isLoading) return <MobileListSkeleton />
   if (r.error) return <MobileErrorBlock message={(r.error as Error).message} onRetry={() => void r.refetch()} />
 
   return (

@@ -8,7 +8,7 @@ import type { AttendanceRecord } from '../../../types'
 import { MonthAttendanceCalendar } from '../../components/MonthAttendanceCalendar'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileCalendarSkeleton, MobileErrorBlock } from '../shared/mobile-states'
 
 const PRESENT_LIKE = new Set(['P', '2P', 'OT', '2OT', '3OT'])
 
@@ -52,8 +52,8 @@ export function EmployeeAttendanceMobileContent() {
     return map
   }, [records])
 
-  if (isLoading) return <MobileLoadingBlock />
-  if (error) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
+  if (isLoading && !data) return <MobileCalendarSkeleton />
+  if (error && !data) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
 
   const presentDays = records.filter(r => PRESENT_LIKE.has(r.status)).length
   const absentDays = records.filter(r => r.status === 'A').length

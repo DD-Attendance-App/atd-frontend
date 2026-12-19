@@ -4272,6 +4272,22 @@ html[data-native="true"] .app-shell__tab.is-active {
 .workspace-boot__logo.is-pulse {
   animation: workspace-boot-pulse 1.6s ease-in-out infinite;
 }
+
+/* OAuth callback: single full-screen boot (no nested AuthScreenShell + overlay) */
+.auth-callback-boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  width: 100%;
+  overflow: hidden;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+.auth-callback-boot .m3-boot {
+  min-height: 0;
+  padding: 12px;
+}
 @media (prefers-reduced-motion: reduce) {
   .workspace-boot__logo.is-pulse {
     animation: none;

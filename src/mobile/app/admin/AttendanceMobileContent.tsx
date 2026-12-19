@@ -254,8 +254,8 @@ export function AttendanceMobileContent() {
         </p>
       )}
 
-      {(employeesQ.isLoading || recordsQ.isLoading) && (
-        <M3Div className="m3-skeleton" style={{ height: 120, borderRadius: 12 }} />
+      {(employeesQ.isLoading || recordsQ.isLoading) && !employeesQ.data && (
+        <M3Div className="m3-skeleton" style={{ height: 160, borderRadius: 12, marginBottom: 8 }} aria-busy="true" aria-label="Loading attendance" />
       )}
       {employeesQ.error && (
         <p className="m3-field-hint m3-field-hint--error">{(employeesQ.error as Error).message}</p>

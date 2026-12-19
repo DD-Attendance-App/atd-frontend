@@ -5,13 +5,13 @@ import { useAttendanceSettingsAdmin } from '../../../pages/admin/settings/useAtt
 import { Spinner } from '../../../components/ui'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3List, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileSettingsSkeleton } from '../shared/mobile-states'
 
 export function SettingsAttendanceMobileContent() {
   const a = useAttendanceSettingsAdmin()
   useMobileChrome({ title: 'Attendance types', subtitle: 'Codes, colors, salary rules' })
 
-  if (a.isLoading) return <MobileLoadingBlock />
+  if (a.isLoading) return <MobileSettingsSkeleton />
   if (a.error) return <MobileErrorBlock message={(a.error as Error).message} onRetry={() => void a.refetch()} />
 
   return (

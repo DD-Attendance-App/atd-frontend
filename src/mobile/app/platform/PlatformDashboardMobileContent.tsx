@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
 import { M3Card, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileDashboardSkeleton } from '../shared/mobile-states'
 
 export function PlatformDashboardMobileContent() {
   const { adminToken } = useAuth()
@@ -21,7 +21,7 @@ export function PlatformDashboardMobileContent() {
     enabled: !!adminToken,
   })
 
-  if (isLoading) return <MobileLoadingBlock />
+  if (isLoading) return <MobileDashboardSkeleton />
   if (error) return <MobileErrorBlock message={error instanceof Error ? error.message : 'Failed to load'} onRetry={() => void refetch()} />
 
   return (

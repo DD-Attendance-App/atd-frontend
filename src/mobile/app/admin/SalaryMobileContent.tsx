@@ -4,7 +4,7 @@ import { monthLabel } from '../../../lib/format'
 import { useAdminSalaryList } from '../../../pages/admin/salary/useAdminSalaryList'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Money, M3Muted, M3Row, fmtInr } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 function chipClass(tone: 'success' | 'warn' | 'info') {
   return tone === 'success' ? 'm3-chip--success' : tone === 'info' ? 'm3-chip--info' : 'm3-chip--warn'
@@ -14,7 +14,7 @@ export function SalaryMobileContent() {
   const s = useAdminSalaryList()
   useMobileChrome({ title: 'Salary', subtitle: s.warehouseLabel })
 
-  if (s.isLoading) return <MobileLoadingBlock />
+  if (s.isLoading) return <MobileListSkeleton />
   if (s.error) return <MobileErrorBlock message={(s.error as Error).message} onRetry={() => void s.refetch()} />
 
   const totals = s.data?.totals

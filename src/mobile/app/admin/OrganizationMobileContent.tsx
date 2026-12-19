@@ -4,7 +4,7 @@ import { useAdminOrganization } from '../../../pages/admin/organization/useAdmin
 import { Spinner } from '../../../components/ui'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Card, M3Div, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 export function OrganizationMobileContent() {
   const o = useAdminOrganization()
@@ -13,11 +13,13 @@ export function OrganizationMobileContent() {
     subtitle: `${o.stats.users} users · ${o.stats.warehouses} active sites`,
   })
 
-  if (o.whQ.isLoading && o.teamQ.isLoading) return <MobileLoadingBlock />
+  if (o.whQ.isLoading && o.teamQ.isLoading && !o.members.length && !o.warehouses.length) {
+    return <MobileListSkeleton rows={4} />
+  }
   if (o.whQ.error) return <MobileErrorBlock message={(o.whQ.error as Error).message} onRetry={() => void o.whQ.refetch()} />
   if (o.teamQ.error) return <MobileErrorBlock message={(o.teamQ.error as Error).message} onRetry={() => void o.teamQ.refetch()} />
 
-  const msgOk = o.msg && !/fail|error|already|Forbidden|cannot|required/i.test(o.msg)
+  const msgOk = o.msg && !/fail|error|already|Forbidden|cannot|required|denied|lacks|P1-C07|could not/i.test(o.msg)
 
   return (
     <>
@@ -55,7 +57,7 @@ export function OrganizationMobileContent() {
               <UserPlus size={18} /> Invite / create user
             </button>
           </M3Row>
-          {o.teamQ.isLoading && <MobileLoadingBlock />}
+          {o.teamQ.isLoading && !o.members.length && <MobileListSkeleton rows={3} />}
           {!o.teamQ.isLoading && o.members.length === 0 && (
             <M3Div className="m3-empty">No team users yet — add an admin or manager.</M3Div>
           )}
@@ -107,7 +109,7 @@ export function OrganizationMobileContent() {
               <Plus size={18} /> New site
             </button>
           </M3Row>
-          {o.whQ.isLoading && <MobileLoadingBlock />}
+          {o.whQ.isLoading && !o.warehouses.length && <MobileListSkeleton rows={3} />}
           {!o.whQ.isLoading && o.warehouses.length === 0 && (
             <M3Div className="m3-empty">No warehouses — add your first site.</M3Div>
           )}

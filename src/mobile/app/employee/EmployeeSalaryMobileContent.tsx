@@ -7,7 +7,7 @@ import { formatCurrency, monthLabel } from '../../../lib/format'
 import type { SalaryCalculation } from '../../../types'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileDetailSkeleton } from '../shared/mobile-states'
 
 export function EmployeeSalaryMobileContent() {
   const { empToken } = useAuth()
@@ -31,7 +31,7 @@ export function EmployeeSalaryMobileContent() {
     setYear(d.getFullYear())
   }
 
-  if (isLoading) return <MobileLoadingBlock />
+  if (isLoading) return <MobileDetailSkeleton />
   if (error) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
 
   const s = data?.salary

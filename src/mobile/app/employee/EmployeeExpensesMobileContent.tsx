@@ -4,7 +4,7 @@ import { apiGet } from '../../../lib/api'
 import { formatCurrency, formatDateLong } from '../../../lib/format'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 type Trip = {
   id: string
@@ -25,7 +25,7 @@ export function EmployeeExpensesMobileContent() {
 
   useMobileChrome({ title: 'My expenses', subtitle: 'Trips and reimbursements' })
 
-  if (isLoading) return <MobileLoadingBlock />
+  if (isLoading) return <MobileListSkeleton />
   if (error) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
 
   const trips = data?.trips ?? []

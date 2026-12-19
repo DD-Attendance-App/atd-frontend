@@ -4,7 +4,7 @@ import { formatCurrency, formatDateLong } from '../../../lib/format'
 import { tripEmployee, useAdminExpensesList } from '../../../pages/admin/expenses/useAdminExpensesList'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 function statusChip(status: string) {
   if (status === 'open') return 'm3-chip--warn'
@@ -16,7 +16,7 @@ export function ExpensesMobileContent() {
   const e = useAdminExpensesList()
   useMobileChrome({ title: 'Expenses', subtitle: e.warehouseLabel })
 
-  if (e.isLoading) return <MobileLoadingBlock />
+  if (e.isLoading) return <MobileListSkeleton />
   if (e.error) return <MobileErrorBlock message={(e.error as Error).message} onRetry={() => void e.refetch()} />
 
   return (

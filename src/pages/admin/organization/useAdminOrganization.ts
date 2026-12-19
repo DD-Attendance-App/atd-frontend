@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { useModalNativeBack } from '../../../hooks/useModalNativeBack'
 import { apiDelete, apiFetch, apiGet, apiPatch, apiPost } from '../../../lib/api'
+import { humanizeApiError } from '../../../lib/humanize-api-error'
 import { invalidateAfterWarehouse } from '../../../lib/invalidate'
 import { tenantQueryKey } from '../../../lib/tenant-query'
 
@@ -54,6 +55,7 @@ export function useAdminOrganization() {
   const [tab, setTab] = useState<'team' | 'warehouses'>('team')
   const [msg, setMsg] = useState('')
   const [userModal, setUserModal] = useState<'create' | 'edit' | null>(null)
+  const [userModalError, setUserModalError] = useState('')
   const [editing, setEditing] = useState<OrgMember | null>(null)
   const [userForm, setUserForm] = useState<OrgUserForm>(EMPTY_ORG_USER)
   const [showPw, setShowPw] = useState(false)
@@ -105,6 +107,7 @@ export function useAdminOrganization() {
     setEditing(null)
     setUserForm({ ...EMPTY_ORG_USER, warehouse_id: warehouses[0]?.id ?? '' })
     setShowPw(false)
+    setUserModalError('')
     setUserModal('create')
   }
 
@@ -119,6 +122,7 @@ export function useAdminOrganization() {
       warehouse_role: 'manager',
     })
     setShowPw(false)
+    setUserModalError('')
     setUserModal('edit')
   }
 
@@ -126,6 +130,7 @@ export function useAdminOrganization() {
     setUserModal(null)
     setEditing(null)
     setUserForm(EMPTY_ORG_USER)
+    setUserModalError('')
   }
 
   const orgModalOpen = !!(userModal || assignFor || whModal || editWh)
@@ -164,7 +169,9 @@ export function useAdminOrganization() {
       flash('User created — they can sign in now')
       void qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'team') })
     },
-    onError: (e: Error) => flash(e.message),
+    onError: (e: Error) => {
+      setUserModalError(humanizeApiError(e.message))
+    },
   })
 
   const editUserMut = useMutation({
@@ -181,7 +188,9 @@ export function useAdminOrganization() {
       flash('User updated')
       void qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'team') })
     },
-    onError: (e: Error) => flash(e.message),
+    onError: (e: Error) => {
+      setUserModalError(humanizeApiError(e.message))
+    },
   })
 
   const deleteUserMut = useMutation({
@@ -272,6 +281,8 @@ export function useAdminOrganization() {
   }
 
   function submitUser() {
+    if (createUserMut.isPending || editUserMut.isPending) return
+    setUserModalError('')
     if (userModal === 'create') createUserMut.mutate()
     else editUserMut.mutate()
   }
@@ -294,6 +305,7 @@ export function useAdminOrganization() {
     whQ,
     teamQ,
     userModal,
+    userModalError,
     userForm,
     setUserForm,
     showPw,

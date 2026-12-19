@@ -3,7 +3,7 @@ import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3List, M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 type AuditRow = {
   id: string
@@ -23,7 +23,7 @@ export function PlatformAuditMobileContent() {
 
   useMobileChrome({ title: 'Audit log', subtitle: 'Recent platform events' })
 
-  if (isLoading) return <MobileLoadingBlock />
+  if (isLoading) return <MobileListSkeleton />
   if (error) return <MobileErrorBlock message={error instanceof Error ? error.message : 'Failed'} onRetry={() => void refetch()} />
 
   return (

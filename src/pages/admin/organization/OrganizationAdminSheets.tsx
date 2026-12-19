@@ -21,6 +21,11 @@ export function OrganizationAdminSheets({ o }: { o: Org }) {
             <form className="modal-sheet__panel" onSubmit={(e: FormEvent) => { e.preventDefault(); o.submitUser() }}>
               <UserSheetHead o={o} />
               <div className="modal-sheet__body">
+                {o.userModalError && (
+                  <p className="m3-field-hint m3-field-hint--error" role="alert" data-testid="team-user-modal-error" style={{ marginBottom: 12 }}>
+                    {o.userModalError}
+                  </p>
+                )}
                 <div className="field">
                   <label>Display name</label>
                   <input value={o.userForm.display_name} onChange={e => o.setUserForm(f => ({ ...f, display_name: e.target.value }))} placeholder="Optional" />

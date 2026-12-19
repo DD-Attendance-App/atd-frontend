@@ -5,7 +5,7 @@ import { EmployeesAdminSheets } from '../../../pages/admin/employees/EmployeesAd
 import { useAdminEmployeesPage } from '../../../pages/admin/employees/useAdminEmployeesPage'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 export function EmployeesMobileContent() {
   const e = useAdminEmployeesPage()
@@ -14,7 +14,7 @@ export function EmployeesMobileContent() {
     subtitle: `${e.employees.length} active · ${e.warehouseLabel}`,
   })
 
-  if (e.isLoading) return <MobileLoadingBlock />
+  if (e.isLoading && !e.employees?.length) return <MobileListSkeleton />
   if (e.error) return <MobileErrorBlock message={(e.error as Error).message} onRetry={() => void e.refetch()} />
 
   if (e.showArchive) {

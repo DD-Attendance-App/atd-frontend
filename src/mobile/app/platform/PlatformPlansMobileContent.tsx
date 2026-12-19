@@ -3,7 +3,7 @@ import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 type Plan = { code: string; name: string; description?: string | null }
 
@@ -17,7 +17,7 @@ export function PlatformPlansMobileContent() {
 
   useMobileChrome({ title: 'Plans', subtitle: 'Billing tiers (reference)' })
 
-  if (isLoading) return <MobileLoadingBlock />
+  if (isLoading) return <MobileListSkeleton />
   if (error) return <MobileErrorBlock message={error instanceof Error ? error.message : 'Failed'} onRetry={() => void refetch()} />
 
   return (

@@ -10,6 +10,7 @@ import { tenantQueryKey } from '../../../lib/tenant-query'
 import {
   M3Big, M3Block, M3Caption, M3Card, M3Div, M3List, M3Money, M3Muted, M3Row, M3Small, ProgressRing,
 } from '../../components/ui-helpers'
+import { MobileDashboardSkeleton, MobileErrorBlock } from '../shared/mobile-states'
 
 type Dash = {
   month: number
@@ -51,21 +52,9 @@ export function DashboardMobileContent() {
   const notMarked = k?.notMarked ?? 0
   const paidPct = k?.paidPct ?? (k?.payable ? Math.round(((k.paid ?? 0) / k.payable) * 100) : 0)
 
-  if (isLoading) {
-    return (
-      <>
-        <M3Div className="m3-skeleton" style={{ height: 20, width: '60%', marginBottom: 8 }} />
-        <M3Div className="m3-skeleton" style={{ height: 140, borderRadius: 12 }} />
-      </>
-    )
-  }
-  if (error) {
-    return (
-      <M3Div className="m3-surface-card" style={{ borderColor: 'var(--m3-error)' }}>
-        <M3Div style={{ fontWeight: 800 }}>Could not load dashboard</M3Div>
-        <M3Muted>{(error as Error).message}</M3Muted>
-      </M3Div>
-    )
+  if (isLoading && !data) return <MobileDashboardSkeleton />
+  if (error && !data) {
+    return <MobileErrorBlock message={(error as Error).message} />
   }
 
   const dateLabel = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })

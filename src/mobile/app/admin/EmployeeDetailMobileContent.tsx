@@ -7,7 +7,7 @@ import { formatCurrency, formatDateLong } from '../../../lib/format'
 import { tenantQueryKey } from '../../../lib/tenant-query'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
-import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { MobileErrorBlock, MobileDetailSkeleton } from '../shared/mobile-states'
 import { SettingsNavMobile } from '../shared/SettingsNavMobile'
 
 type History = {
@@ -46,7 +46,7 @@ export function EmployeeDetailMobileContent() {
     hideNav: true,
   })
 
-  if (isLoading) return <MobileLoadingBlock />
+  if (isLoading) return <MobileDetailSkeleton />
   if (error) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
   if (!data || !emp) return null
 
