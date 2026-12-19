@@ -92,8 +92,8 @@ export function AppUpdateSettingsPanel() {
 
   if (!androidUpdates) {
     return (
-      <div className="panel glass-card app-update-settings">
-        <div className="panel__head">App updates</div>
+      <div className="panel glass-card pref-section app-update-settings">
+        <div className="panel__head pref-section__head">App updates</div>
         <div className="panel__body appearance-stack">
           <p className="text-muted" style={{ margin: 0, lineHeight: 1.5, fontSize: '0.875rem' }}>
             In-app updates are available in the signed Android app. This browser session cannot install APK updates.

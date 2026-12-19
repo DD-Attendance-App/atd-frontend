@@ -57,7 +57,7 @@ function ChoiceRow({
         <div className="appearance-choice__title">{title}</div>
         <div className="appearance-choice__desc">{desc}</div>
       </div>
-      {active && <Check size={16} color="var(--green-primary)" />}
+      {active && <Check size={16} color="var(--green-primary)" aria-hidden />}
     </button>
   )
 }
@@ -72,18 +72,18 @@ export function AppearanceSettingsPanel() {
   } = useTheme()
 
   return (
-    <>
-      <div className="panel glass-card">
-        <div className="panel__head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+    <div className="pref-settings stagger">
+      <div className="panel glass-card pref-section">
+        <div className="pref-section__head">
           <span>Theme</span>
           <button type="button" className="btn btn--ghost btn--sm" onClick={resetViewing}>
             <RotateCcw size={14} /> Reset view
           </button>
         </div>
-        <p className="text-muted" style={{ fontSize: '0.75rem', padding: '0 14px 8px', margin: 0 }}>
+        <p className="pref-section__meta">
           Viewing · {resolved} · {density} · text {textScale}
         </p>
-        <div className="panel__body appearance-stack">
+        <div className="pref-section__body appearance-stack">
           {THEME_OPTIONS.map(({ value, label, desc, icon: Icon }) => (
             <ChoiceRow
               key={value}
@@ -97,13 +97,13 @@ export function AppearanceSettingsPanel() {
         </div>
       </div>
 
-      <div className="panel glass-card">
-        <div className="panel__head">
+      <div className="panel glass-card pref-section">
+        <div className="pref-section__head">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Minimize2 size={12} /> Density
+            <Minimize2 size={12} aria-hidden /> Density
           </span>
         </div>
-        <div className="panel__body appearance-stack">
+        <div className="pref-section__body appearance-stack">
           {DENSITY_OPTIONS.map(({ value, label, desc }) => (
             <ChoiceRow
               key={value}
@@ -117,13 +117,13 @@ export function AppearanceSettingsPanel() {
         </div>
       </div>
 
-      <div className="panel">
-        <div className="panel__head">
+      <div className="panel glass-card pref-section">
+        <div className="pref-section__head">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Type size={12} /> Text size
+            <Type size={12} aria-hidden /> Text size
           </span>
         </div>
-        <div className="panel__body">
+        <div className="pref-section__body">
           <div className="appearance-pills">
             {TEXT_OPTIONS.map(({ value, label, desc }) => {
               const active = textScale === value
@@ -144,13 +144,13 @@ export function AppearanceSettingsPanel() {
         </div>
       </div>
 
-      <div className="panel">
-        <div className="panel__head">
+      <div className="panel glass-card pref-section">
+        <div className="pref-section__head">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Zap size={12} /> Motion
+            <Zap size={12} aria-hidden /> Motion
           </span>
         </div>
-        <div className="panel__body appearance-stack">
+        <div className="pref-section__body appearance-stack">
           {MOTION_OPTIONS.map(({ value, label, desc }) => (
             <ChoiceRow
               key={value}
@@ -162,6 +162,6 @@ export function AppearanceSettingsPanel() {
           ))}
         </div>
       </div>
-    </>
+    </div>
   )
 }

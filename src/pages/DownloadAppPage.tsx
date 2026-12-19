@@ -51,23 +51,22 @@ export function DownloadAppPage() {
   }
 
   return (
-    <div className="login-page">
-      <div className="login-page__glow" aria-hidden />
-      <div className="login-page__grid" aria-hidden />
+    <div className="download-fexo">
+      <div className="download-fexo__grid" aria-hidden />
 
-      <div className="download-app">
-        <Link to="/" className="download-app__back">
-          <ArrowLeft size={18} />
+      <div className="download-fexo__shell">
+        <Link to="/" className="download-fexo__back">
+          <ArrowLeft size={18} aria-hidden />
           Back to sign in
         </Link>
 
-        <div className="download-app__mark" aria-hidden>
+        <div className="download-fexo__mark" aria-hidden>
           <CalendarCheck size={28} strokeWidth={2.2} />
         </div>
 
-        <div className="download-app__hero">
-          <h1 className="download-app__title">Attivro for Android</h1>
-          <p className="download-app__sub">
+        <div className="download-fexo__hero">
+          <h1 className="download-fexo__title">Attivro for Android</h1>
+          <p className="download-fexo__sub">
             One app for warehouse admins and employees — attendance, salary, expenses, and requests.
           </p>
         </div>
@@ -86,22 +85,22 @@ export function DownloadAppPage() {
           <Card>
             <ReleaseMeta manifest={manifest} />
             <ReleaseDetails manifest={manifest} />
-            {manifest.releaseNotes && <p className="download-app__notes">{manifest.releaseNotes}</p>}
+            {manifest.releaseNotes && <p className="download-fexo__notes">{manifest.releaseNotes}</p>}
             <a
-              className="btn btn--primary download-app__btn"
+              className="btn btn--primary download-fexo__btn"
               href={apkHref}
               {...(apkDownloadSameOrigin ? { download: '' } : {})}
             >
-              <Download size={18} />
+              <Download size={18} aria-hidden />
               Download APK {manifest.versionName}
             </a>
-            <p className="download-app__fine">
+            <p className="download-fexo__fine">
               Pilot build for trusted devices. Allow &quot;Install unknown apps&quot; for your browser when prompted.
             </p>
           </Card>
         )}
 
-        <ol className="download-app__steps">
+        <ol className="download-fexo__steps">
           <li>Download the APK using the button above.</li>
           <li>Open the file from your notification or Downloads folder.</li>
           <li>If Android asks, allow this browser to install unknown apps.</li>
@@ -113,21 +112,21 @@ export function DownloadAppPage() {
 }
 
 function Card({ children }: { children: ReactNode }) {
-  return <div className="panel download-app__card">{children}</div>
+  return <div className="panel glass-card download-fexo__card">{children}</div>
 }
 
 function ReleaseMeta({ manifest }: { manifest: ReleaseManifest }) {
   return (
-    <div className="download-app__meta">
-      <span className="download-app__badge">Android</span>
-      <span className="text-muted">Build {manifest.versionCode}</span>
+    <div className="download-fexo__meta">
+      <span className="download-fexo__badge">Android</span>
+      <span className="download-fexo__build">Build {manifest.versionCode}</span>
     </div>
   )
 }
 
 function ReleaseDetails({ manifest }: { manifest: ReleaseManifest }) {
   return (
-    <dl className="download-app__dl">
+    <dl className="download-fexo__dl">
       <div>
         <dt>Version</dt>
         <dd>{manifest.versionName}</dd>
