@@ -4,68 +4,150 @@ import {
   useContext,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react'
 
-export type MobileChromeState = {
+/** Route chrome metadata — primitives only (safe for effect deps). */
+export type MobileChromeMeta = {
   title?: string
   subtitle?: string
   hideNav?: boolean
+}
+
+/** Public registration shape (stickyFooter is NOT stored in React state). */
+export type MobileChromeState = MobileChromeMeta & {
   stickyFooter?: ReactNode
 }
 
-type Ctx = {
-  chrome: MobileChromeState
-  setChrome: (patch: MobileChromeState) => void
+type StickyFooterStore = {
+  node: ReactNode
+  listeners: Set<() => void>
 }
 
-const MobileChromeContext = createContext<Ctx | null>(null)
+type ChromeApi = {
+  setMeta: (patch: MobileChromeMeta) => void
+  publishStickyFooter: (node: ReactNode) => void
+  subscribeStickyFooter: (listener: () => void) => () => void
+  getStickyFooter: () => ReactNode
+}
 
-function chromeEqual(a: MobileChromeState, b: MobileChromeState): boolean {
+/**
+ * Split contexts so pages that only *publish* chrome do not re-render when
+ * metadata state updates (that feedback was a second #185 path).
+ */
+const MobileChromeApiContext = createContext<ChromeApi | null>(null)
+const MobileChromeReadContext = createContext<MobileChromeMeta>({})
+
+function metaEqual(a: MobileChromeMeta, b: MobileChromeMeta): boolean {
   return (
     a.title === b.title
     && a.subtitle === b.subtitle
     && (a.hideNav ?? false) === (b.hideNav ?? false)
-    && a.stickyFooter === b.stickyFooter
   )
 }
 
 export function MobileChromeProvider({ children }: { children: ReactNode }) {
-  const [chrome, setChromeState] = useState<MobileChromeState>({})
+  const [chrome, setChromeState] = useState<MobileChromeMeta>({})
+  const footerStoreRef = useRef<StickyFooterStore>({
+    node: null,
+    listeners: new Set(),
+  })
 
-  // Do not reset chrome on pathname here: that layout effect runs after child
-  // useMobileChrome effects and wiped titles every navigation. Consumers clear
-  // their own chrome in the effect cleanup when they unmount.
-
-  const setChrome = useCallback((patch: MobileChromeState) => {
+  const setMeta = useCallback((patch: MobileChromeMeta) => {
     setChromeState(prev => {
       const next = { ...prev, ...patch }
-      return chromeEqual(prev, next) ? prev : next
+      return metaEqual(prev, next) ? prev : next
     })
   }, [])
 
-  const value = useMemo(() => ({ chrome, setChrome }), [chrome, setChrome])
+  const publishStickyFooter = useCallback((node: ReactNode) => {
+    const store = footerStoreRef.current
+    if (Object.is(store.node, node)) return
+    store.node = node
+    store.listeners.forEach(listener => listener())
+  }, [])
 
-  return <MobileChromeContext.Provider value={value}>{children}</MobileChromeContext.Provider>
+  const subscribeStickyFooter = useCallback((listener: () => void) => {
+    const store = footerStoreRef.current
+    store.listeners.add(listener)
+    return () => {
+      store.listeners.delete(listener)
+    }
+  }, [])
+
+  const getStickyFooter = useCallback(() => footerStoreRef.current.node, [])
+
+  const api = useMemo(
+    () => ({
+      setMeta,
+      publishStickyFooter,
+      subscribeStickyFooter,
+      getStickyFooter,
+    }),
+    [setMeta, publishStickyFooter, subscribeStickyFooter, getStickyFooter],
+  )
+
+  return (
+    <MobileChromeApiContext.Provider value={api}>
+      <MobileChromeReadContext.Provider value={chrome}>
+        {children}
+      </MobileChromeReadContext.Provider>
+    </MobileChromeApiContext.Provider>
+  )
+}
+
+/** Layouts only: subscribe to title / subtitle / hideNav. */
+export function useMobileChromeState(): MobileChromeMeta {
+  return useContext(MobileChromeReadContext)
 }
 
 /**
- * Publishes optional app-bar / sticky-footer chrome for the active mobile route.
- * Depends on stable `setChrome` — never on the whole context object — to avoid
- * Maximum update depth loops when chrome state changes.
+ * Pages: publish chrome via the stable API context only.
+ * Does not subscribe to metadata state — avoids publisher ↔ state feedback (#185).
  */
 export function useMobileChrome(patch?: MobileChromeState) {
-  const ctx = useContext(MobileChromeContext)
-  const setChrome = ctx?.setChrome
+  const api = useContext(MobileChromeApiContext)
+  const setMeta = api?.setMeta
+  const publishStickyFooter = api?.publishStickyFooter
+
+  const title = patch?.title
+  const subtitle = patch?.subtitle
+  const hideNav = patch?.hideNav
+  const stickyFooter = patch?.stickyFooter
 
   useLayoutEffect(() => {
-    if (!setChrome || !patch) return
-    setChrome(patch)
+    if (!setMeta || patch === undefined) return
+    setMeta({ title, subtitle, hideNav: hideNav ?? false })
     return () => {
-      setChrome({ title: undefined, subtitle: undefined, hideNav: false, stickyFooter: undefined })
+      setMeta({ title: undefined, subtitle: undefined, hideNav: false })
     }
-  }, [setChrome, patch?.title, patch?.subtitle, patch?.hideNav, patch?.stickyFooter])
+  }, [setMeta, title, subtitle, hideNav])
 
-  return ctx
+  // Publish without cleanup-on-every-render (avoids null→node churn). Clear only on unmount.
+  useLayoutEffect(() => {
+    if (!publishStickyFooter || patch === undefined) return
+    publishStickyFooter(stickyFooter ?? null)
+  })
+
+  useLayoutEffect(() => {
+    if (!publishStickyFooter || patch === undefined) return
+    return () => {
+      publishStickyFooter(null)
+    }
+  }, [publishStickyFooter])
+}
+
+/** Sticky action bar host — external store, not React context state. */
+export function MobileChromeStickySlot() {
+  const api = useContext(MobileChromeApiContext)
+  const node = useSyncExternalStore(
+    api?.subscribeStickyFooter ?? (() => () => {}),
+    api?.getStickyFooter ?? (() => null),
+    () => null,
+  )
+  if (node == null) return null
+  return <div className="m3-sticky-foot">{node}</div>
 }

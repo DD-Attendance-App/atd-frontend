@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import { MobileChromeStickySlot } from '../integration/MobileChromeContext'
 import {
   Building2, CalendarCheck, CalendarDays, ChevronLeft, Home, IndianRupee,
   LayoutDashboard, LayoutGrid, MoreHorizontal, Shield, Users,
@@ -145,7 +146,9 @@ export function MobileShell({
       )}
     </header>
     <div className="m3-body">{children}</div>
-    {stickyFooter && <div className="m3-sticky-foot">{stickyFooter}</div>}
+    {stickyFooter ? <div className="m3-sticky-foot">{stickyFooter}</div> : null}
+    {/* App layouts publish footers via MobileChrome sticky store (not React state). */}
+    {isApp && !stickyFooter ? <MobileChromeStickySlot /> : null}
     {showNav && appNav && (
       <nav className="m3-bottom-nav" aria-label="Main">
         {appNav.map(item => {

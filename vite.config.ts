@@ -1,6 +1,15 @@
+import { execSync } from 'node:child_process'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+
+function gitCommitShort(): string {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return 'unknown'
+  }
+}
 
 /** Capacitor uses `--mode mobile` for `base` but should read API keys from production env. */
 function mobileClientEnv(): Record<string, string> {
@@ -26,16 +35,25 @@ export default defineConfig(({ mode }) => {
     )
   }
 
-  return {
-  base: isMobile ? './' : '/',
-  define: mobileEnv
+  const buildStamp = {
+    'import.meta.env.VITE_GIT_COMMIT': JSON.stringify(gitCommitShort()),
+    'import.meta.env.VITE_BUILD_TIME': JSON.stringify(new Date().toISOString()),
+  }
+  const mobileDefines = mobileEnv
     ? Object.fromEntries(
         Object.entries(mobileEnv).map(([key, value]) => [
           `import.meta.env.${key}`,
           JSON.stringify(value),
         ]),
       )
-    : undefined,
+    : {}
+
+  return {
+  base: isMobile ? './' : '/',
+  define: {
+    ...buildStamp,
+    ...mobileDefines,
+  },
   plugins: [react(), tailwindcss()],
   build: {
     rollupOptions: {

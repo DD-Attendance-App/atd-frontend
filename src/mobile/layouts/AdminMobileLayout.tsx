@@ -10,7 +10,7 @@ import { WorkspacePreparing } from '../../components/WorkspacePreparing'
 import { useWarehouse } from '../../lib/warehouse'
 import { tenantQueryKey } from '../../lib/tenant-query'
 import { MobileShell } from '../components/MobileShell'
-import { MobileChromeProvider, useMobileChrome } from '../integration/MobileChromeContext'
+import { MobileChromeProvider, useMobileChromeState } from '../integration/MobileChromeContext'
 import { MobileRouteErrorBoundary } from '../integration/MobileRouteErrorBoundary'
 import { NativeMobileAppProvider } from '../integration/NativeMobileAppProvider'
 import { ADMIN_MORE_LINKS, ADMIN_TAB_NAV, adminActiveTab } from './adminMobileNav'
@@ -23,8 +23,7 @@ function AdminMobileLayoutInner() {
   } = useWarehouse()
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
-  const chromeCtx = useMobileChrome()
-  const chrome = chromeCtx?.chrome ?? {}
+  const chrome = useMobileChromeState()
 
   useEffect(() => { setMoreOpen(false) }, [location.pathname])
   useModalNativeBack(moreOpen, () => setMoreOpen(false))
@@ -95,7 +94,6 @@ function AdminMobileLayoutInner() {
         profileHref="/admin/settings/profile"
         avatarLabel={initialsFromUser(admin?.display_name, admin?.email)}
         subPage={isSubChrome ? { title: chrome.title!, subtitle: chrome.subtitle } : undefined}
-        stickyFooter={chrome.stickyFooter}
         onMoreTab={() => setMoreOpen(true)}
         moreTabActive={moreTabActive}
       >

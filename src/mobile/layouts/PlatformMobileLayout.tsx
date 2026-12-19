@@ -4,7 +4,7 @@ import { FileKey2, ScrollText, Settings, Shield, X } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { useModalNativeBack } from '../../hooks/useModalNativeBack'
 import { MobileShell } from '../components/MobileShell'
-import { MobileChromeProvider, useMobileChrome } from '../integration/MobileChromeContext'
+import { MobileChromeProvider, useMobileChromeState } from '../integration/MobileChromeContext'
 import { MobileRouteErrorBoundary } from '../integration/MobileRouteErrorBoundary'
 import { NativeMobileAppProvider } from '../integration/NativeMobileAppProvider'
 import { PLATFORM_MORE_LINKS, PLATFORM_TAB_NAV, platformMoreActive } from './platformMobileNav'
@@ -21,7 +21,7 @@ function PlatformMobileLayoutInner() {
   const { admin } = useAuth()
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
-  const chrome = useMobileChrome()?.chrome ?? {}
+  const chrome = useMobileChromeState()
 
   useEffect(() => { setMoreOpen(false) }, [location.pathname])
   useModalNativeBack(moreOpen, () => setMoreOpen(false))
@@ -39,7 +39,6 @@ function PlatformMobileLayoutInner() {
         profileHref="/platform/settings"
         avatarLabel={initialsFromUser(admin?.display_name, admin?.email)}
         subPage={chrome.title ? { title: chrome.title, subtitle: chrome.subtitle } : undefined}
-        stickyFooter={chrome.stickyFooter}
         onMoreTab={() => setMoreOpen(true)}
         moreTabActive={moreTabActive}
       >

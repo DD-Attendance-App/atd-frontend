@@ -170,18 +170,20 @@ export function AttendanceMobileContent() {
 
   const dateLabel = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
-  const onSave = useCallback(() => saveMut.mutate(), [saveMut])
+  const savePending = saveMut.isPending
+  const mutateSave = saveMut.mutate
+  const onSave = useCallback(() => mutateSave(), [mutateSave])
   const stickyFooter = useMemo(() => (
     <button
       type="button"
       className="m3-btn m3-btn--primary"
-      disabled={saveMut.isPending || dirtyCount === 0}
+      disabled={savePending || dirtyCount === 0}
       onClick={onSave}
     >
-      {saveMut.isPending ? <Spinner size={16} /> : null}
-      {saveMut.isPending ? ' Saving…' : dirtyCount ? `Save changes (${dirtyCount})` : 'No changes'}
+      {savePending ? <Spinner size={16} /> : null}
+      {savePending ? ' Saving…' : dirtyCount ? `Save changes (${dirtyCount})` : 'No changes'}
     </button>
-  ), [dirtyCount, onSave, saveMut.isPending])
+  ), [dirtyCount, onSave, savePending])
 
   useMobileChrome({
     title: 'Attendance',

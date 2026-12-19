@@ -5,7 +5,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MobileChromeProvider, useMobileChrome } from './MobileChromeContext'
+import { MobileChromeProvider, MobileChromeStickySlot, useMobileChrome, useMobileChromeState } from './MobileChromeContext'
 import { MobileRouteErrorBoundary } from './MobileRouteErrorBoundary'
 import { NativePageSwitch } from './NativePageSwitch'
 
@@ -20,7 +20,7 @@ function ChromeConsumer({ title }: { title: string }) {
 }
 
 function Shell() {
-  const chrome = useMobileChrome()?.chrome ?? {}
+  const chrome = useMobileChromeState()
   return (
     <div>
       <header data-testid="chrome-title">{chrome.title ?? 'brand'}</header>
@@ -37,6 +37,7 @@ function Shell() {
           )}
         />
       </Routes>
+      <MobileChromeStickySlot />
     </div>
   )
 }
