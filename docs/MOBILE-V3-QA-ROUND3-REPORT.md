@@ -66,9 +66,10 @@ The DEV APK will still fail Create user against a production/staging API that ha
 |------|--------|
 | Package | `com.attivro.attendance.debug` |
 | Path | `d:\ATD\atd-frontend\android\app\build\outputs\apk\debug\app-debug.apk` |
-| SHA-256 | _(filled after assemble)_ |
-| Timestamp | _(filled after assemble)_ |
-| Embedded commit | _(filled after frontend commit)_ |
+| SHA-256 | `213CDC91F252AFF7CB79AF028BC33860B3B4F9AF749D7EC92F111691930F1CA0` |
+| Timestamp | 2026-12-19T17:47:13+05:30 |
+| Size | ~5.24 MB |
+| Embedded commit | `3c352ad` |
 
 ```text
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r d:\ATD\atd-frontend\android\app\build\outputs\apk\debug\app-debug.apk
@@ -89,5 +90,5 @@ The DEV APK will still fail Create user against a production/staging API that ha
 
 | Repo | Commit | Notes |
 |------|--------|-------|
-| atd-frontend | _(after commit)_ | Round 3 UI + modal + tests |
-| atd-backend | _(after commit)_ | P1-C07 team user ordering |
+| atd-frontend | `3c352ad` | Round 3 UI + modal + tests (+ docs follow-up) |
+| atd-backend | `6093960` | P1-C07 team user ordering |
