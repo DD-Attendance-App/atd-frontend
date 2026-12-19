@@ -72,8 +72,8 @@ export function AppearanceSettingsPanel() {
   } = useTheme()
 
   return (
-    <div className="pref-settings stagger">
-      <div className="panel glass-card pref-section">
+    <div className="pref-settings pref-settings--grid stagger">
+      <div className="panel glass-card pref-section pref-section--span">
         <div className="pref-section__head">
           <span>Theme</span>
           <button type="button" className="btn btn--ghost btn--sm" onClick={resetViewing}>
@@ -83,7 +83,7 @@ export function AppearanceSettingsPanel() {
         <p className="pref-section__meta">
           Viewing · {resolved} · {density} · text {textScale}
         </p>
-        <div className="pref-section__body appearance-stack">
+        <div className="pref-section__body appearance-stack pref-theme-stack">
           {THEME_OPTIONS.map(({ value, label, desc, icon: Icon }) => (
             <ChoiceRow
               key={value}

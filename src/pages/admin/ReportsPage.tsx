@@ -17,7 +17,7 @@ function ReportsPageDesktop() {
   } = useAdminReports()
 
   return (
-    <PageStack>
+    <PageStack className="reports-page">
       <PageSticky>
         <PageHeader
           title="Reports"

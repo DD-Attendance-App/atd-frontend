@@ -551,18 +551,7 @@ html[data-theme="dark"] .req-card {
     z-index: 50;
     overflow: hidden;
   }
-  html[data-theme="light"] .app-shell__sidebar {
-    background:
-      linear-gradient(180deg, #FFFFFF 0%, #F3F6FA 100%);
-    border-right: 1px solid #C2CDDC;
-    box-shadow: 4px 0 24px -12px rgba(15, 23, 42, 0.12);
-  }
-  html[data-theme="light"] .app-shell__content {
-    background:
-      radial-gradient(900px 320px at 0% 0%, rgba(4, 120, 87, 0.06), transparent 55%),
-      radial-gradient(700px 280px at 100% 0%, rgba(15, 118, 110, 0.05), transparent 50%),
-      var(--surface);
-  }
+  /* Light-mode sidebar: dark dock — details in shell-desktop-fexo.css (web only) */
   .app-shell__content {
     flex: 1;
     min-height: 0;

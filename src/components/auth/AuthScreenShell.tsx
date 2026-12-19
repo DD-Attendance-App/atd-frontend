@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { CalendarCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useTheme } from '../../hooks/useTheme'
 import { isNativeApp } from '../../lib/platform'
 import { useModalNativeBack } from '../../hooks/useModalNativeBack'
 
@@ -36,28 +35,12 @@ export function AuthScreenShell({
   devPreviewBanner,
   embedded = false,
 }: Props) {
-  const { theme, setTheme } = useTheme()
   const native = isNativeApp()
 
   useModalNativeBack(Boolean(onBack), () => onBack?.())
 
   return (
     <div className={`auth-screen${native && !embedded ? ' auth-screen--native' : ''}${embedded ? ' auth-screen--embedded' : ''}`}>
-      {!native && (
-        <div className="auth-screen__theme" role="group" aria-label="Color theme">
-          {(['light', 'dark', 'system'] as const).map(t => (
-            <button
-              key={t}
-              type="button"
-              className={theme === t ? 'is-on' : ''}
-              onClick={() => setTheme(t)}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="auth-screen__inner">
         {devPreviewBanner && (
           <p className="auth-screen__dev-banner" role="status">

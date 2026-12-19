@@ -168,7 +168,7 @@ export function LoginPage() {
         <div className="auth-gate__noise" />
       </div>
 
-      <div className="auth-gate__theme-float" role="group" aria-label="Color theme">
+      <div className="auth-gate__theme-float desktop-only" role="group" aria-label="Color theme">
         {(['light', 'dark', 'system'] as const).map(t => (
           <button
             key={t}

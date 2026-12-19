@@ -91,7 +91,7 @@ export function AdminEmailLoginForm({
 
       <div className={fieldWrap}>
         <label htmlFor={emailId}>{useGateButton ? <>Email address</> : 'Email address'}</label>
-        <div className={`${controlWrap}${fieldErrors.email ? ' is-invalid' : ''}${useGateButton ? '' : ''}`}>
+        <div className={`${controlWrap}${fieldErrors.email ? ' is-invalid' : ''}`}>
           <Mail size={16} aria-hidden className={useGateButton ? 'auth-gate__field-icon' : undefined} />
           <input
             ref={emailRef}

@@ -16,7 +16,7 @@ function EmployeeAppearancePageDesktop() {
   const native = isNativeApp()
 
   return (
-    <PageStack className={native ? undefined : 'pref-page'} style={native ? undefined : { maxWidth: 640 }}>
+    <PageStack className={native ? undefined : 'pref-page'}>
       <PageSticky>
         <PageHeader
           title="Appearance"

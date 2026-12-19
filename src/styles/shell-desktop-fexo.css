@@ -1,0 +1,66 @@
+/* Web desktop shell — Fexo-style dark sidebar in light mode (not native mobile app) */
+
+@media (min-width: 768px) {
+  html[data-theme="light"]:not([data-native="true"]) .app-shell__sidebar {
+    background:
+      linear-gradient(180deg, #0c1219 0%, #070b12 52%, #060a10 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow:
+      inset -1px 0 0 rgba(255, 255, 255, 0.03),
+      8px 0 40px -20px rgba(0, 0, 0, 0.35);
+  }
+
+  html[data-theme="light"]:not([data-native="true"]) .app-shell__sidebar .app-shell__brand-title {
+    color: #f1f5f9;
+  }
+
+  html[data-theme="light"]:not([data-native="true"]) .app-shell__sidebar .app-shell__brand-sub {
+    color: #94a3b8;
+  }
+
+  html[data-theme="light"]:not([data-native="true"]) .app-shell__sidebar-footer {
+    border-top-color: rgba(255, 255, 255, 0.08);
+  }
+
+  html[data-theme="light"]:not([data-native="true"]) .app-shell__sidebar .app-shell__side-link {
+    color: #94a3b8;
+  }
+
+  html[data-theme="light"]:not([data-native="true"]) .app-shell__sidebar .app-shell__side-link:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+  }
+
+  html[data-theme="light"]:not([data-native="true"]) .app-shell__sidebar .app-shell__side-link.is-active {
+    background: linear-gradient(
+      90deg,
+      rgba(20, 184, 166, 0.2),
+      rgba(20, 184, 166, 0.05)
+    );
+    color: #5eead4;
+    box-shadow: inset 3px 0 0 #14b8a6;
+  }
+
+  html[data-theme="light"]:not([data-native="true"]) .app-shell__sidebar select {
+    background: #12161f;
+    border-color: #2a3548;
+    color: #e2e8f0;
+  }
+
+  html[data-theme="light"]:not([data-native="true"]) .app-shell__content {
+    background:
+      radial-gradient(900px 380px at 0% 0%, rgba(4, 120, 87, 0.07), transparent 58%),
+      radial-gradient(720px 320px at 100% 0%, rgba(15, 118, 110, 0.06), transparent 52%),
+      linear-gradient(180deg, #e8eef6 0%, var(--surface) 120px),
+      var(--surface);
+  }
+}
+
+@media (min-width: 1024px) {
+  html:not([data-native="true"]) .app-shell__content {
+    max-width: none;
+    margin: 0;
+    padding-left: max(var(--app-pad), 24px);
+    padding-right: max(var(--app-pad), 28px);
+  }
+}
