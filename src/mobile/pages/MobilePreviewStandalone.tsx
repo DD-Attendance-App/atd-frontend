@@ -1,14 +1,15 @@
 import { useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import '../styles/m3-tokens.css'
-import { resolvePrototypeScreen } from '../screens/prototypes/v2/registry'
+import { resolvePrototypeScreenV3 } from '../screens/prototypes/v3/registry'
 
-/** Isolated 393×852 preview — no app shell, no fixed nav bleed. */
+/** Isolated phone preview — no app shell bleed; V3 registry. */
 export function MobilePreviewStandalone() {
   const [params] = useSearchParams()
   const screen = params.get('screen')
   const theme = params.get('theme') === 'light' ? 'light' : 'dark'
   const capture = params.get('capture') === '1'
+  const width = Math.min(430, Math.max(320, Number(params.get('width')) || 393))
 
   useEffect(() => {
     document.documentElement.classList.add('mobile-preview-standalone')
@@ -21,18 +22,18 @@ export function MobilePreviewStandalone() {
     }
   }, [theme])
 
-  const Screen = useMemo(() => resolvePrototypeScreen(screen), [screen])
+  const Screen = useMemo(() => resolvePrototypeScreenV3(screen), [screen])
 
   return (
     <div
       className="mobile-preview-root"
       style={
         capture
-          ? { width: 393, height: 852, margin: '0 auto' }
+          ? { width, height: 852, margin: '0 auto' }
           : undefined
       }
     >
-      <div className="attivro-mobile-app" data-m3-theme={theme}>
+      <div className="attivro-mobile-app" data-m3-theme={theme} data-m3-density="comfortable">
         <Screen />
       </div>
     </div>

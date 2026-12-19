@@ -1,11 +1,17 @@
 import type { ReactNode } from 'react'
 import {
-  CalendarCheck, CalendarDays, ChevronLeft, IndianRupee, LayoutGrid, MoreHorizontal, Users,
+  Building2, CalendarCheck, CalendarDays, ChevronLeft, Home, IndianRupee,
+  LayoutDashboard, LayoutGrid, MoreHorizontal, Shield, Users,
 } from 'lucide-react'
 
-export type MobileNavId = 'home' | 'attendance' | 'salary' | 'employees' | 'more'
+export type MobileNavPreset = 'admin' | 'platform' | 'employee'
+export type AdminNavId = 'home' | 'attendance' | 'salary' | 'employees' | 'more'
+export type PlatformNavId = 'overview' | 'companies' | 'users' | 'more'
+export type EmployeeNavId = 'home' | 'attendance' | 'salary' | 'more'
 
-const NAV: { id: MobileNavId; label: string; icon: typeof LayoutGrid }[] = [
+type NavItem = { id: string; label: string; icon: typeof LayoutGrid }
+
+const ADMIN_NAV: NavItem[] = [
   { id: 'home', label: 'Home', icon: LayoutGrid },
   { id: 'attendance', label: 'Attendance', icon: CalendarDays },
   { id: 'salary', label: 'Salary', icon: IndianRupee },
@@ -13,24 +19,47 @@ const NAV: { id: MobileNavId; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'more', label: 'More', icon: MoreHorizontal },
 ]
 
+const PLATFORM_NAV: NavItem[] = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'companies', label: 'Companies', icon: Building2 },
+  { id: 'users', label: 'Users', icon: Users },
+  { id: 'more', label: 'More', icon: MoreHorizontal },
+]
+
+const EMPLOYEE_NAV: NavItem[] = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'attendance', label: 'Attendance', icon: CalendarDays },
+  { id: 'salary', label: 'Salary', icon: IndianRupee },
+  { id: 'more', label: 'More', icon: MoreHorizontal },
+]
+
 type ShellProps = {
   children: ReactNode
-  activeNav?: MobileNavId
+  navPreset?: MobileNavPreset
+  activeNav?: string
   showNav?: boolean
   warehouse?: string
   stickyFooter?: ReactNode
+  headerVariant?: 'tenant' | 'platform' | 'employee'
+  avatarLabel?: string
   /** Sub-page: back + title bar */
   subPage?: { title: string; subtitle?: string }
 }
 
 export function MobileShell({
   children,
+  navPreset = 'admin',
   activeNav = 'home',
   showNav = true,
   warehouse = 'Head Office (HQ)',
   stickyFooter,
   subPage,
+  headerVariant = 'tenant',
+  avatarLabel = 'GS',
 }: ShellProps) {
+  const nav =
+    navPreset === 'platform' ? PLATFORM_NAV : navPreset === 'employee' ? EMPLOYEE_NAV : ADMIN_NAV
+
   return (
   <>
     <div className="m3-status-bar" aria-hidden>
@@ -50,6 +79,28 @@ export function MobileShell({
             </div>
           </div>
         </>
+      ) : headerVariant === 'platform' ? (
+        <>
+          <div className="m3-logo m3-logo--platform" aria-hidden>
+            <Shield size={18} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <span className="m3-app-bar__title">Platform</span>
+            <p className="m3-app-bar__sub" style={{ marginTop: 2 }}>Super admin</p>
+          </div>
+          <div className="m3-avatar">{avatarLabel}</div>
+        </>
+      ) : headerVariant === 'employee' ? (
+        <>
+          <div className="m3-logo" aria-hidden>
+            <CalendarCheck size={18} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <span className="m3-app-bar__title">Attivro</span>
+            <p className="m3-app-bar__sub" style={{ marginTop: 2 }}>{warehouse}</p>
+          </div>
+          <div className="m3-avatar">{avatarLabel}</div>
+        </>
       ) : (
         <>
           <div className="m3-logo" aria-hidden>
@@ -57,7 +108,7 @@ export function MobileShell({
           </div>
           <span className="m3-app-bar__title">Attivro</span>
           <span className="m3-wh-chip" title={warehouse}>{warehouse}</span>
-          <div className="m3-avatar">GS</div>
+          <div className="m3-avatar">{avatarLabel}</div>
         </>
       )}
     </header>
@@ -65,7 +116,7 @@ export function MobileShell({
     {stickyFooter && <div className="m3-sticky-foot">{stickyFooter}</div>}
     {showNav && (
       <nav className="m3-bottom-nav" aria-label="Main">
-        {NAV.map(item => (
+        {nav.map(item => (
           <button
             key={item.id}
             type="button"
@@ -97,16 +148,14 @@ export function MobileAuthShell({ children }: { children: ReactNode }) {
   )
 }
 
-export function MobileAuthBrand() {
+export function MobileAuthBrand({ compact }: { compact?: boolean }) {
   return (
-    <div style={{ textAlign: 'center', marginBottom: 20 }}>
-      <div className="m3-logo" style={{ width: 52, height: 52, margin: '0 auto 10px', borderRadius: 14 }}>
-        <CalendarCheck size={26} />
+    <div className="m3-auth-brand" style={{ marginBottom: compact ? 12 : 20 }}>
+      <div className="m3-logo m3-auth-brand__mark" aria-hidden>
+        <CalendarCheck size={compact ? 22 : 26} />
       </div>
-      <div style={{ fontSize: '1.25rem', fontWeight: 800 }}>Attivro</div>
-      <p style={{ margin: '4px 0 0', fontSize: 'var(--m3-caption)', color: 'var(--m3-text-muted)' }}>
-        Smart workforce management
-      </p>
+      <div className="m3-auth-brand__title">Attivro</div>
+      <p className="m3-auth-brand__tag">Workforce management for modern teams</p>
     </div>
   )
 }
