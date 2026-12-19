@@ -2,7 +2,7 @@
 
 **Branch:** `feature/mobile-v3-integration`  
 **Rejected builds:** `af70151`, then `6c6f1a6` / `c7e146a` (error boundary showed React **#185** on Attendance)  
-**Corrected commit:** see §5 (filled after final rebuild)  
+**Corrected commit:** `d2a69e5`  
 **Report date:** 2026-12-19  
 **Device QA status:** **Not claimed passed.** ADB is installed but no device was attached during this session. Manual acceptance required.
 
@@ -124,10 +124,10 @@ Confirm Settings shows a **new** `Build: commit …` line matching the pushed sh
 | Package | `com.attivro.attendance.debug` |
 | Label | Attivro DEV |
 | Path | `d:\ATD\atd-frontend\android\app\build\outputs\apk\debug\app-debug.apk` |
-| SHA-256 | `E1E58962F558B76D4B64F91D74D4C2E0A239BAF1353B2F364CDFC1B775A1DAE9` (pre-final; refreshed after commit rebuild) |
-| Timestamp | 2026-12-19T15:15:39+05:30 |
-| Size | ~5.17 MB |
-| Embedded JS | `index-Dy_VIxRa.js` (mobile mode) |
+| SHA-256 | `D21BD92C880F0559C63F9C0DDE124B6358D826344AE287E059A6A6F3C0E8C584` |
+| Timestamp | 2026-12-19T15:16:37+05:30 |
+| Size | ~5.23 MB |
+| Embedded commit | `d2a69e5` (`VITE_GIT_COMMIT` in mobile bundle) |
 | Production signing | Unchanged |
 | Merge / publish | Not done |
 
