@@ -4,7 +4,14 @@ import { useAuth } from '../../auth/AuthContext'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { PlatformPermissionsMobileContent } from '../../mobile/app/platform/PlatformPermissionsMobileContent'
+
 export function PlatformPermissionsPage() {
+  return <NativePageSwitch mobile={PlatformPermissionsMobileContent} desktop={PlatformPermissionsPageDesktop} />
+}
+
+function PlatformPermissionsPageDesktop() {
   const { adminToken } = useAuth()
   const { data, isLoading, error } = useQuery({
     queryKey: ['platform', 'permissions'],

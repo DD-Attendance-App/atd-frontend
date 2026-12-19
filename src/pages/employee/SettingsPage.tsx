@@ -6,7 +6,14 @@ import { isNativeApp } from '../../lib/platform'
 import { SettingsNavRow } from '../../components/settings/SettingsNavRow'
 import { SettingsUserCard } from '../../components/settings/SettingsUserCard'
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { EmployeeSettingsMobileContent } from '../../mobile/app/employee/EmployeeSettingsMobileContent'
+
 export function EmployeeSettingsPage() {
+  return <NativePageSwitch mobile={EmployeeSettingsMobileContent} desktop={EmployeeSettingsPageDesktop} />
+}
+
+function EmployeeSettingsPageDesktop() {
   const { employee, logout } = useAuth()
   const navigate = useNavigate()
   const site = employee?.warehouse_name ?? employee?.warehouse?.name

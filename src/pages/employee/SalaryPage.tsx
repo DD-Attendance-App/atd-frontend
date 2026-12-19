@@ -7,7 +7,14 @@ import { apiGet } from '../../lib/api'
 import { formatCurrency, monthLabel } from '../../lib/format'
 import type { SalaryCalculation } from '../../types'
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { EmployeeSalaryMobileContent } from '../../mobile/app/employee/EmployeeSalaryMobileContent'
+
 export function EmployeeSalaryPage() {
+  return <NativePageSwitch mobile={EmployeeSalaryMobileContent} desktop={EmployeeSalaryPageDesktop} />
+}
+
+function EmployeeSalaryPageDesktop() {
   const { empToken } = useAuth()
   const [month, setMonth] = useState(() => new Date().getMonth() + 1)
   const [year, setYear] = useState(() => new Date().getFullYear())

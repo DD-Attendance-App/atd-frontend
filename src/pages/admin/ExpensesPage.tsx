@@ -14,6 +14,8 @@ import { invalidateAfterExpense } from '../../lib/invalidate'
 import { useWarehouse } from '../../lib/warehouse'
 import type { Employee } from '../../types'
 import { tenantQueryKey } from '../../lib/tenant-query'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { ExpensesMobileContent } from '../../mobile/app/admin/ExpensesMobileContent'
 
 type Trip = {
   id: string
@@ -41,6 +43,10 @@ function statusBadge(status: string) {
 }
 
 export function ExpensesPage() {
+  return <NativePageSwitch mobile={ExpensesMobileContent} desktop={ExpensesPageDesktop} />
+}
+
+function ExpensesPageDesktop() {
   const { adminToken, admin } = useAuth()
   const { activeWarehouseId, warehouseLabel } = useWarehouse()
   const qc = useQueryClient()

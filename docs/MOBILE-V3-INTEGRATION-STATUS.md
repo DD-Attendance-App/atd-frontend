@@ -1,36 +1,35 @@
 # Mobile V3 integration status
 
-Branch: `feature/mobile-v3-integration` (from approved `feature/mobile-ui-prototypes` @ `c1787b7`).
+Branch: `feature/mobile-v3-integration` (baseline `9765a99`, prototypes `c1787b7`).
+
+## Summary
+
+Native Capacitor builds use **V3 M3 shell + dedicated `*MobileContent` components** gated by `NativePageSwitch` / `useNativeMobileV3()`. Desktop and browser layouts are unchanged when not native.
 
 ## Completed
 
 | Area | Status |
 |------|--------|
-| V3 prototype baseline | Committed & pushed to `origin/feature/mobile-ui-prototypes` |
-| Integration branch | `feature/mobile-v3-integration` |
-| Native shell | `NativeMobileAppProvider`, `m3-tokens.css`, `data-mobile-v3` full-height |
-| Admin layout | `AdminMobileLayout` — V3 bottom nav, More sheet, warehouse select |
-| Employee layout | `EmployeeMobileLayout` — 5-tab nav (incl. Expenses & Requests) |
-| Platform layout | `PlatformMobileLayout` — Overview / Companies / Users / More sheet |
-| Auth (native) | `NativeLoginExperience` wrapped in M3 auth shell + form bridge CSS |
-| Theme default | Comfortable density default on native (new installs) |
-| Admin screens | **Dashboard**, **Attendance** — real APIs, M3 UI |
+| Shell & layouts | Admin / Employee / Platform mobile layouts, chrome, More sheets |
+| Admin operational | Dashboard, attendance, salary (+ detail), employees (+ detail), reports (export/share), expenses (+ detail), requests, onboarding, settings hub, attendance types + leave bonus, appearance, profile, app updates |
+| Employee ESS | Home, attendance, salary, expenses, requests, settings subtree |
+| Platform | Overview, companies (suspend/activate), users (enable/disable), plans, permissions, audit list, settings |
+| Auth | Login (`NativeLoginExperience`), register, forgot/reset password, check email, OAuth callback shell |
+| Android debug | `applicationIdSuffix ".debug"` → `com.attivro.attendance.debug`, local debug APK built |
 
-## In progress / remaining
+## Known gaps (see report)
 
-Native routes still rendering **desktop page components** until each has a `*MobileContent` twin:
+- **Organization (admin):** mobile shows live sites/members; create site / invite / assign flows remain desktop-first (no duplicate business logic yet).
+- **Platform audit:** event list on mobile; no separate detail route (matches desktop list-only UX).
+- **Employee record:** mobile detail emphasises history + navigation to salary; full bank/leave-bonus editors match desktop depth on profile/record sub-forms — verify on device.
+- **Download / About:** `/download` remains shared web page (linked from settings).
 
-- Admin: Salary (+ detail), Employees (+ detail/edit), Reports, Settings hub, Appearance, Profile, Expenses (+ detail), Requests, Organization, Onboarding, Attendance settings
-- Employee: Home, Attendance, Salary, Requests, Expenses, Settings subtree
-- Platform: Dashboard, Companies, Users, Plans, Permissions, Audit, Settings
-- Auth: Register, Forgot/reset password, onboarding (M3 chrome + existing forms)
+## Quick test
 
-## How to test
+1. `npm run build` / `npm run test` / `npm run cap:sync`
+2. Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`
+3. Prototype gallery (dev only): `/dev/mobile-prototypes`
 
-1. `npm run build` / Capacitor sync as usual for your Android workflow.
-2. DEV desktop preview of native login: `/?nativeAuth=1` (unchanged).
-3. Prototype gallery remains at `/dev/mobile-prototypes` (not used in production APK routes).
+## Boundaries
 
-## Boundaries (unchanged)
-
-No backend/RLS changes, no desktop web layout changes when not native, no version bump in this phase unless you request release packaging.
+No backend/schema/RLS changes on this branch. No production release, version bump, or merge to `main` without explicit approval.

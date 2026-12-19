@@ -16,7 +16,14 @@ type AuditRow = {
   created_at: string
 }
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { PlatformAuditMobileContent } from '../../mobile/app/platform/PlatformAuditMobileContent'
+
 export function PlatformAuditPage() {
+  return <NativePageSwitch mobile={PlatformAuditMobileContent} desktop={PlatformAuditPageDesktop} />
+}
+
+function PlatformAuditPageDesktop() {
   const { adminToken } = useAuth()
   const [companyId, setCompanyId] = useState('')
 

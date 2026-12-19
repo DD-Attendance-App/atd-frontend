@@ -7,7 +7,14 @@ import { Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { isNativeApp } from '../../lib/platform'
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { ResetPasswordMobileContent } from '../../mobile/app/auth/ResetPasswordMobileContent'
+
 export function ResetPasswordPage() {
+  return <NativePageSwitch mobile={ResetPasswordMobileContent} desktop={ResetPasswordPageDesktop} />
+}
+
+function ResetPasswordPageDesktop() {
   const { updatePassword, admin, loading } = useAuth()
   const navigate = useNavigate()
   const [ready, setReady] = useState(false)

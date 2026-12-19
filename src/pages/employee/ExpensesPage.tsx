@@ -49,7 +49,14 @@ type Detail = {
   totals: { given: number; spent: number; balance: number }
 }
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { EmployeeExpensesMobileContent } from '../../mobile/app/employee/EmployeeExpensesMobileContent'
+
 export function EmployeeExpensesPage() {
+  return <NativePageSwitch mobile={EmployeeExpensesMobileContent} desktop={EmployeeExpensesPageDesktop} />
+}
+
+function EmployeeExpensesPageDesktop() {
   const { empToken } = useAuth()
   const qc = useQueryClient()
   const [selected, setSelected] = useState<string | null>(null)

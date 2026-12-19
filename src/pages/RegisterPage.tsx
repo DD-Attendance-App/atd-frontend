@@ -7,7 +7,14 @@ import { registrationEnabled } from '../lib/auth-redirect'
 import { AuthScreenShell } from '../components/auth/AuthScreenShell'
 import { useCompactAuthLayout } from '../lib/auth-layout'
 
+import { NativePageSwitch } from '../mobile/integration/NativePageSwitch'
+import { RegisterMobileContent } from '../mobile/app/auth/RegisterMobileContent'
+
 export function RegisterPage() {
+  return <NativePageSwitch mobile={RegisterMobileContent} desktop={RegisterPageDesktop} />
+}
+
+function RegisterPageDesktop() {
   const { loading, admin, employee } = useAuth()
   const { data: caps, isPending } = useAuthCapabilities()
   const regOpen = caps?.registration ?? registrationEnabled()

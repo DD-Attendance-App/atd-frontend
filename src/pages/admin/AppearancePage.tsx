@@ -2,8 +2,14 @@ import { PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { AppearanceSettingsPanel } from '../../components/settings/AppearanceSettingsPanel'
 import { NativeAppearancePanel } from '../../components/mobile/NativeAppearancePanel'
 import { isNativeApp } from '../../lib/platform'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { AppearanceMobileContent } from '../../mobile/app/admin/AppearanceMobileContent'
 
 export function AppearancePage() {
+  return <NativePageSwitch mobile={AppearanceMobileContent} desktop={AppearancePageDesktop} />
+}
+
+function AppearancePageDesktop() {
   const native = isNativeApp()
 
   return (

@@ -10,7 +10,7 @@ import { invalidateAfterAttendance } from '../../lib/invalidate'
 import { useWarehouse } from '../../lib/warehouse'
 import type { AttendanceRecord, AttendanceSetting, Employee } from '../../types'
 import { tenantQueryKey } from '../../lib/tenant-query'
-import { useNativeMobileV3 } from '../../mobile/integration/useNativeMobileV3'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
 import { AttendanceMobileContent } from '../../mobile/app/admin/AttendanceMobileContent'
 
 /** First click from empty → P, then common statuses, then any custom types */
@@ -49,8 +49,7 @@ function buildCycle(settings: AttendanceSetting[]): string[] {
 }
 
 export function AttendancePage() {
-  if (useNativeMobileV3()) return <AttendanceMobileContent />
-  return <AttendancePageDesktop />
+  return <NativePageSwitch mobile={AttendanceMobileContent} desktop={AttendancePageDesktop} />
 }
 
 function AttendancePageDesktop() {

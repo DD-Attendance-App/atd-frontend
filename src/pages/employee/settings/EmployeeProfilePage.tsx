@@ -5,7 +5,14 @@ import { useAuth } from '../../../auth/AuthContext'
 import { PageHeader, PageStack, PageSticky, Spinner } from '../../../components/ui'
 import { humanizeApiError } from '../../../lib/humanize-api-error'
 
+import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
+import { EmployeeProfileMobileContent } from '../../../mobile/app/employee/EmployeeProfileMobileContent'
+
 export function EmployeeProfilePage() {
+  return <NativePageSwitch mobile={EmployeeProfileMobileContent} desktop={EmployeeProfilePageDesktop} />
+}
+
+function EmployeeProfilePageDesktop() {
   const { employee, logout, updateEmployeeProfile } = useAuth()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)

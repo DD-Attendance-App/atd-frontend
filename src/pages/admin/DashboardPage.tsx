@@ -10,7 +10,7 @@ import { apiGet } from '../../lib/api'
 import { formatCurrency, formatDateRange, monthLabel } from '../../lib/format'
 import { useWarehouse } from '../../lib/warehouse'
 import { tenantQueryKey } from '../../lib/tenant-query'
-import { useNativeMobileV3 } from '../../mobile/integration/useNativeMobileV3'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
 import { DashboardMobileContent } from '../../mobile/app/admin/DashboardMobileContent'
 
 type Dash = {
@@ -40,9 +40,7 @@ function empName(r: Dash['recentRequests'][0]) {
 }
 
 export function DashboardPage() {
-  const nativeMobile = useNativeMobileV3()
-  if (nativeMobile) return <DashboardMobileContent />
-  return <DashboardPageDesktop />
+  return <NativePageSwitch mobile={DashboardMobileContent} desktop={DashboardPageDesktop} />
 }
 
 function DashboardPageDesktop() {

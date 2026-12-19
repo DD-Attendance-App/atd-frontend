@@ -29,7 +29,14 @@ function fullMonth(month: number, year: number) {
   return new Date(year, month - 1, 1).toLocaleString('en', { month: 'long', year: 'numeric' })
 }
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { EmployeeAttendanceMobileContent } from '../../mobile/app/employee/EmployeeAttendanceMobileContent'
+
 export function EmployeeAttendancePage() {
+  return <NativePageSwitch mobile={EmployeeAttendanceMobileContent} desktop={EmployeeAttendancePageDesktop} />
+}
+
+function EmployeeAttendancePageDesktop() {
   const { empToken, employee } = useAuth()
   const [month, setMonth] = useState(() => new Date().getMonth() + 1)
   const [year, setYear] = useState(() => new Date().getFullYear())

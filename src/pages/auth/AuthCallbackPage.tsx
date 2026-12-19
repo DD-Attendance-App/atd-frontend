@@ -6,6 +6,7 @@ import { WorkspacePreparing } from '../../components/WorkspacePreparing'
 import { oauthParamsFromLocation } from '../../lib/oauth-params'
 import { humanizeApiError } from '../../lib/humanize-api-error'
 import { supabase } from '../../lib/supabase'
+import { NativeAuthV3Shell } from '../../mobile/integration/NativeAuthV3Shell'
 
 /**
  * OAuth return URL. PKCE: Supabase client (detectSessionInUrl) + one-shot code exchange if needed.
@@ -113,18 +114,22 @@ export function AuthCallbackPage() {
 
   if (error) {
     return (
-      <AuthScreenShell title="Sign-in problem" subtitle="We could not finish connecting your account." backHref="/" backLabel="Back to sign in">
-        <div className="alert alert--danger">{error}</div>
-        <button type="button" className="auth-btn auth-btn--primary" onClick={() => navigate('/', { replace: true })}>
-          Try again
-        </button>
-      </AuthScreenShell>
+      <NativeAuthV3Shell>
+        <AuthScreenShell title="Sign-in problem" subtitle="We could not finish connecting your account." backHref="/" backLabel="Back to sign in">
+          <div className="alert alert--danger">{error}</div>
+          <button type="button" className="auth-btn auth-btn--primary" onClick={() => navigate('/', { replace: true })}>
+            Try again
+          </button>
+        </AuthScreenShell>
+      </NativeAuthV3Shell>
     )
   }
 
   return (
-    <AuthScreenShell title="Signing you in" subtitle="Completing Google authentication…" showBrand>
-      <WorkspacePreparing label="Signing you in…" />
-    </AuthScreenShell>
+    <NativeAuthV3Shell>
+      <AuthScreenShell title="Signing you in" subtitle="Completing Google authentication…" showBrand>
+        <WorkspacePreparing label="Signing you in…" />
+      </AuthScreenShell>
+    </NativeAuthV3Shell>
   )
 }

@@ -1,0 +1,39 @@
+import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '../../../auth/AuthContext'
+import { apiGet } from '../../../lib/api'
+import { useMobileChrome } from '../../integration/MobileChromeContext'
+import { M3List, M3Muted, M3Row } from '../../components/ui-helpers'
+import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+
+type AuditRow = {
+  id: string
+  action: string
+  actor_email?: string | null
+  created_at: string
+  meta?: Record<string, unknown> | null
+}
+
+export function PlatformAuditMobileContent() {
+  const { adminToken } = useAuth()
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['platform', 'audit'],
+    queryFn: () => apiGet<{ events: AuditRow[] }>('/api/platform/audit?limit=50', adminToken!),
+    enabled: !!adminToken,
+  })
+
+  useMobileChrome({ title: 'Audit log', subtitle: 'Recent platform events' })
+
+  if (isLoading) return <MobileLoadingBlock />
+  if (error) return <MobileErrorBlock message={error instanceof Error ? error.message : 'Failed'} onRetry={() => void refetch()} />
+
+  return (
+    <M3List>
+      {(data?.events ?? []).map(ev => (
+        <M3Row key={ev.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+          <strong>{ev.action}</strong>
+          <M3Muted>{ev.actor_email ?? 'system'} · {new Date(ev.created_at).toLocaleString()}</M3Muted>
+        </M3Row>
+      ))}
+    </M3List>
+  )
+}

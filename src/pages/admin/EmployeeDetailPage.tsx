@@ -7,6 +7,8 @@ import { LoadingState, PageStack, Spinner } from '../../components/ui'
 import { apiGet, apiPut } from '../../lib/api'
 import { formatCurrency, formatDateLong } from '../../lib/format'
 import { tenantQueryKey } from '../../lib/tenant-query'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { EmployeeDetailMobileContent } from '../../mobile/app/admin/EmployeeDetailMobileContent'
 
 type History = {
   year: number
@@ -60,6 +62,10 @@ function ruleLabel(b: History['periodBonuses'][0]) {
 }
 
 export function EmployeeDetailPage() {
+  return <NativePageSwitch mobile={EmployeeDetailMobileContent} desktop={EmployeeDetailPageDesktop} />
+}
+
+function EmployeeDetailPageDesktop() {
   const { id } = useParams<{ id: string }>()
   const [sp, setSp] = useSearchParams()
   const year = Number(sp.get('year')) || new Date().getFullYear()

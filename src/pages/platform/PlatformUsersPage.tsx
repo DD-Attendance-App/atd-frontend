@@ -15,7 +15,14 @@ type UserRow = {
   created_at: string
 }
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { PlatformUsersMobileContent } from '../../mobile/app/platform/PlatformUsersMobileContent'
+
 export function PlatformUsersPage() {
+  return <NativePageSwitch mobile={PlatformUsersMobileContent} desktop={PlatformUsersPageDesktop} />
+}
+
+function PlatformUsersPageDesktop() {
   const { adminToken } = useAuth()
   const qc = useQueryClient()
   const [q, setQ] = useState('')

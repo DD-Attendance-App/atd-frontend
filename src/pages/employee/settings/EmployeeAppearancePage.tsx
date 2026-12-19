@@ -5,7 +5,14 @@ import { NativeAppearancePanel } from '../../../components/mobile/NativeAppearan
 import { PageHeader, PageStack, PageSticky } from '../../../components/ui'
 import { isNativeApp } from '../../../lib/platform'
 
+import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
+import { EmployeeAppearanceMobileContent } from '../../../mobile/app/employee/EmployeeAppearanceMobileContent'
+
 export function EmployeeAppearancePage() {
+  return <NativePageSwitch mobile={EmployeeAppearanceMobileContent} desktop={EmployeeAppearancePageDesktop} />
+}
+
+function EmployeeAppearancePageDesktop() {
   const native = isNativeApp()
 
   return (

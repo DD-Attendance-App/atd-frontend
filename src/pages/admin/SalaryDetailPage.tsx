@@ -10,6 +10,8 @@ import { formatCurrency, formatDateLong, monthLabel, todayISO } from '../../lib/
 import { invalidateAfterSalary } from '../../lib/invalidate'
 import type { SalaryCalculation } from '../../types'
 import { tenantQueryKey } from '../../lib/tenant-query'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { SalaryDetailMobileContent } from '../../mobile/app/admin/SalaryDetailMobileContent'
 
 type Advance = {
   id: string
@@ -22,6 +24,10 @@ type Advance = {
 }
 
 export function SalaryDetailPage() {
+  return <NativePageSwitch mobile={SalaryDetailMobileContent} desktop={SalaryDetailPageDesktop} />
+}
+
+function SalaryDetailPageDesktop() {
   const { empId = '' } = useParams()
   const [sp] = useSearchParams()
   const [fallbackMonth] = useState(() => new Date().getMonth() + 1)

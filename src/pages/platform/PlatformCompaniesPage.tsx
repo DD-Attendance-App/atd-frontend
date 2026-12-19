@@ -16,7 +16,14 @@ type Company = {
   updated_at: string
 }
 
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { PlatformCompaniesMobileContent } from '../../mobile/app/platform/PlatformCompaniesMobileContent'
+
 export function PlatformCompaniesPage() {
+  return <NativePageSwitch mobile={PlatformCompaniesMobileContent} desktop={PlatformCompaniesPageDesktop} />
+}
+
+function PlatformCompaniesPageDesktop() {
   const { adminToken } = useAuth()
   const qc = useQueryClient()
   const [filter, setFilter] = useState('')

@@ -1,68 +1,18 @@
-import { useState } from 'react'
 import { ClipboardList } from 'lucide-react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useAuth } from '../../auth/AuthContext'
 import { Alert, EmptyState, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
-import { apiGet, apiPatch } from '../../lib/api'
 import { formatDateRange } from '../../lib/format'
-import { invalidateAfterAttendance } from '../../lib/invalidate'
-import { useWarehouse } from '../../lib/warehouse'
-import { tenantQueryKey } from '../../lib/tenant-query'
-
-type RequestRow = {
-  id: string
-  request_type: string
-  date_from: string
-  date_to?: string | null
-  reason?: string
-  status: string
-  employees?: { name: string; emp_code: string } | { name: string; emp_code: string }[]
-}
-
-function empLabel(r: RequestRow) {
-  const e = r.employees
-  if (!e) return { name: 'Employee', code: '' }
-  const one = Array.isArray(e) ? e[0] : e
-  return { name: one?.name ?? 'Employee', code: one?.emp_code ?? '' }
-}
+import { empLabel, useAdminRequests } from './requests/useAdminRequests'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { RequestsMobileContent } from '../../mobile/app/admin/RequestsMobileContent'
 
 export function RequestsPage() {
-  const { admin, adminToken } = useAuth()
-  const { activeWarehouseId, warehouseLabel } = useWarehouse()
-  const qc = useQueryClient()
-  const [filter, setFilter] = useState('pending')
+  return <NativePageSwitch mobile={RequestsMobileContent} desktop={RequestsPageDesktop} />
+}
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'admin-requests', filter, activeWarehouseId),
-    queryFn: () => {
-      const qs = new URLSearchParams({ status: filter })
-      if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
-      return apiGet<{ requests: RequestRow[] }>(`/api/admin/requests?${qs}`, adminToken!)
-    },
-    enabled: !!adminToken,
-  })
-
-  const [msg, setMsg] = useState('')
-  const reviewMut = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: 'approved' | 'rejected' }) =>
-      apiPatch<{ request: unknown; attendanceSync?: { applied: number; skipped: boolean; error?: string } }>(
-        `/api/admin/requests/${id}`,
-        { status },
-        adminToken!,
-      ),
-    onSuccess: (res, vars) => {
-      void invalidateAfterAttendance(qc)
-      const sync = res.attendanceSync
-      if (vars.status === 'approved' && sync?.error) {
-        setMsg(`Request approved, but attendance sync issue: ${sync.error}`)
-      } else if (vars.status === 'approved' && sync && sync.applied === 0 && !sync.skipped) {
-        setMsg('Request approved, but no attendance rows were applied')
-      } else {
-        setMsg(vars.status === 'approved' ? 'Approved' : 'Rejected')
-      }
-    },
-    onError: (e: Error) => setMsg(e.message),
-  })
+function RequestsPageDesktop() {
+  const {
+    isLoading, error, filter, setFilter, msg, warehouseLabel, requests, reviewMut,
+  } = useAdminRequests()
 
   return (
     <PageStack className="req-page">
@@ -94,7 +44,7 @@ export function RequestsPage() {
       {isLoading && <LoadingState label="Loading requests…" rows={4} />}
       {error && <Alert variant="danger">{(error as Error).message}</Alert>}
 
-      {!isLoading && !error && (data?.requests ?? []).length === 0 && (
+      {!isLoading && !error && requests.length === 0 && (
         <div className="glass-card">
           <EmptyState
             icon={ClipboardList}
@@ -105,7 +55,7 @@ export function RequestsPage() {
       )}
 
       <div className="req-list stagger-children">
-        {(data?.requests ?? []).map(r => {
+        {requests.map(r => {
           const emp = empLabel(r)
           return (
             <div key={r.id} className="req-card panel">

@@ -1,90 +1,20 @@
-import { useMemo, useState } from 'react'
-import {
-  Calendar, Download, FileSpreadsheet, History, IndianRupee, Settings2, Trash2, Wallet,
-} from 'lucide-react'
-import { useAuth } from '../../auth/AuthContext'
+import { History, Trash2 } from 'lucide-react'
 import { Alert, PageHeader, PageStack, PageSticky, ProcessOverlay, Spinner } from '../../components/ui'
-import { ApiError, apiDownload, type NativeExportMode } from '../../lib/api'
-import {
-  clearReportDownloads,
-  listReportDownloads,
-  pushReportDownload,
-  type ReportDownloadRecord,
-} from '../../lib/report-downloads'
 import { isNativeApp } from '../../lib/platform'
-import { useWarehouse } from '../../lib/warehouse'
-
-const REPORTS = [
-  { type: 'salary', label: 'Salary sheet', desc: 'Payable, advances, bank details', icon: Wallet, color: '#00A651' },
-  { type: 'attendance', label: 'Attendance report', desc: 'Day grid + salary + advances + bank (Excel)', icon: Calendar, color: '#2563EB' },
-  { type: 'amounts', label: 'Day amounts', desc: 'Per-day value from custom types', icon: IndianRupee, color: '#0891B2' },
-  { type: 'advances', label: 'Advances register', desc: 'Advance payments & status', icon: FileSpreadsheet, color: '#7C3AED' },
-  { type: 'settings', label: 'Attendance types', desc: 'Custom codes & calc rules', icon: Settings2, color: '#D97706' },
-  { type: 'full', label: 'Full pack', desc: 'Attendance + Salary + Advances + Bank', icon: Download, color: '#94A3B8' },
-] as const
-
-function labelForType(type: string) {
-  return REPORTS.find(r => r.type === type)?.label ?? type
-}
-
-function viaLabel(via: ReportDownloadRecord['via']) {
-  if (via === 'saf') return 'Saved to device'
-  if (via === 'filesystem') return 'Saved in app cache'
-  if (via === 'share') return 'Share sheet'
-  return 'Browser download'
-}
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { ReportsMobileContent } from '../../mobile/app/admin/ReportsMobileContent'
+import { ADMIN_REPORTS, useAdminReports, viaLabel } from './reports/useAdminReports'
 
 export function ReportsPage() {
-  const { adminToken } = useAuth()
-  const { warehouses, activeWarehouseId, warehouseLabel, setActiveWarehouseId } = useWarehouse()
-  const [month, setMonth] = useState(() => new Date().getMonth() + 1)
-  const [year, setYear] = useState(() => new Date().getFullYear())
-  const [loading, setLoading] = useState<string | null>(null)
-  const [msg, setMsg] = useState('')
-  const [history, setHistory] = useState(() => listReportDownloads())
+  return <NativePageSwitch mobile={ReportsMobileContent} desktop={ReportsPageDesktop} />
+}
 
-  const years = useMemo(() => [year - 1, year, year + 1], [year])
-  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => i + 1), [])
-
-  async function exportReport(type: string, nativeMode: NativeExportMode = 'save') {
-    if (!adminToken) {
-      setMsg('Not signed in')
-      return
-    }
-    setLoading(`${type}:${nativeMode}`)
-    setMsg('')
-    try {
-      const qs = new URLSearchParams({ type, month: String(month), year: String(year) })
-      if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
-      const fallback = `Attivro_${type}_${year}_${month}.xlsx`
-      const result = await apiDownload(`/api/admin/reports?${qs}`, adminToken, fallback, { nativeMode })
-      pushReportDownload({
-        type,
-        typeLabel: labelForType(type),
-        month,
-        year,
-        warehouseLabel,
-        filename: result.filename,
-        savedTo: result.savedTo,
-        via: result.via,
-      })
-      setHistory(listReportDownloads())
-      if (result.via === 'saf') {
-        setMsg('Spreadsheet saved to the folder you chose.')
-      } else if (result.via === 'share') {
-        setMsg('Choose Downloads, Drive, or another app in the share sheet.')
-      } else if (isNativeApp()) {
-        setMsg('Export ready.')
-      } else {
-        setMsg('Download started — check your Downloads folder.')
-      }
-    } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Export failed')
-    } finally {
-      setLoading(null)
-      setTimeout(() => setMsg(''), 8000)
-    }
-  }
+function ReportsPageDesktop() {
+  const {
+    warehouses, activeWarehouseId, warehouseLabel, setActiveWarehouseId,
+    month, setMonth, year, setYear, years, months,
+    loading, msg, history, exportReport, clearHistory,
+  } = useAdminReports()
 
   return (
     <PageStack>
@@ -176,7 +106,7 @@ export function ReportsPage() {
 
       {isNativeApp() ? (
         <div className="m-report-list">
-          {REPORTS.map(({ type, label, desc, icon: Icon, color }) => {
+          {ADMIN_REPORTS.map(({ type, label, desc, icon: Icon, color }) => {
             const busySave = loading === `${type}:save`
             const busyShare = loading === `${type}:share`
             const busy = busySave || busyShare
@@ -211,7 +141,7 @@ export function ReportsPage() {
         </div>
       ) : (
         <div className="report-grid stagger">
-          {REPORTS.map(({ type, label, desc, icon: Icon, color }) => {
+          {ADMIN_REPORTS.map(({ type, label, desc, icon: Icon, color }) => {
             const busySave = loading === `${type}:save`
             const busyShare = loading === `${type}:share`
             const busy = busySave || busyShare
@@ -245,7 +175,7 @@ export function ReportsPage() {
             <button
               type="button"
               className="btn btn--ghost btn--sm"
-              onClick={() => { clearReportDownloads(); setHistory([]) }}
+              onClick={clearHistory}
             >
               <Trash2 size={14} /> Clear
             </button>

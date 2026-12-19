@@ -1,37 +1,11 @@
-import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, ClipboardList, IndianRupee, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { Alert, LoadingState, PageStack } from '../../components/ui'
-import { apiGet } from '../../lib/api'
 import { formatCurrency, formatDateLong, monthLabel } from '../../lib/format'
-
-type Dash = {
-  today: string
-  month: number
-  year: number
-  employee: { id: string; emp_code: string; name: string; monthly_salary: number }
-  todayStatus: string | null
-  presentDays: number
-  absentDays: number
-  halfDays?: number
-  monthRecords: Array<{ date: string; status: string }>
-  salary: {
-    payableAmount: number
-    paidAmount: number
-    balanceAmount: number
-    additionalWork: number
-    advanceTotal: number
-    grossEarning?: number
-  } | null
-  advances: Array<{
-    id: string
-    amount: number
-    date: string
-    description?: string | null
-  }>
-}
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { EmployeeHomeMobileContent } from '../../mobile/app/employee/EmployeeHomeMobileContent'
+import { useEmployeeDashboard } from './home/useEmployeeDashboard'
 
 const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
   P: { bg: '#D1FAE5', color: '#059669' },
@@ -57,22 +31,12 @@ function fullMonth(month: number) {
 }
 
 export function EmployeeHomePage() {
-  const { empToken, employee } = useAuth()
+  return <NativePageSwitch mobile={EmployeeHomeMobileContent} desktop={EmployeeHomePageDesktop} />
+}
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['emp-dashboard'],
-    queryFn: () => apiGet<Dash>('/api/employee/dashboard', empToken!),
-    enabled: !!empToken,
-  })
-
-  const attMap = useMemo(() => {
-    const map: Record<number, string> = {}
-    for (const r of data?.monthRecords ?? []) {
-      const day = Number(String(r.date).slice(8, 10))
-      if (day) map[day] = r.status
-    }
-    return map
-  }, [data?.monthRecords])
+function EmployeeHomePageDesktop() {
+  const { employee } = useAuth()
+  const { data, isLoading, error, attMap } = useEmployeeDashboard()
 
   if (isLoading) return <LoadingState label="Loading home…" rows={5} />
   if (error) return <PageStack><Alert variant="danger">{(error as Error).message}</Alert></PageStack>

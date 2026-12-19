@@ -12,6 +12,8 @@ import { invalidateAfterAttendanceSettings } from '../../lib/invalidate'
 import type { AttendanceSetting } from '../../types'
 import { LeaveBonusRulesPanel } from './LeaveBonusRulesPanel'
 import { tenantQueryKey } from '../../lib/tenant-query'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { SettingsAttendanceMobileContent } from '../../mobile/app/admin/SettingsAttendanceMobileContent'
 
 const CALC_TYPES = [
   { value: 'present', label: 'Present — no deduction' },
@@ -55,6 +57,10 @@ function fromSetting(s: AttendanceSetting): FormState {
 }
 
 export function SettingsPage() {
+  return <NativePageSwitch mobile={SettingsAttendanceMobileContent} desktop={SettingsPageDesktop} />
+}
+
+function SettingsPageDesktop() {
   const { admin, adminToken } = useAuth()
   const qc = useQueryClient()
   const [editingId, setEditingId] = useState<string | null>(null)

@@ -4,8 +4,14 @@ import {
 import { PageHeader, PageStack, PageSticky } from '../../../components/ui'
 import { SettingsNavRow } from '../../../components/settings/SettingsNavRow'
 import { isNativeApp } from '../../../lib/platform'
+import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
+import { SettingsHubMobileContent } from '../../../mobile/app/admin/SettingsHubMobileContent'
 
 export function AdminSettingsHubPage() {
+  return <NativePageSwitch mobile={SettingsHubMobileContent} desktop={AdminSettingsHubPageDesktop} />
+}
+
+function AdminSettingsHubPageDesktop() {
   const native = isNativeApp()
 
   return (

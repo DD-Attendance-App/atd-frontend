@@ -11,6 +11,8 @@ import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from 
 import { apiDelete, apiFetch, apiGet, apiPatch, apiPost } from '../../lib/api'
 import { invalidateAfterWarehouse } from '../../lib/invalidate'
 import { tenantQueryKey } from '../../lib/tenant-query'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { OrganizationMobileContent } from '../../mobile/app/admin/OrganizationMobileContent'
 
 type Warehouse = {
   id: string
@@ -56,6 +58,10 @@ const EMPTY_USER: UserForm = {
 }
 
 export function OrganizationPage() {
+  return <NativePageSwitch mobile={OrganizationMobileContent} desktop={OrganizationPageDesktop} />
+}
+
+function OrganizationPageDesktop() {
   const { admin, adminToken } = useAuth()
   const qc = useQueryClient()
   const [tab, setTab] = useState<'team' | 'warehouses'>('team')

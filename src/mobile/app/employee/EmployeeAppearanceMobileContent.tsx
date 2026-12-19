@@ -1,0 +1,1 @@
+export { AppearanceMobileContent as EmployeeAppearanceMobileContent } from '../admin/AppearanceMobileContent'

@@ -6,7 +6,14 @@ import { fetchReleaseManifest, type ReleaseManifest } from '../../../lib/release
 import { getInstalledAppVersion, isAndroidInAppUpdatesEnabled } from '../../../lib/releases/update-service'
 import { isNativeApp } from '../../../lib/platform'
 
+import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
+import { EmployeeAboutMobileContent } from '../../../mobile/app/employee/EmployeeAboutMobileContent'
+
 export function EmployeeAboutPage() {
+  return <NativePageSwitch mobile={EmployeeAboutMobileContent} desktop={EmployeeAboutPageDesktop} />
+}
+
+function EmployeeAboutPageDesktop() {
   const [installed, setInstalled] = useState<{ versionName: string; versionCode: number } | null>(null)
   const [manifest, setManifest] = useState<ReleaseManifest | null>(null)
   const [error, setError] = useState('')
