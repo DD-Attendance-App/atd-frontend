@@ -5,6 +5,7 @@ import { Alert, LoadingState, PageStack } from '../../components/ui'
 import { formatCurrency, formatDateLong, monthLabel } from '../../lib/format'
 import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
 import { EmployeeHomeMobileContent } from '../../mobile/app/employee/EmployeeHomeMobileContent'
+import { SelfAttendanceActions } from '../../components/employee/SelfAttendanceActions'
 import { useEmployeeDashboard } from './home/useEmployeeDashboard'
 
 const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
@@ -68,6 +69,7 @@ function EmployeeHomePageDesktop() {
 
   return (
     <PageStack className="emp-home">
+      <SelfAttendanceActions />
       <section className="emp-hero">
         <div className="emp-hero__top">
           <div className="emp-hero__avatar" aria-hidden>{initials(emp.name)}</div>

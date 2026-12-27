@@ -26,6 +26,9 @@ const config: CapacitorConfig = {
     StatusBar: {
       style: 'DEFAULT',
     },
+    PushNotifications: {
+      presentationOptions: ['badge', 'sound', 'alert'],
+    },
   },
 }
 

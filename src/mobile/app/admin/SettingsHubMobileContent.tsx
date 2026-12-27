@@ -1,5 +1,5 @@
 import {
-  Building2, CalendarCheck, ClipboardList, Info, LogOut, Palette, Shield, User,
+  Building2, CalendarCheck, Clock, ClipboardList, Info, LogOut, Palette, Shield, User,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
@@ -27,7 +27,11 @@ export function SettingsHubMobileContent() {
       <SettingsSection title="Workspace">
         <SettingsNavMobile to="/admin/organization" icon={<Building2 size={18} />} title="Company & sites" description="Sites, members, structure" />
         <SettingsNavMobile to="/admin/settings/attendance" icon={<ClipboardList size={18} />} title="Attendance types" description="Codes, colors, salary rules" />
+        <SettingsNavMobile to="/admin/settings/automation" icon={<CalendarCheck size={18} />} title="Attendance automation" description="Self-mark, calendar, reminders" />
+        <SettingsNavMobile to="/admin/settings/workforce" icon={<Clock size={18} />} title="Workforce management" description="Shifts, leave, overtime" />
         <SettingsNavMobile to="/admin/settings/leave-bonus" icon={<Shield size={18} />} title="Leave bonus rules" description="Thresholds and compute" />
+        <SettingsNavMobile to="/admin/settings/company-branding" icon={<Building2 size={18} />} title="Company & payslips" description="Logo and business details" />
+        <SettingsNavMobile to="/admin/settings/audit" icon={<Shield size={18} />} title="Audit history" description="Tenant change log" />
       </SettingsSection>
       <SettingsSection title="Preferences">
         <SettingsNavMobile to="/admin/appearance" icon={<Palette size={18} />} title="Appearance" description="Theme, density, text size" />

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ClipboardList, Settings, Wallet } from 'lucide-react'
 import { formatCurrency, formatDateLong, monthLabel } from '../../../lib/format'
+import { SelfAttendanceActions } from '../../../components/employee/SelfAttendanceActions'
 import { useEmployeeDashboard } from '../../../pages/employee/home/useEmployeeDashboard'
 import { MonthAttendanceCalendar } from '../../components/MonthAttendanceCalendar'
 import { M3Block, M3Card, M3Div, M3Muted, M3Row, M3Small, ProgressRing } from '../../components/ui-helpers'
@@ -40,6 +41,8 @@ export function EmployeeHomeMobileContent() {
       <M3Muted>{formatDateLong(data?.today ?? new Date().toISOString().slice(0, 10))}</M3Muted>
       <h2 className="m3-screen-h1" style={{ marginBottom: 4 }}>{greeting}, {emp.name.split(' ')[0]}</h2>
       <M3Muted style={{ marginBottom: 14 }}>{emp.emp_code} · {monthLabel(month, year)}</M3Muted>
+
+      <SelfAttendanceActions compact />
 
       <M3Div className="m3-surface-card" style={{ display: 'flex', gap: 16, alignItems: 'center', marginBottom: 12 }}>
         <ProgressRing

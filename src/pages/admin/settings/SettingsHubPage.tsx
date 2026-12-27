@@ -1,5 +1,5 @@
 import {
-  Building2, CalendarCheck, ClipboardList, Info, LogOut, Palette, Shield, User,
+  Building2, CalendarCheck, Clock, ClipboardList, Info, LogOut, Palette, Shield, User,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
@@ -39,7 +39,11 @@ function AdminSettingsHubPageDesktop() {
         <h2 className="settings-hub-section__title">Workspace</h2>
         <SettingsNavRow to="/admin/organization" icon={<Building2 size={18} />} title="Company & sites" description="Sites, members, structure" />
         <SettingsNavRow to="/admin/settings/attendance" icon={<ClipboardList size={18} />} title="Attendance types" description="Codes, colors, salary rules" />
+        <SettingsNavRow to="/admin/settings/automation" icon={<CalendarCheck size={18} />} title="Attendance automation" description="Self-mark, calendar, missing, reminders" />
+        <SettingsNavRow to="/admin/settings/workforce" icon={<Clock size={18} />} title="Workforce management" description="Shifts, hours, leave balances, overtime" />
         <SettingsNavRow to="/admin/settings/leave-bonus" icon={<Shield size={18} />} title="Leave bonus rules" description="Thresholds and compute" />
+        <SettingsNavRow to="/admin/settings/company-branding" icon={<Building2 size={18} />} title="Company & payslips" description="Logo, business info for PDF payslips" />
+        <SettingsNavRow to="/admin/settings/audit" icon={<Shield size={18} />} title="Audit history" description="Payroll, attendance, and settings changes" />
       </section>
 
       <section className="settings-hub-section">

@@ -21,7 +21,7 @@ export function SalaryDetailMobileContent() {
   const {
     salary, locked, perDayLabel, livePayable, liveBalance, monthAdvances,
     advForm, setAdvForm, showAdv, setShowAdv, addAdvMut, delAdvMut,
-    saveMut, finalizeMut, unfinalizeMut, msg, setMsg,
+    saveMut, finalizeMut, unfinalizeMut, msg, setMsg, downloadPayslip,
   } = d
 
   const stickyFooter = useMemo(() => (
@@ -73,7 +73,12 @@ export function SalaryDetailMobileContent() {
         <button type="button" className="m3-icon-btn" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={22} /></button>
       </M3Row>
       {msg && <p className="m3-field-hint" style={{ marginBottom: 8 }}>{msg}</p>}
-      {locked && <span className="m3-chip m3-chip--muted" style={{ marginBottom: 8 }}>Finalized</span>}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+        <button type="button" className="m3-btn m3-btn--tonal" onClick={() => void downloadPayslip(!locked)}>
+          Download payslip{locked ? '' : ' (draft)'}
+        </button>
+        {locked && <span className="m3-chip m3-chip--muted">Finalized</span>}
+      </div>
       <M3Div className="m3-surface-card" style={{ marginBottom: 12 }}>
         <M3Muted>Payable · {perDayLabel}</M3Muted>
         <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--m3-success)' }}>{fmtInr(livePayable)}</div>

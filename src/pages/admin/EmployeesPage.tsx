@@ -9,6 +9,7 @@ import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
 import { EmployeesMobileContent } from '../../mobile/app/admin/EmployeesMobileContent'
 import { EmployeesAdminSheets } from './employees/EmployeesAdminSheets'
 import { useAdminEmployeesPage } from './employees/useAdminEmployeesPage'
+import { useEmployeeBulkImport } from './employees/useEmployeeBulkImport'
 
 export function EmployeesPage() {
   return <NativePageSwitch mobile={EmployeesMobileContent} desktop={EmployeesPageDesktop} />
@@ -16,6 +17,7 @@ export function EmployeesPage() {
 
 function EmployeesPageDesktop() {
   const e = useAdminEmployeesPage()
+  const imp = useEmployeeBulkImport(() => void e.refetch())
 
   function ActionButtons({ emp, labeled = false }: { emp: Employee; labeled?: boolean }) {
     const busy = e.archiveMut.isPending && e.archiving?.id === emp.id
@@ -80,6 +82,13 @@ function EmployeesPageDesktop() {
                 <Archive size={14} />
                 Past / leave
               </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={imp.downloadTemplate}>
+                Import template
+              </button>
+              <label className="btn btn--ghost btn--sm" style={{ cursor: 'pointer' }}>
+                Import Excel
+                <input type="file" accept=".xlsx,.csv" hidden onChange={ev => { const f = ev.target.files?.[0]; if (f) void imp.onImportPreview(f) }} />
+              </label>
               <button type="button" className="btn btn--primary" onClick={e.openCreate}>
                 <Plus size={16} /> Add
               </button>
@@ -88,6 +97,7 @@ function EmployeesPageDesktop() {
         />
       </PageSticky>
 
+      {imp.importMsg && <Alert variant="ok">{imp.importMsg}</Alert>}
       {e.msg && (
         <Alert variant={/fail|error|Run migrations/i.test(e.msg) ? 'danger' : 'ok'}>{e.msg}</Alert>
       )}

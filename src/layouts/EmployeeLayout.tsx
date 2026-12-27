@@ -1,11 +1,14 @@
+import { useEffect } from 'react'
 import {
   CalendarCheck, CalendarDays, ClipboardList, Home, IndianRupee, LogOut, Settings, Wallet,
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { AccountAvatar } from '../components/ui/AccountAvatar'
+import { EmployeeNotificationBell } from '../components/NotificationCenter'
 import { useNativeSystemBars } from '../hooks/useNativeSystemBars'
 import { isNativeApp } from '../lib/platform'
+import { initAndroidPush } from '../lib/push-notifications'
 import { isNativeMobileV3 } from '../mobile/integration/useNativeMobileV3'
 import { EmployeeMobileLayout } from '../mobile/layouts/EmployeeMobileLayout'
 
@@ -23,10 +26,15 @@ export function EmployeeLayout() {
 }
 
 function EmployeeLayoutDesktop() {
-  const { employee, logout } = useAuth()
+  const { employee, empToken, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   useNativeSystemBars('on-dark-surface')
+
+  useEffect(() => {
+    if (!empToken || !isNativeApp()) return
+    void initAndroidPush({ audience: 'employee', authToken: empToken })
+  }, [empToken])
 
   async function onLogout() {
     await logout()
@@ -50,12 +58,15 @@ function EmployeeLayoutDesktop() {
             <div className="app-shell__brand-sub">Employee portal</div>
           </div>
         </NavLink>
-        <NavLink to="/employee/settings" className="app-shell__account-btn mobile-only" aria-label="Settings">
-          <AccountAvatar name={employee?.name} />
-        </NavLink>
-        <NavLink to="/employee/settings" className="btn btn--ghost btn--sm app-shell__icon-btn desktop-only" aria-label="Settings">
-          <Settings size={16} />
-        </NavLink>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <EmployeeNotificationBell />
+          <NavLink to="/employee/settings" className="app-shell__account-btn mobile-only" aria-label="Settings">
+            <AccountAvatar name={employee?.name} />
+          </NavLink>
+          <NavLink to="/employee/settings" className="btn btn--ghost btn--sm app-shell__icon-btn desktop-only" aria-label="Settings">
+            <Settings size={16} />
+          </NavLink>
+        </div>
       </header>
 
       <div className="app-shell__body">

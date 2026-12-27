@@ -29,6 +29,7 @@ export function EmployeeRequestsMobileContent() {
     request_type: 'leave',
     date_from: todayISO(),
     date_to: '',
+    leave_type_id: '',
     reason: '',
   })
   const [msg, setMsg] = useState('')
@@ -40,6 +41,17 @@ export function EmployeeRequestsMobileContent() {
     enabled: !!empToken,
   })
 
+  const wfQ = useQuery({
+    queryKey: ['emp-workforce-today'],
+    queryFn: () => apiGet<{
+      enabled: boolean
+      policy?: { leave_balance_enabled?: boolean }
+      leave_types?: Array<{ id: string; label: string }>
+      leave_balances?: Array<{ balance_days: number; leave_type_id: string }>
+    }>('/api/employee/workforce/today', empToken!),
+    enabled: !!empToken,
+  })
+
   const createMut = useMutation({
     mutationFn: () => apiPost('/api/employee/requests', {
       request_type: form.request_type,
@@ -47,6 +59,7 @@ export function EmployeeRequestsMobileContent() {
       date_to: form.date_to || null,
       requested_status: TYPE_STATUS[form.request_type] || null,
       reason: form.reason || null,
+      leave_type_id: form.leave_type_id || null,
     }, empToken!),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['emp-requests'] })
@@ -80,6 +93,30 @@ export function EmployeeRequestsMobileContent() {
             <option value="correction">Correction</option>
           </select>
         </div>
+        {wfQ.data?.enabled && wfQ.data.policy?.leave_balance_enabled
+          && ['leave', 'half_day'].includes(form.request_type)
+          && (wfQ.data.leave_types?.length ?? 0) > 0 && (
+          <div className="m3-field">
+            <label htmlFor="req-leave-type">Leave type</label>
+            <select
+              id="req-leave-type"
+              className="m3-select"
+              value={form.leave_type_id}
+              required
+              onChange={e => setForm(f => ({ ...f, leave_type_id: e.target.value }))}
+            >
+              <option value="">Select…</option>
+              {wfQ.data.leave_types!.map(lt => {
+                const bal = wfQ.data.leave_balances?.find(b => b.leave_type_id === lt.id)
+                return (
+                  <option key={lt.id} value={lt.id}>
+                    {lt.label}{bal != null ? ` (${bal.balance_days}d)` : ''}
+                  </option>
+                )
+              })}
+            </select>
+          </div>
+        )}
         <div className="m3-field">
           <label htmlFor="req-from">From date</label>
           <a className="m3-input-row" href={`#date-${form.date_from}`}>

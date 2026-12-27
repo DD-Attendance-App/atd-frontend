@@ -16,6 +16,8 @@ import { NativeMobileAppProvider } from '../integration/NativeMobileAppProvider'
 import { ADMIN_MORE_LINKS, ADMIN_TAB_NAV, adminActiveTab } from './adminMobileNav'
 import { initialsFromUser } from '../lib/initials'
 import { CompanySwitcher } from '../../components/CompanySwitcher'
+import { initAndroidPush } from '../../lib/push-notifications'
+import { isNativeApp } from '../../lib/platform'
 
 function AdminMobileLayoutInner() {
   const { admin, adminToken } = useAuth()
@@ -28,6 +30,11 @@ function AdminMobileLayoutInner() {
 
   useEffect(() => { setMoreOpen(false) }, [location.pathname])
   useModalNativeBack(moreOpen, () => setMoreOpen(false))
+
+  useEffect(() => {
+    if (!adminToken || !isNativeApp()) return
+    void initAndroidPush({ audience: 'admin', authToken: adminToken })
+  }, [adminToken])
 
   const pendingQ = useQuery({
     queryKey: tenantQueryKey(admin?.company_id, 'admin-requests', 'pending', activeWarehouseId),

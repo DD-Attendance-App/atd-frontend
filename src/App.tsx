@@ -40,6 +40,10 @@ const RequestsPage = lazy(() => import('./pages/admin/RequestsPage').then(m => (
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage').then(m => ({ default: m.SettingsPage })))
 const AdminSettingsHubPage = lazy(() => import('./pages/admin/settings/SettingsHubPage').then(m => ({ default: m.AdminSettingsHubPage })))
 const LeaveBonusSettingsPage = lazy(() => import('./pages/admin/settings/LeaveBonusSettingsPage').then(m => ({ default: m.LeaveBonusSettingsPage })))
+const AttendanceAutomationPage = lazy(() => import('./pages/admin/settings/AttendanceAutomationPage').then(m => ({ default: m.AttendanceAutomationPage })))
+const WorkforceSettingsPage = lazy(() => import('./pages/admin/settings/WorkforceSettingsPage').then(m => ({ default: m.WorkforceSettingsPage })))
+const CompanyBrandingPage = lazy(() => import('./pages/admin/settings/CompanyBrandingPage').then(m => ({ default: m.CompanyBrandingPage })))
+const AuditLogPage = lazy(() => import('./pages/admin/settings/AuditLogPage').then(m => ({ default: m.AuditLogPage })))
 const AdminAboutAndUpdatesPage = lazy(() => import('./pages/admin/settings/AboutAndUpdatesPage').then(m => ({ default: m.AdminAboutAndUpdatesPage })))
 const AdminProfilePage = lazy(() => import('./pages/admin/settings/ProfilePage').then(m => ({ default: m.AdminProfilePage })))
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage').then(m => ({ default: m.ReportsPage })))
@@ -144,7 +148,11 @@ export default function App() {
                     <Route path="appearance" element={<L><AppearancePage /></L>} />
                     <Route path="settings" element={<L><AdminSettingsHubPage /></L>} />
                     <Route path="settings/attendance" element={<L><SettingsPage /></L>} />
+                    <Route path="settings/automation" element={<L><AttendanceAutomationPage /></L>} />
+                    <Route path="settings/workforce" element={<L><WorkforceSettingsPage /></L>} />
                     <Route path="settings/leave-bonus" element={<L><LeaveBonusSettingsPage /></L>} />
+                    <Route path="settings/company-branding" element={<L><CompanyBrandingPage /></L>} />
+                    <Route path="settings/audit" element={<L><AuditLogPage /></L>} />
                     <Route path="settings/about" element={<L><AdminAboutAndUpdatesPage /></L>} />
                     <Route path="settings/updates" element={<Navigate to="/admin/settings/about" replace />} />
                     <Route path="settings/profile" element={<L><AdminProfilePage /></L>} />

@@ -48,10 +48,14 @@ export function AttendancePage() {
 
 function AttendancePageDesktop() {
   const [date, setDate] = useState(todayISO())
+  const [rangeFrom, setRangeFrom] = useState('')
+  const [rangeTo, setRangeTo] = useState('')
+  const [rangeStatus, setRangeStatus] = useState('P')
+  const [rangeMsg, setRangeMsg] = useState('')
   const register = useAttendanceRegister(date)
   const {
     employees: activeEmps, settings: activeSettings, warehouseLabel, statusFor, dirtyCount, draft,
-    marked, markAll, clearDraft, pending, canEdit, save, loading,
+    marked, markAll, clearDraft, pending, canEdit, save, loading, applyDateRange,
   } = register
   const cycleCodes = useMemo(() => buildCycle(activeSettings), [activeSettings])
 
@@ -109,6 +113,30 @@ function AttendancePageDesktop() {
               className="btn btn--ghost date-input"
               aria-label="Attendance date"
             />
+          </div>
+        </div>
+
+        {rangeMsg && <div className={`alert ${/fail|error|conflict/i.test(rangeMsg) ? 'alert--danger' : 'alert--ok'}`}>{rangeMsg}</div>}
+        <div className="panel desktop-only" style={{ marginBottom: 12, padding: 12 }}>
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>Date range (unprotected employees on this site)</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' }}>
+            <label className="field"><span>From</span><input type="date" value={rangeFrom} onChange={e => setRangeFrom(e.target.value)} /></label>
+            <label className="field"><span>To</span><input type="date" value={rangeTo} onChange={e => setRangeTo(e.target.value)} /></label>
+            <label className="field"><span>Status</span>
+              <select value={rangeStatus} onChange={e => setRangeStatus(e.target.value)}>
+                {activeSettings.filter(s => s.is_active).map(s => <option key={s.code} value={s.code}>{s.code}</option>)}
+              </select>
+            </label>
+            <button type="button" className="btn btn--secondary btn--sm" disabled={!canEdit || !rangeFrom || !rangeTo || pending}
+              onClick={() => void applyDateRange(rangeFrom, rangeTo, rangeStatus).then(res => {
+                if (!res) return
+                const failed = res.results.filter(r => !r.ok)
+                setRangeMsg(failed.length
+                  ? `Applied ${res.summary.succeeded}/${res.summary.days} days. ${failed.length} failed (revision or payroll lock). ${res.retry_hint ?? ''}`
+                  : `Applied ${res.summary.succeeded} days successfully.`)
+              }).catch((e: Error) => setRangeMsg(e.message))}>
+              Apply range
+            </button>
           </div>
         </div>
 

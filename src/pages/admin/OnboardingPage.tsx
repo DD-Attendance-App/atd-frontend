@@ -33,9 +33,9 @@ function OnboardingPageDesktop() {
       }
     >
       <ul className="auth-onboard-checklist">
-        <li><CheckCircle2 size={16} color="var(--green-primary)" /> Isolated company · fresh employees &amp; attendance</li>
+        <li><CheckCircle2 size={16} color="var(--green-primary)" /> Isolated company · attendance types provisioned</li>
+        <li><CheckCircle2 size={16} color="var(--green-primary)" /> Weekly offs &amp; holiday calendar ready</li>
         <li><CheckCircle2 size={16} color="var(--green-primary)" /> You are the owner · add managers later</li>
-        <li><CheckCircle2 size={16} color="var(--green-primary)" /> Takes under a minute</li>
       </ul>
 
       <form onSubmit={o.onSubmit} noValidate>
@@ -89,6 +89,38 @@ function OnboardingPageDesktop() {
           </div>
           {o.fieldErrors.code && <p className="field-error" role="alert">{o.fieldErrors.code}</p>}
         </div>
+
+        <div className="auth-field">
+          <label htmlFor="ob-wo">Default weekly off</label>
+          <select id="ob-wo" value={o.weeklyOff} onChange={e => o.setWeeklyOff(Number(e.target.value))}>
+            {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((label, i) => (
+              <option key={label} value={i}>{label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="auth-field">
+          <label htmlFor="ob-days">Salary working days (divisor)</label>
+          <input
+            id="ob-days"
+            type="number"
+            min={1}
+            max={31}
+            value={o.workingDays}
+            onChange={e => o.setWorkingDays(Number(e.target.value) || 26)}
+          />
+        </div>
+        <label className="auth-field" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="checkbox" checked={o.seedHolidays} onChange={e => o.setSeedHolidays(e.target.checked)} />
+          Seed India national holidays
+        </label>
+        <label className="auth-field" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="checkbox" checked={o.selfAttendance} onChange={e => o.setSelfAttendance(e.target.checked)} />
+          Enable employee self-attendance (approval required)
+        </label>
+        <label className="auth-field" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="checkbox" checked={o.checkIn} onChange={e => o.setCheckIn(e.target.checked)} />
+          Enable check-in / check-out
+        </label>
 
         {o.error && <div className="alert alert--danger">{o.error}</div>}
 

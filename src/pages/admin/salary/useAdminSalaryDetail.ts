@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
-import { ApiError, apiDelete, apiGet, apiPost } from '../../../lib/api'
+import { ApiError, apiDelete, apiDownload, apiGet, apiPost } from '../../../lib/api'
 import { invalidateAfterSalary } from '../../../lib/invalidate'
 import { todayISO } from '../../../lib/format'
 import type { SalaryCalculation } from '../../../types'
@@ -77,6 +77,16 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
 
   function refresh() {
     void invalidateAfterSalary(qc)
+  }
+
+  async function downloadPayslip(draft = false) {
+    if (!adminToken) return
+    const qs = `month=${month}&year=${year}${draft ? '&draft=true' : ''}`
+    await apiDownload(
+      `/api/admin/payslips/${empId}.pdf?${qs}`,
+      adminToken,
+      `payslip_${empId}_${year}-${month}.pdf`,
+    )
   }
 
   function savePayload(): SavePayload {
@@ -199,5 +209,6 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
     unfinalizeMut,
     delAdvMut,
     adminToken,
+    downloadPayslip,
   }
 }

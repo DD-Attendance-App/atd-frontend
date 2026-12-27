@@ -15,6 +15,11 @@ export function useAdminOnboarding() {
   const [company, setCompany] = useState('')
   const [siteName, setSiteName] = useState('')
   const [code, setCode] = useState('')
+  const [weeklyOff, setWeeklyOff] = useState(0)
+  const [workingDays, setWorkingDays] = useState(26)
+  const [selfAttendance, setSelfAttendance] = useState(true)
+  const [checkIn, setCheckIn] = useState(false)
+  const [seedHolidays, setSeedHolidays] = useState(true)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
@@ -35,6 +40,12 @@ export function useAdminOnboarding() {
           company_name: company.trim(),
           site_name: siteName.trim(),
           code: cleanCode,
+          weekly_off_weekday: weeklyOff,
+          salary_working_days: workingDays,
+          timezone: 'Asia/Kolkata',
+          seed_india_holidays: seedHolidays,
+          self_attendance_enabled: selfAttendance,
+          check_in_enabled: checkIn,
         },
         adminToken!,
       )
@@ -69,6 +80,16 @@ export function useAdminOnboarding() {
     setSiteName,
     code,
     setCode,
+    weeklyOff,
+    setWeeklyOff,
+    workingDays,
+    setWorkingDays,
+    selfAttendance,
+    setSelfAttendance,
+    checkIn,
+    setCheckIn,
+    seedHolidays,
+    setSeedHolidays,
     error,
     fieldErrors,
     setFieldErrors,

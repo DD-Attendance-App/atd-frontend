@@ -3,12 +3,14 @@ import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { formatCurrency } from '../../../lib/format'
 import { EmployeesAdminSheets } from '../../../pages/admin/employees/EmployeesAdminSheets'
 import { useAdminEmployeesPage } from '../../../pages/admin/employees/useAdminEmployeesPage'
+import { useEmployeeBulkImport } from '../../../pages/admin/employees/useEmployeeBulkImport'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
 import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 export function EmployeesMobileContent() {
   const e = useAdminEmployeesPage()
+  const imp = useEmployeeBulkImport(() => void e.refetch())
   useMobileChrome({
     title: e.showArchive ? 'Past employees' : 'Employees',
     subtitle: `${e.employees.length} active · ${e.warehouseLabel}`,
@@ -33,10 +35,16 @@ export function EmployeesMobileContent() {
     <>
       <M3Row gap={8} style={{ marginBottom: 12 }}>
         <button type="button" className="m3-btn m3-btn--tonal" style={{ flex: 1 }} onClick={() => e.setShowArchive(true)}>Past / leave</button>
+        <button type="button" className="m3-btn m3-btn--tonal" style={{ flex: 1 }} onClick={imp.downloadTemplate}>Template</button>
+        <label className="m3-btn m3-btn--tonal" style={{ flex: 1, cursor: 'pointer', justifyContent: 'center' }}>
+          Import
+          <input type="file" accept=".xlsx,.csv" hidden onChange={ev => { const f = ev.target.files?.[0]; if (f) void imp.onImportPreview(f) }} />
+        </label>
         <button type="button" className="m3-btn m3-btn--primary" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }} onClick={e.openCreate}>
           <Plus size={18} /> Add
         </button>
       </M3Row>
+      {imp.importMsg && <p className="m3-field-hint m3-field-hint--ok" style={{ marginBottom: 8 }}>{imp.importMsg}</p>}
       {e.msg && <p className={`m3-field-hint${/fail|error/i.test(e.msg) ? ' m3-field-hint--error' : ' m3-field-hint--ok'}`} style={{ marginBottom: 8 }}>{e.msg}</p>}
       <div className="m3-input-row" style={{ marginBottom: 12 }}>
         <Search size={18} color="var(--m3-text-muted)" />

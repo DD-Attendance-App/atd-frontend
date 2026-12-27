@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { monthLabel } from '../../../lib/format'
+import { useAuth } from '../../../auth/AuthContext'
+import { apiDownload } from '../../../lib/api'
 import { useAdminSalaryList } from '../../../pages/admin/salary/useAdminSalaryList'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Money, M3Muted, M3Row, fmtInr } from '../../components/ui-helpers'
@@ -11,6 +13,7 @@ function chipClass(tone: 'success' | 'warn' | 'info') {
 }
 
 export function SalaryMobileContent() {
+  const { adminToken } = useAuth()
   const s = useAdminSalaryList()
   useMobileChrome({ title: 'Salary', subtitle: s.warehouseLabel })
 
@@ -21,6 +24,12 @@ export function SalaryMobileContent() {
 
   return (
     <>
+      {adminToken && (
+        <button type="button" className="m3-btn m3-btn--tonal" style={{ marginBottom: 8, width: '100%' }}
+          onClick={() => void apiDownload(`/api/admin/payslips/bulk.zip?month=${s.month}&year=${s.year}`, adminToken, `payslips_${s.year}-${s.month}.zip`)}>
+          Download payslip ZIP
+        </button>
+      )}
       <M3Row justify="center" gap={12} style={{ marginBottom: 12 }}>
         <button type="button" className="m3-icon-btn" aria-label="Previous month" onClick={() => s.shift(-1)}><ChevronLeft size={22} /></button>
         <span style={{ fontWeight: 800 }}>{monthLabel(s.month, s.year)}</span>

@@ -172,12 +172,41 @@ export function useAttendanceRegister(date: string, enabled = true) {
     }
   }
 
+  async function applyDateRange(from: string, to: string, status: string) {
+    if (!writable || !adminToken) return null
+    const targets = employees.filter(e => !e.protected)
+    if (!targets.length) {
+      return {
+        summary: { days: 0, succeeded: 0, failed: 0 },
+        results: [] as { date: string; ok: boolean; error?: string }[],
+        retry_hint: null,
+      }
+    }
+    const changes = targets.map(e => ({
+      employee_id: e.id,
+      op: 'set' as const,
+      status,
+      expected: null as string | null,
+    }))
+    const res = await apiFetch<{
+      results: { date: string; ok: boolean; error?: string }[]
+      summary: { days: number; succeeded: number; failed: number }
+      retry_hint: string | null
+    }>('/api/admin/attendance/range', {
+      ...options,
+      method: 'POST',
+      body: JSON.stringify({ date_from: from, date_to: to, warehouse_id: warehouse, changes }),
+    })
+    void invalidateAfterAttendance(qc)
+    return res
+  }
+
   return {
     employees, settings, warehouseLabel, draft, dirtyCount: edits.length, statusFor,
     marked: employees.filter(e => statusFor(e.id)).length,
     pending, loading: canRead && query.isLoading, canEdit: writable && !review,
     error: !canRead || query.isError ? incomplete : '',
-    reload: () => query.refetch(), cycle, markAll, clearDraft, save,
+    reload: () => query.refetch(), cycle, markAll, clearDraft, save, applyDateRange,
     msg: state.msg, ok: state.ok, holidays, acceptLatest, blocked,
     review: review ? edits.map(({ original, value }) => {
       const latest = byId.get(original.id)

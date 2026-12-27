@@ -33,6 +33,29 @@ function OnboardingMobileBody() {
           <div className="m3-input-row"><input id="onb-code" value={o.code} onChange={e => o.setCode(e.target.value.toUpperCase())} placeholder="HQ" maxLength={12} /></div>
           {o.fieldErrors.code && <p className="m3-field-hint m3-field-hint--error">{o.fieldErrors.code}</p>}
         </div>
+        <div className="m3-field">
+          <label htmlFor="onb-wo">Weekly off</label>
+          <select id="onb-wo" value={o.weeklyOff} onChange={e => o.setWeeklyOff(Number(e.target.value))}>
+            {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((label, i) => (
+              <option key={label} value={i}>{label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="m3-field">
+          <label htmlFor="onb-days">Salary working days</label>
+          <div className="m3-input-row">
+            <input id="onb-days" type="number" min={1} max={31} value={o.workingDays} onChange={e => o.setWorkingDays(Number(e.target.value) || 26)} />
+          </div>
+        </div>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+          <input type="checkbox" checked={o.seedHolidays} onChange={e => o.setSeedHolidays(e.target.checked)} /> Seed India holidays
+        </label>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+          <input type="checkbox" checked={o.selfAttendance} onChange={e => o.setSelfAttendance(e.target.checked)} /> Self-attendance (approval)
+        </label>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, marginBottom: 8 }}>
+          <input type="checkbox" checked={o.checkIn} onChange={e => o.setCheckIn(e.target.checked)} /> Check-in / check-out
+        </label>
         <button type="submit" className={`m3-btn m3-btn--primary${o.createMut.isPending ? ' is-loading' : ''}`} disabled={o.createMut.isPending}>
           {o.createMut.isPending && <Spinner size={16} />}
           <Building2 size={18} /> Create workspace

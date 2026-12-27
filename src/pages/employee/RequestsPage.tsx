@@ -21,6 +21,7 @@ const TYPE_STATUS: Record<string, string> = {
   half_day: 'H',
   ot_claim: 'OT',
   correction: 'P',
+  self_mark: 'P',
 }
 
 import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
@@ -38,6 +39,7 @@ function EmployeeRequestsPageDesktop() {
     date_from: todayISO(),
     date_to: '',
     requested_status: 'L',
+    leave_type_id: '',
     reason: '',
   })
   const [msg, setMsg] = useState('')
@@ -49,6 +51,17 @@ function EmployeeRequestsPageDesktop() {
     enabled: !!empToken,
   })
 
+  const wfQ = useQuery({
+    queryKey: ['emp-workforce-today'],
+    queryFn: () => apiGet<{
+      enabled: boolean
+      policy?: { leave_balance_enabled?: boolean }
+      leave_types?: Array<{ id: string; label: string; code: string }>
+      leave_balances?: Array<{ balance_days: number; leave_type_id: string }>
+    }>('/api/employee/workforce/today', empToken!),
+    enabled: !!empToken,
+  })
+
   const createMut = useMutation({
     mutationFn: () => apiPost('/api/employee/requests', {
       request_type: form.request_type,
@@ -56,6 +69,7 @@ function EmployeeRequestsPageDesktop() {
       date_to: form.date_to || null,
       requested_status: form.requested_status || TYPE_STATUS[form.request_type] || null,
       reason: form.reason || null,
+      leave_type_id: form.leave_type_id || null,
     }, empToken!),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['emp-requests'] })
@@ -111,6 +125,29 @@ function EmployeeRequestsPageDesktop() {
               value={form.date_to}
               onChange={iso => setForm(f => ({ ...f, date_to: iso }))}
             />
+          )}
+          {wfQ.data?.enabled && wfQ.data.policy?.leave_balance_enabled
+            && ['leave', 'half_day'].includes(form.request_type)
+            && (wfQ.data.leave_types?.length ?? 0) > 0 && (
+            <div className="field">
+              <label htmlFor="emp-leave-type">Leave type</label>
+              <select
+                id="emp-leave-type"
+                value={form.leave_type_id}
+                onChange={e => setForm(f => ({ ...f, leave_type_id: e.target.value }))}
+                required
+              >
+                <option value="">Select…</option>
+                {wfQ.data.leave_types!.map(lt => {
+                  const bal = wfQ.data.leave_balances?.find(b => b.leave_type_id === lt.id)
+                  return (
+                    <option key={lt.id} value={lt.id}>
+                      {lt.label} {bal != null ? `(${bal.balance_days}d)` : ''}
+                    </option>
+                  )
+                })}
+              </select>
+            </div>
           )}
           {(form.request_type === 'correction' || form.request_type === 'ot_claim') && (
             <div className="field">

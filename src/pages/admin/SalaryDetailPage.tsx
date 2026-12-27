@@ -24,7 +24,7 @@ function SalaryDetailPageDesktop() {
     salary, isLoading, error, locked, perDayLabel,
     baseSalary, setBaseSalary, extraWork, setExtraWork, otherDed, setOtherDed, paid, setPaid,
     extra, ded, livePayable, liveBalance,
-    msg, setMsg, saveMut, finalizeMut, unfinalizeMut, delAdvMut,
+    msg, setMsg, saveMut, finalizeMut, unfinalizeMut, delAdvMut, downloadPayslip,
   } = d
   const {
     monthAdvances, advForm, setAdvForm, showAdv, setShowAdv, addAdvMut,
@@ -53,6 +53,9 @@ function SalaryDetailPageDesktop() {
       )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <button type="button" className="btn btn--secondary btn--sm" onClick={() => void downloadPayslip(!locked)}>
+          Download payslip{locked ? '' : ' (draft)'}
+        </button>
         {locked && <span className="badge badge--muted">Finalized</span>}
         <span className="badge badge--ok">{salary.presentDays} Present</span>
         {salary.absentDays > 0 && <span className="badge badge--danger">{salary.absentDays} Absent</span>}

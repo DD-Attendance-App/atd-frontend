@@ -1,5 +1,8 @@
+import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import { isNativeApp } from '../../lib/platform'
+import { initAndroidPush } from '../../lib/push-notifications'
 import { MobileShell } from '../components/MobileShell'
 import { MobileChromeProvider, useMobileChromeState } from '../integration/MobileChromeContext'
 import { MobileRouteErrorBoundary } from '../integration/MobileRouteErrorBoundary'
@@ -8,10 +11,15 @@ import { EMPLOYEE_TAB_NAV } from './employeeMobileNav'
 import { initialsFromUser } from '../lib/initials'
 
 function EmployeeMobileLayoutInner() {
-  const { employee } = useAuth()
+  const { employee, empToken } = useAuth()
   const location = useLocation()
   const chrome = useMobileChromeState()
   const wh = employee?.warehouse?.name ?? employee?.warehouse_name ?? 'Workspace'
+
+  useEffect(() => {
+    if (!empToken || !isNativeApp()) return
+    void initAndroidPush({ audience: 'employee', authToken: empToken })
+  }, [empToken])
 
   return (
     <NativeMobileAppProvider>

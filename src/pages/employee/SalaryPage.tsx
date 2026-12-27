@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
-import { apiGet } from '../../lib/api'
+import { apiDownload, apiGet } from '../../lib/api'
 import { employeeQueryKey } from '../../lib/tenant-query'
 import { formatCurrency, monthLabel } from '../../lib/format'
 import { perDayLabel } from '../../lib/salary-display'
@@ -45,7 +45,11 @@ function EmployeeSalaryPageDesktop() {
           title="My salary"
           subtitle="Payable · additional work · advances"
           actions={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn--secondary btn--sm" disabled={!s?.isFinalized} title={s?.isFinalized ? '' : 'Available after payroll is finalized'}
+                onClick={() => empToken && void apiDownload(`/api/employee/payslip.pdf?month=${month}&year=${year}`, empToken, `payslip_${year}-${month}.pdf`)}>
+                PDF payslip
+              </button>
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(-1)} aria-label="Prev">
                 <ChevronLeft size={18} />
               </button>

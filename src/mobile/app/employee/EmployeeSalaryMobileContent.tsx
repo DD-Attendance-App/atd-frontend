@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../../../auth/AuthContext'
-import { apiGet } from '../../../lib/api'
+import { apiDownload, apiGet } from '../../../lib/api'
 import { employeeQueryKey } from '../../../lib/tenant-query'
 import { formatCurrency, monthLabel } from '../../../lib/format'
 import { employeeSalaryBreakdown } from '../../../lib/salary-display'
@@ -47,7 +47,18 @@ export function EmployeeSalaryMobileContent() {
       </M3Row>
       {!s ? <div className="m3-empty">No salary record for this month yet.</div> : (
         <>
-          {s.isFinalized && <span className="m3-chip m3-chip--muted" style={{ marginBottom: 8 }}>Finalized</span>}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+            {s.isFinalized && empToken && (
+              <button type="button" className="m3-btn m3-btn--tonal" onClick={() => void apiDownload(
+                `/api/employee/payslip.pdf?month=${month}&year=${year}`,
+                empToken,
+                `payslip_${year}-${month}.pdf`,
+              )}>
+                PDF payslip
+              </button>
+            )}
+            {s.isFinalized && <span className="m3-chip m3-chip--muted">Finalized</span>}
+          </div>
           <M3Div className="m3-surface-card" style={{ marginBottom: 12 }}>
             <M3Small>Net payable</M3Small>
             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--m3-success)' }}>{formatCurrency(s.payableAmount)}</div>

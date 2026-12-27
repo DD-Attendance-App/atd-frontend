@@ -5,12 +5,15 @@ import { formatCurrency, monthLabel } from '../../lib/format'
 import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
 import { SalaryMobileContent } from '../../mobile/app/admin/SalaryMobileContent'
 import { useAdminSalaryList } from './salary/useAdminSalaryList'
+import { useAuth } from '../../auth/AuthContext'
+import { apiDownload } from '../../lib/api'
 
 export function SalaryPage() {
   return <NativePageSwitch mobile={SalaryMobileContent} desktop={SalaryPageDesktop} />
 }
 
 function SalaryPageDesktop() {
+  const { adminToken } = useAuth()
   const {
     month, year, shift, warehouseLabel, data, isLoading, error, statusOf,
   } = useAdminSalaryList()
@@ -22,7 +25,11 @@ function SalaryPageDesktop() {
           title="Salary"
           subtitle={<>{warehouseLabel} · open a row for pay sheet, extras & advances</>}
           actions={
-            <div className="page-head__actions salary-month-nav">
+            <div className="page-head__actions salary-month-nav" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <button type="button" className="btn btn--secondary btn--sm" disabled={!adminToken}
+                onClick={() => adminToken && void apiDownload(`/api/admin/payslips/bulk.zip?month=${month}&year=${year}`, adminToken, `payslips_${year}-${month}.zip`)}>
+                Bulk payslips (ZIP)
+              </button>
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(-1)} aria-label="Previous month">
                 <ChevronLeft size={18} />
               </button>

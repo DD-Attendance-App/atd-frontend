@@ -17,6 +17,8 @@ import { isNativeApp } from '../lib/platform'
 import { isNativeMobileV3 } from '../mobile/integration/useNativeMobileV3'
 import { AdminMobileLayout } from '../mobile/layouts/AdminMobileLayout'
 import { CompanySwitcher } from '../components/CompanySwitcher'
+import { AdminNotificationBell } from '../components/NotificationCenter'
+import { initAndroidPush } from '../lib/push-notifications'
 
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean }
 
@@ -72,6 +74,11 @@ function AdminLayoutInner() {
   useEffect(() => { setMoreOpen(false) }, [location.pathname])
   useModalNativeBack(moreOpen, () => setMoreOpen(false))
 
+  useEffect(() => {
+    if (!adminToken || !isNativeApp()) return
+    void initAndroidPush({ audience: 'admin', authToken: adminToken })
+  }, [adminToken])
+
   const pendingQ = useQuery({
     queryKey: tenantQueryKey(admin?.company_id, 'admin-requests', 'pending', activeWarehouseId),
     queryFn: () => {
@@ -122,6 +129,7 @@ function AdminLayoutInner() {
           </div>
         </NavLink>
         <div className="app-shell__top-tools">
+          <AdminNotificationBell />
           <CompanySwitcher className="desktop-only" compact />
           {warehouses.length > 0 && (
             <select
