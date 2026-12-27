@@ -13,11 +13,9 @@ import {
 import { EXPECTED_PACKAGE_NAME } from '../../../lib/releases/manifest'
 import { isNativeApp } from '../../../lib/platform'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
-import { formatMobileBuildInfo, MOBILE_BUILD_INFO } from '../../lib/build-info'
 import { M3Div, M3Muted } from '../../components/ui-helpers'
 
 const WEB_VERSION = import.meta.env.VITE_APP_VERSION ?? import.meta.env.PACKAGE_VERSION ?? 'web'
-const IS_DEV_CHANNEL = import.meta.env.DEV || MOBILE_BUILD_INFO.mode === 'mobile' || MOBILE_BUILD_INFO.mode === 'development'
 
 type Props = {
   settingsBackTo: string
@@ -167,13 +165,6 @@ export function AboutAndUpdatesMobileContent({ settingsBackTo }: Props) {
           </M3Muted>
         )}
       </M3Div>
-
-      {(IS_DEV_CHANNEL || import.meta.env.DEV) && native && (
-        <p className="m3-field-hint" data-testid="mobile-build-info">
-          Build: {formatMobileBuildInfo()}
-          {packageName ? ` · ${packageName}` : ''}
-        </p>
-      )}
 
       <M3Muted style={{ marginTop: 16, lineHeight: 1.5, fontSize: '0.75rem' }}>
         © {new Date().getFullYear()} Attivro. All rights reserved.

@@ -214,6 +214,12 @@
   padding-bottom: max(12px, var(--safe-bottom, 0px));
   padding-left: max(var(--m3-pad), var(--safe-left, 0px));
   padding-right: max(var(--m3-pad), var(--safe-right, 0px));
+  /* Sole auth scroll container — keep fields reachable above the soft keyboard. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: max(24px, var(--safe-bottom, 0px));
 }
 
 .attivro-mobile-app .m3-screen-h1 {

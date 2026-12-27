@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
 import { isNativeApp } from '../../../lib/platform'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
-import { formatMobileBuildInfo } from '../../lib/build-info'
 import { SettingsNavMobile, SettingsSection } from '../shared/SettingsNavMobile'
 
 export function SettingsHubMobileContent() {
@@ -42,11 +41,6 @@ export function SettingsHubMobileContent() {
       <button type="button" className="m3-btn m3-btn--tonal" style={{ marginTop: 8 }} onClick={() => void onSignOut()}>
         <LogOut size={18} /> Sign out
       </button>
-      {native && (
-        <p className="m3-field-hint" style={{ marginTop: 16 }} data-testid="mobile-build-info">
-          Build: {formatMobileBuildInfo()}
-        </p>
-      )}
     </>
   )
 }
