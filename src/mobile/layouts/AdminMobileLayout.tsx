@@ -15,6 +15,7 @@ import { MobileRouteErrorBoundary } from '../integration/MobileRouteErrorBoundar
 import { NativeMobileAppProvider } from '../integration/NativeMobileAppProvider'
 import { ADMIN_MORE_LINKS, ADMIN_TAB_NAV, adminActiveTab } from './adminMobileNav'
 import { initialsFromUser } from '../lib/initials'
+import { CompanySwitcher } from '../../components/CompanySwitcher'
 
 function AdminMobileLayoutInner() {
   const { admin, adminToken } = useAuth()
@@ -67,6 +68,8 @@ function AdminMobileLayoutInner() {
       : item,
   )
 
+  const companySwitch = <CompanySwitcher compact className="m3-wh-chip-wrap" />
+
   const warehouseSelect = warehouses.length > 0 ? (
     <select
       aria-label="Workspace"
@@ -90,7 +93,7 @@ function AdminMobileLayoutInner() {
         appNav={nav}
         showNav={!chrome.hideNav}
         warehouse={whName}
-        warehouseSelect={warehouseSelect}
+        warehouseSelect={<>{companySwitch}{warehouseSelect}</>}
         profileHref="/admin/settings/profile"
         avatarLabel={initialsFromUser(admin?.display_name, admin?.email)}
         subPage={isSubChrome ? { title: chrome.title!, subtitle: chrome.subtitle } : undefined}

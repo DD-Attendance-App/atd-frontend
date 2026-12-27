@@ -4,7 +4,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { apiGet } from '../../lib/api'
+import { employeeQueryKey } from '../../lib/tenant-query'
 import { formatCurrency, monthLabel } from '../../lib/format'
+import { perDayLabel } from '../../lib/salary-display'
 import type { SalaryCalculation } from '../../types'
 
 import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
@@ -15,17 +17,17 @@ export function EmployeeSalaryPage() {
 }
 
 function EmployeeSalaryPageDesktop() {
-  const { empToken } = useAuth()
+  const { empToken, employee } = useAuth()
   const [month, setMonth] = useState(() => new Date().getMonth() + 1)
   const [year, setYear] = useState(() => new Date().getFullYear())
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['emp-salary', month, year],
+    queryKey: employeeQueryKey(employee?.id, 'salary', month, year),
     queryFn: () => apiGet<{ salary: SalaryCalculation }>(
       `/api/employee/salary?month=${month}&year=${year}`,
       empToken!,
     ),
-    enabled: !!empToken,
+    enabled: !!empToken && !!employee?.id,
   })
 
   function shift(delta: number) {
@@ -61,6 +63,11 @@ function EmployeeSalaryPageDesktop() {
 
       {s && (
         <>
+          {s.isFinalized && (
+            <div style={{ marginBottom: 8 }}>
+              <span className="badge badge--muted">Finalized month</span>
+            </div>
+          )}
           <div className="emp-salary-hero">
             <div className="emp-salary-hero__label">Net payable · {monthLabel(month, year)}</div>
             <div className="emp-salary-hero__value">{formatCurrency(s.payableAmount)}</div>
@@ -73,7 +80,7 @@ function EmployeeSalaryPageDesktop() {
             <div className="panel__head">Monthly breakdown</div>
             <div className="panel__body" style={{ display: 'grid', gap: 10 }}>
               <Row label="Monthly salary" value={formatCurrency(s.employee.monthly_salary)} />
-              <Row label="Per day (÷26)" value={formatCurrency(s.perDay)} muted />
+              <Row label={perDayLabel(s.totalWorkingDays)} value={formatCurrency(s.perDay)} muted />
               <Row label={`Present (${s.presentDays}d)`} value={`${s.presentDays}`} />
               <Row label={`Absent (${s.absentDays}d)`} value={`−${formatCurrency(s.absentDeduction)}`} danger />
               <Row label={`Half day (${s.halfDays}d)`} value={`−${formatCurrency(s.halfdayDeduction)}`} danger />

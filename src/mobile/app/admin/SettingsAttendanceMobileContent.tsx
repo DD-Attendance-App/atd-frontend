@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Pencil, Plus, Power, Trash2 } from 'lucide-react'
 import { AttendanceSettingsSheets } from '../../../pages/admin/settings/AttendanceSettingsSheets'
 import { useAttendanceSettingsAdmin } from '../../../pages/admin/settings/useAttendanceSettingsAdmin'
+import { usePayrollSettings } from '../../../pages/admin/settings/usePayrollSettings'
 import { Spinner } from '../../../components/ui'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3List, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
@@ -9,6 +10,7 @@ import { MobileErrorBlock, MobileSettingsSkeleton } from '../shared/mobile-state
 
 export function SettingsAttendanceMobileContent() {
   const a = useAttendanceSettingsAdmin()
+  const payroll = usePayrollSettings()
   useMobileChrome({ title: 'Attendance types', subtitle: 'Codes, colors, salary rules' })
 
   if (a.isLoading) return <MobileSettingsSkeleton />
@@ -17,6 +19,24 @@ export function SettingsAttendanceMobileContent() {
   return (
     <>
       <Link to="/admin/settings" className="m3-btn m3-btn--ghost" style={{ width: 'auto', marginBottom: 12, minHeight: 36 }}>‹ Settings</Link>
+      <M3Small style={{ marginBottom: 8 }}>Payroll divisor (days per month)</M3Small>
+      <M3Row gap={8} style={{ marginBottom: 16, flexWrap: 'wrap' }}>
+        <input
+          type="number"
+          min={1}
+          max={31}
+          className="m3-input-row"
+          style={{ flex: 1, minWidth: 80 }}
+          value={payroll.draftValue}
+          onChange={e => payroll.setDraft(e.target.value)}
+        />
+        <button type="button" className="m3-btn m3-btn--primary" style={{ flex: '0 0 auto' }}
+          disabled={!payroll.dirty || payroll.saveMut.isPending}
+          onClick={() => payroll.saveMut.mutate()}>
+          {payroll.saveMut.isPending ? 'Saving…' : 'Save'}
+        </button>
+      </M3Row>
+      {payroll.msg && <p className="m3-field-hint" style={{ marginBottom: 12 }}>{payroll.msg}</p>}
       <M3Row gap={8} style={{ marginBottom: 12 }}>
         <button type="button" className="m3-btn m3-btn--primary" style={{ flex: 1 }} onClick={a.openCreate}><Plus size={18} /> Add type</button>
       </M3Row>

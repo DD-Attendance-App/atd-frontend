@@ -15,8 +15,15 @@ import { getAuthRedirectUrl } from '../lib/auth-redirect'
 import { isNativeApp } from '../lib/platform'
 import { openNativeGoogleOAuth } from '../lib/native-google-oauth'
 import { oauthRedirectUrl, supabase, supabaseConfigured } from '../lib/supabase'
+import {
+  readStoredCompanyId,
+  writeStoredCompanyId,
+} from '../lib/admin-company-preference'
+import { readEmployeeCompanyHint, setEmployeeCompanyHint } from '../lib/employee-company-hint'
 
 const EMP_TOKEN_KEY = 'atd-emp-token'
+/** Optional trusted company hint for kiosk / company-branded employee login (AUTH-01). */
+export const EMP_COMPANY_HINT_KEY = 'atd-employee-company-hint'
 
 export type AdminUser = {
   id: string
@@ -38,6 +45,7 @@ export type EmployeeUser = {
   emp_code: string
   name: string
   role: 'employee'
+  company_id?: string | null
   warehouse_name?: string | null
   warehouse?: { id: string; name: string; code?: string } | null
 }
@@ -53,13 +61,14 @@ type AuthState = {
   loginWithGoogle: () => Promise<void>
   sendPhoneOtp: (phone: string) => Promise<void>
   verifyPhoneOtp: (phone: string, otp: string) => Promise<void>
-  loginEmployee: (emp_code: string, pin: string) => Promise<void>
+  loginEmployee: (emp_code: string, pin: string, company_id?: string) => Promise<void>
   requestPasswordReset: (email: string) => Promise<void>
   updatePassword: (password: string) => Promise<void>
   resendSignupEmail: (email: string) => Promise<void>
   logout: () => Promise<void>
   /** Reload /api/auth/me after profile or workspace changes */
   refreshAdminProfile: () => Promise<void>
+  switchCompany: (companyId: string) => void
   updateEmployeeProfile: (name: string) => Promise<void>
   /** After OAuth / magic link — profile + /me before routing into /admin */
   bootstrapAdminSession: (accessToken: string) => Promise<void>
@@ -73,6 +82,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [adminToken, setAdminToken] = useState<string | null>(null)
   const [employee, setEmployee] = useState<EmployeeUser | null>(null)
   const [empToken, setEmpToken] = useState<string | null>(() => localStorage.getItem(EMP_TOKEN_KEY))
+
+  const applyAdminCompanyPreference = useCallback((user: AdminUser): AdminUser => {
+    const ids = user.company_ids ?? []
+    if (ids.length === 1 && ids[0]) writeStoredCompanyId(user.id, ids[0])
+    const preferred = readStoredCompanyId(user.id, ids)
+    if (preferred) return { ...user, company_id: preferred }
+    return user
+  }, [])
 
   const clearEmp = useCallback(() => {
     localStorage.removeItem(EMP_TOKEN_KEY)
@@ -103,31 +120,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const me = await loadMe()
         if (me.type !== 'admin') throw new Error('Not an admin session')
-        setAdmin({
+        const user = applyAdminCompanyPreference({
           ...me.user,
           is_super_admin: Boolean(me.user.is_super_admin) || me.user.role === 'super_admin',
         })
+        setAdmin(user)
         setAdminToken(token)
-        setActiveCompanyId(me.user.company_id ?? null)
+        setActiveCompanyId(user.company_id ?? null)
         clearEmp()
       } catch (e) {
         if (e instanceof ApiError && (e.status === 403 || /profile missing/i.test(e.message))) {
           await ensureAdminProfile(token)
           const me = await loadMe()
           if (me.type !== 'admin') throw new Error('Not an admin session')
-          setAdmin({
+          const user = applyAdminCompanyPreference({
             ...me.user,
             is_super_admin: Boolean(me.user.is_super_admin) || me.user.role === 'super_admin',
           })
+          setAdmin(user)
           setAdminToken(token)
-          setActiveCompanyId(me.user.company_id ?? null)
+          setActiveCompanyId(user.company_id ?? null)
           clearEmp()
           return
         }
         throw e instanceof Error ? new Error(humanizeApiError(e.message)) : e
       }
     })
-  }, [clearEmp, ensureAdminProfile])
+  }, [clearEmp, ensureAdminProfile, applyAdminCompanyPreference])
 
   const hydrateEmployee = useCallback(async (token: string) => {
     const me = await apiGet<{ type: string; user: EmployeeUser }>('/api/auth/me', token)
@@ -199,6 +218,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [hydrateAdmin, hydrateEmployee, clearEmp, finishSupabaseSession])
 
   const loginAdmin = useCallback(async (email: string, password: string) => {
+    const localQa = import.meta.env.VITE_LOCAL_QA === '1' || import.meta.env.VITE_LOCAL_QA === 'true'
+    if (localQa) {
+      const res = await apiPost<{ access_token: string }>('/api/auth/local-qa/admin-login', {
+        email: email.trim().toLowerCase(),
+        password,
+      })
+      if (!res.access_token) throw new Error('No token returned')
+      await finishSupabaseSession(res.access_token)
+      return
+    }
     if (!supabase || !supabaseConfigured) {
       throw new Error('Supabase is not configured (set VITE_SUPABASE_URL / ANON_KEY)')
     }
@@ -333,11 +362,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [finishSupabaseSession])
 
-  const loginEmployee = useCallback(async (emp_code: string, pin: string) => {
+  const loginEmployee = useCallback(async (emp_code: string, pin: string, companyIdOverride?: string) => {
+    const hinted = companyIdOverride?.trim() || readEmployeeCompanyHint() || undefined
     const res = await apiPost<{ token: string; employee: EmployeeUser & Record<string, unknown> }>(
       '/api/auth/employee/login',
-      { emp_code, pin },
+      { emp_code, pin, ...(hinted ? { company_id: hinted } : {}) },
     )
+    const cid = (res.employee.company_id as string | undefined) ?? hinted
+    if (cid) setEmployeeCompanyHint(cid)
     await hydrateEmployee(res.token)
   }, [hydrateEmployee])
 
@@ -357,12 +389,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!token) return
     const me = await apiGet<{ type: string; user: AdminUser }>('/api/auth/me', token)
     if (me.type !== 'admin') return
-    setAdmin({
+    const user = applyAdminCompanyPreference({
       ...me.user,
       is_super_admin: Boolean(me.user.is_super_admin) || me.user.role === 'super_admin',
     })
-    setActiveCompanyId(me.user.company_id ?? null)
-  }, [adminToken])
+    setAdmin(user)
+    setActiveCompanyId(user.company_id ?? null)
+  }, [adminToken, applyAdminCompanyPreference])
+
+  const switchCompany = useCallback((companyId: string) => {
+    setAdmin(prev => {
+      if (!prev) return prev
+      const ids = prev.company_ids ?? []
+      if (!ids.includes(companyId)) return prev
+      writeStoredCompanyId(prev.id, companyId)
+      setActiveCompanyId(companyId)
+      return { ...prev, company_id: companyId }
+    })
+  }, [])
 
   const bootstrapAdminSession = useCallback(async (accessToken: string) => {
     await finishSupabaseSession(accessToken)
@@ -395,6 +439,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resendSignupEmail,
       logout,
       refreshAdminProfile,
+      switchCompany,
       updateEmployeeProfile,
       bootstrapAdminSession,
     }),
@@ -402,7 +447,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading, admin, adminToken, employee, empToken,
       loginAdmin, registerAdmin, loginWithGoogle, sendPhoneOtp, verifyPhoneOtp,
       loginEmployee, requestPasswordReset, updatePassword, resendSignupEmail, logout,
-      refreshAdminProfile, updateEmployeeProfile, bootstrapAdminSession,
+      refreshAdminProfile, switchCompany, updateEmployeeProfile, bootstrapAdminSession,
     ],
   )
 

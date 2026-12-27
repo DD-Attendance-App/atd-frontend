@@ -1,27 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, Plus, Trash2, Wallet } from 'lucide-react'
-import { useAuth } from '../../auth/AuthContext'
 import { LoadingState, PageStack, Spinner } from '../../components/ui'
-import { apiDelete, apiGet, apiPatch, apiPost } from '../../lib/api'
 import { DateField } from '../../components/DateField'
-import { formatCurrency, formatDateLong, monthLabel, todayISO } from '../../lib/format'
-import { invalidateAfterSalary } from '../../lib/invalidate'
-import type { SalaryCalculation } from '../../types'
-import { tenantQueryKey } from '../../lib/tenant-query'
+import { formatCurrency, formatDateLong, monthLabel } from '../../lib/format'
 import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
 import { SalaryDetailMobileContent } from '../../mobile/app/admin/SalaryDetailMobileContent'
-
-type Advance = {
-  id: string
-  employee_id: string
-  amount: number
-  date: string
-  description?: string | null
-  deduct_month?: number | null
-  deduct_year?: number | null
-}
+import { useAdminSalaryDetail } from './salary/useAdminSalaryDetail'
 
 export function SalaryDetailPage() {
   return <NativePageSwitch mobile={SalaryDetailMobileContent} desktop={SalaryDetailPageDesktop} />
@@ -34,100 +19,16 @@ function SalaryDetailPageDesktop() {
   const [fallbackYear] = useState(() => new Date().getFullYear())
   const month = Number(sp.get('month')) || fallbackMonth
   const year = Number(sp.get('year')) || fallbackYear
-  const { admin, adminToken } = useAuth()
-  const qc = useQueryClient()
-
-  const { data, isLoading, error } = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'salary', empId, month, year),
-    queryFn: () => apiGet<{ salary: SalaryCalculation; advances: Advance[] }>(
-      `/api/admin/salary/${empId}?month=${month}&year=${year}`,
-      adminToken!,
-    ),
-    enabled: !!adminToken && !!empId,
-  })
-
-  const salary = data?.salary
-  const allAdvances = data?.advances ?? []
-  const monthAdvances = allAdvances.filter(
-    a => Number(a.deduct_month) === month && Number(a.deduct_year) === year,
-  )
-
-  const [baseSalary, setBaseSalary] = useState('')
-  const [extraWork, setExtraWork] = useState('')
-  const [otherDed, setOtherDed] = useState('')
-  const [paid, setPaid] = useState('')
-  const [msg, setMsg] = useState('')
-  const [advForm, setAdvForm] = useState({ amount: '', description: '', date: todayISO() })
-  const [showAdv, setShowAdv] = useState(false)
-
-  useEffect(() => {
-    if (!salary) return
-    setBaseSalary(String(salary.employee.monthly_salary ?? 0))
-    setExtraWork(String(salary.additionalWork ?? 0))
-    setOtherDed(String(salary.otherDeductions ?? 0))
-    setPaid(String(salary.paidAmount ?? 0))
-  }, [salary?.employee.id, salary?.month, salary?.year, salary?.additionalWork, salary?.otherDeductions, salary?.paidAmount, salary?.employee.monthly_salary])
-
-  const extra = Number(extraWork) || 0
-  const ded = Number(otherDed) || 0
-  const paidAmt = Number(paid) || 0
-  const livePayable = Math.max(0, (salary?.grossEarning ?? 0) + extra - (salary?.advanceTotal ?? 0) - ded)
-  const liveBalance = Math.max(0, livePayable - paidAmt)
-
-  function refresh() {
-    void invalidateAfterSalary(qc)
-  }
-
-  const saveMut = useMutation({
-    mutationFn: async () => {
-      const nextSalary = Number(baseSalary)
-      if (!Number.isFinite(nextSalary) || nextSalary < 0) throw new Error('Invalid monthly salary')
-
-      if (salary && nextSalary !== salary.employee.monthly_salary) {
-        await apiPatch(`/api/admin/employees/${empId}`, { monthly_salary: nextSalary }, adminToken!)
-      }
-
-      return apiPost(`/api/admin/salary/${empId}`, {
-        month,
-        year,
-        extra_work_amount: extra,
-        other_deductions: ded,
-        paid_amount: paidAmt,
-      }, adminToken!)
-    },
-    onSuccess: () => {
-      setMsg('Salary saved')
-      refresh()
-    },
-    onError: (e: Error) => setMsg(e.message),
-  })
-
-  const addAdvMut = useMutation({
-    mutationFn: () => apiPost('/api/admin/advances', {
-      employee_id: empId,
-      amount: Number(advForm.amount),
-      description: advForm.description || null,
-      date: advForm.date || todayISO(),
-      deduct_month: month,
-      deduct_year: year,
-    }, adminToken!),
-    onSuccess: () => {
-      setAdvForm({ amount: '', description: '', date: todayISO() })
-      setShowAdv(false)
-      setMsg('Advance added')
-      refresh()
-    },
-    onError: (e: Error) => setMsg(e.message),
-  })
-
-  const delAdvMut = useMutation({
-    mutationFn: (id: string) => apiDelete(`/api/admin/advances/${id}`, adminToken!),
-    onSuccess: () => {
-      setMsg('Advance removed')
-      refresh()
-    },
-    onError: (e: Error) => setMsg(e.message),
-  })
+  const d = useAdminSalaryDetail(empId, month, year)
+  const {
+    salary, isLoading, error, locked, perDayLabel,
+    baseSalary, setBaseSalary, extraWork, setExtraWork, otherDed, setOtherDed, paid, setPaid,
+    extra, ded, livePayable, liveBalance,
+    msg, setMsg, saveMut, finalizeMut, unfinalizeMut, delAdvMut,
+  } = d
+  const {
+    monthAdvances, advForm, setAdvForm, showAdv, setShowAdv, addAdvMut,
+  } = d
 
   if (isLoading) return <LoadingState label="Loading salary…" rows={4} />
   if (error || !salary) {
@@ -151,7 +52,8 @@ function SalaryDetailPageDesktop() {
         <div className={`alert ${/fail|error|Invalid/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>{msg}</div>
       )}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        {locked && <span className="badge badge--muted">Finalized</span>}
         <span className="badge badge--ok">{salary.presentDays} Present</span>
         {salary.absentDays > 0 && <span className="badge badge--danger">{salary.absentDays} Absent</span>}
         {salary.halfDays > 0 && <span className="badge badge--warn">{salary.halfDays} Half</span>}
@@ -161,7 +63,7 @@ function SalaryDetailPageDesktop() {
       <div className="panel">
         <div className="panel__head">Breakdown</div>
         <div className="panel__body" style={{ display: 'grid', gap: 10 }}>
-          <Row label="Per day (÷26)" value={formatCurrency(salary.perDay)} muted />
+          <Row label={perDayLabel} value={formatCurrency(salary.perDay)} muted />
           <Row label={`Absent deduction (${salary.absentDays}d)`} value={`−${formatCurrency(salary.absentDeduction)}`} danger />
           <Row label={`Half deduction (${salary.halfDays}d)`} value={`−${formatCurrency(salary.halfdayDeduction)}`} danger />
           <Row label="OT / bonus total" value={`+${formatCurrency(salary.bonusTotal)}`} ok />
@@ -173,30 +75,35 @@ function SalaryDetailPageDesktop() {
         </div>
       </div>
 
-      <form className="panel" onSubmit={(e: FormEvent) => { e.preventDefault(); saveMut.mutate() }}>
+      <form className="panel" onSubmit={(e: FormEvent) => { e.preventDefault(); if (!locked) saveMut.mutate() }}>
         <div className="panel__head">Salary · Additional work · Paid</div>
         <div className="panel__body" style={{ display: 'grid', gap: 12 }}>
+          {locked && (
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+              This month is finalized. Reopen it to edit amounts or advances.
+            </p>
+          )}
           <div className="field">
             <label>Monthly salary (₹)</label>
-            <input type="number" min={0} step="1" value={baseSalary} onChange={e => setBaseSalary(e.target.value)} />
+            <input type="number" min={0} step="1" value={baseSalary} disabled={locked} onChange={e => setBaseSalary(e.target.value)} />
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Base salary on employee profile · per-day auto = salary ÷ 26
+              Base salary on employee profile · per-day uses company divisor (÷{salary.totalWorkingDays})
             </span>
           </div>
           <div className="field">
             <label>Additional work (₹)</label>
-            <input type="number" min={0} step="0.01" value={extraWork} onChange={e => setExtraWork(e.target.value)} />
+            <input type="number" min={0} step="0.01" value={extraWork} disabled={locked} onChange={e => setExtraWork(e.target.value)} />
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               Festival / incentive / extra job add-on for this month
             </span>
           </div>
           <div className="field">
             <label>Other deductions (₹)</label>
-            <input type="number" min={0} step="0.01" value={otherDed} onChange={e => setOtherDed(e.target.value)} />
+            <input type="number" min={0} step="0.01" value={otherDed} disabled={locked} onChange={e => setOtherDed(e.target.value)} />
           </div>
           <div className="field">
             <label>Paid amount (₹)</label>
-            <input type="number" min={0} step="0.01" value={paid} onChange={e => setPaid(e.target.value)} />
+            <input type="number" min={0} step="0.01" value={paid} disabled={locked} onChange={e => setPaid(e.target.value)} />
           </div>
 
           <div className="salary-payable-card">
@@ -207,16 +114,30 @@ function SalaryDetailPageDesktop() {
                 Balance due {formatCurrency(liveBalance)}
               </div>
             )}
-            <button type="button" className="btn btn--ghost btn--sm" style={{ marginTop: 10 }}
+            <button type="button" className="btn btn--ghost btn--sm" style={{ marginTop: 10 }} disabled={locked}
               onClick={() => setPaid(String(livePayable))}>
               Set full paid
             </button>
           </div>
 
-          <button type="submit" className={`btn btn--primary${saveMut.isPending ? ' is-loading' : ''}`} disabled={saveMut.isPending}>
-            {saveMut.isPending && <Spinner size={14} />}
-            {saveMut.isPending ? 'Saving…' : 'Save salary'}
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button type="submit" className={`btn btn--primary${saveMut.isPending ? ' is-loading' : ''}`} disabled={locked || saveMut.isPending}>
+              {saveMut.isPending && <Spinner size={14} />}
+              {saveMut.isPending ? 'Saving…' : 'Save salary'}
+            </button>
+            {!locked && (
+              <button type="button" className="btn btn--ghost" disabled={finalizeMut.isPending}
+                onClick={() => { if (window.confirm('Finalize this month? Attendance and payroll edits will be locked.')) finalizeMut.mutate() }}>
+                {finalizeMut.isPending ? 'Finalizing…' : 'Finalize month'}
+              </button>
+            )}
+            {locked && (
+              <button type="button" className="btn btn--ghost" disabled={unfinalizeMut.isPending}
+                onClick={() => { if (window.confirm('Reopen this month for edits?')) unfinalizeMut.mutate() }}>
+                {unfinalizeMut.isPending ? 'Reopening…' : 'Reopen month'}
+              </button>
+            )}
+          </div>
         </div>
       </form>
 
@@ -225,7 +146,7 @@ function SalaryDetailPageDesktop() {
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <Wallet size={12} /> Advances · {monthLabel(month, year)}
           </span>
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => setShowAdv(v => !v)}>
+          <button type="button" className="btn btn--primary btn--sm" disabled={locked} onClick={() => setShowAdv(v => !v)}>
             <Plus size={14} /> {showAdv ? 'Close' : 'Add advance'}
           </button>
         </div>
@@ -295,7 +216,7 @@ function SalaryDetailPageDesktop() {
                 className="btn btn--danger btn--sm"
                 style={{ width: 32, height: 32, padding: 0 }}
                 title="Delete advance"
-                disabled={delAdvMut.isPending}
+                disabled={locked || delAdvMut.isPending}
                 onClick={() => {
                   if (window.confirm('Delete this advance?')) delAdvMut.mutate(a.id)
                 }}

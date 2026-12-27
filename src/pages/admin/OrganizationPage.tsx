@@ -96,6 +96,24 @@ function OrganizationPageDesktop() {
               </div>
             )}
 
+            {(o.orphansQ.data?.count ?? 0) > 0 && (
+              <div className="alert alert--warn" style={{ marginBottom: 12 }}>
+                <div style={{ fontWeight: 700, marginBottom: 6 }}>
+                  {o.orphansQ.data?.count} account hygiene issue{o.orphansQ.data!.count === 1 ? '' : 's'} (read-only)
+                </div>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                  {o.orphansQ.data!.orphans.slice(0, 8).map(row => (
+                    <li key={`${row.kind}-${row.id}`}>
+                      {row.email ?? row.id.slice(0, 8)} — {row.detail}
+                    </li>
+                  ))}
+                </ul>
+                {o.orphansQ.data!.count > 8 && (
+                  <p style={{ margin: '8px 0 0', fontSize: 12 }}>Showing 8 of {o.orphansQ.data!.count}. Resolve in Supabase Auth / team — nothing is deleted automatically.</p>
+                )}
+              </div>
+            )}
+
             <div className="org-user-list">
               {o.members.map(m => {
                 const isSelf = m.id === o.admin?.id

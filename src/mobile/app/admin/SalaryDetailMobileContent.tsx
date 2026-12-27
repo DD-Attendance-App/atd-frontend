@@ -1,14 +1,10 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useAuth } from '../../../auth/AuthContext'
+import { useMemo, useState, type FormEvent } from 'react'
+import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { Spinner } from '../../../components/ui'
-import { apiGet, apiPost } from '../../../lib/api'
-import { formatCurrency, monthLabel } from '../../../lib/format'
-import { invalidateAfterSalary } from '../../../lib/invalidate'
-import type { SalaryCalculation } from '../../../types'
-import { tenantQueryKey } from '../../../lib/tenant-query'
+import { DateField } from '../../../components/DateField'
+import { formatCurrency, formatDateLong, monthLabel } from '../../../lib/format'
+import { useAdminSalaryDetail } from '../../../pages/admin/salary/useAdminSalaryDetail'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3Muted, M3Row, fmtInr } from '../../components/ui-helpers'
 import { MobileErrorBlock, MobileDetailSkeleton } from '../shared/mobile-states'
@@ -20,61 +16,32 @@ export function SalaryDetailMobileContent() {
   const [fallbackYear] = useState(() => new Date().getFullYear())
   const month = Number(sp.get('month')) || fallbackMonth
   const year = Number(sp.get('year')) || fallbackYear
-  const { admin, adminToken } = useAuth()
-  const qc = useQueryClient()
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'salary', empId, month, year),
-    queryFn: () => apiGet<{ salary: SalaryCalculation; advances: unknown[] }>(
-      `/api/admin/salary/${empId}?month=${month}&year=${year}`,
-      adminToken!,
-    ),
-    enabled: !!adminToken && !!empId,
-  })
-
-  const salary = data?.salary
-  const [extraWork, setExtraWork] = useState('')
-  const [otherDed, setOtherDed] = useState('')
-  const [paid, setPaid] = useState('')
-  const [msg, setMsg] = useState('')
-
-  useEffect(() => {
-    if (!salary) return
-    setExtraWork(String(salary.additionalWork ?? 0))
-    setOtherDed(String(salary.otherDeductions ?? 0))
-    setPaid(String(salary.paidAmount ?? 0))
-  }, [salary?.employee.id, salary?.month, salary?.year, salary?.additionalWork, salary?.otherDeductions, salary?.paidAmount])
-
-  const extra = Number(extraWork) || 0
-  const ded = Number(otherDed) || 0
-  const paidAmt = Number(paid) || 0
-  const livePayable = Math.max(0, (salary?.grossEarning ?? 0) + extra - (salary?.advanceTotal ?? 0) - ded)
-  const liveBalance = Math.max(0, livePayable - paidAmt)
-
-  const saveMut = useMutation({
-    mutationFn: async () => {
-      return apiPost(`/api/admin/salary/${empId}`, {
-        month,
-        year,
-        extra_work_amount: extra,
-        other_deductions: ded,
-        paid_amount: paidAmt,
-      }, adminToken!)
-    },
-    onSuccess: () => {
-      setMsg('Salary saved')
-      void invalidateAfterSalary(qc)
-    },
-    onError: (e: Error) => setMsg(e.message),
-  })
+  const d = useAdminSalaryDetail(empId, month, year)
+  const {
+    salary, locked, perDayLabel, livePayable, liveBalance, monthAdvances,
+    advForm, setAdvForm, showAdv, setShowAdv, addAdvMut, delAdvMut,
+    saveMut, finalizeMut, unfinalizeMut, msg, setMsg,
+  } = d
 
   const stickyFooter = useMemo(() => (
-    salary ? (
-      <button type="submit" form="m3-salary-save" className="m3-btn m3-btn--primary" disabled={saveMut.isPending}>
-        {saveMut.isPending ? 'Saving…' : 'Save salary'}
+    salary && !locked ? (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <button type="submit" form="m3-salary-save" className="m3-btn m3-btn--primary" disabled={saveMut.isPending}>
+          {saveMut.isPending ? 'Saving…' : 'Save salary'}
+        </button>
+        <button type="button" className="m3-btn m3-btn--ghost" disabled={finalizeMut.isPending}
+          onClick={() => { if (window.confirm('Finalize this month?')) finalizeMut.mutate() }}>
+          {finalizeMut.isPending ? 'Finalizing…' : 'Finalize month'}
+        </button>
+      </div>
+    ) : salary && locked ? (
+      <button type="button" className="m3-btn m3-btn--ghost" disabled={unfinalizeMut.isPending}
+        onClick={() => { if (window.confirm('Reopen this month?')) unfinalizeMut.mutate() }}>
+        {unfinalizeMut.isPending ? 'Reopening…' : 'Reopen month'}
       </button>
     ) : undefined
-  ), [salary, saveMut.isPending])
+  ), [salary, locked, saveMut.isPending, finalizeMut.isPending, unfinalizeMut.isPending])
 
   useMobileChrome({
     title: salary?.employee.name ?? 'Salary',
@@ -84,17 +51,17 @@ export function SalaryDetailMobileContent() {
   })
 
   function shift(delta: number) {
-    const d = new Date(year, month - 1 + delta, 1)
-    setSp({ month: String(d.getMonth() + 1), year: String(d.getFullYear()) }, { replace: true })
+    const dt = new Date(year, month - 1 + delta, 1)
+    setSp({ month: String(dt.getMonth() + 1), year: String(dt.getFullYear()) }, { replace: true })
   }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    saveMut.mutate()
+    if (!locked) saveMut.mutate()
   }
 
-  if (isLoading) return <MobileDetailSkeleton />
-  if (error) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
+  if (d.isLoading) return <MobileDetailSkeleton />
+  if (d.error) return <MobileErrorBlock message={(d.error as Error).message} onRetry={() => void d.refetch()} />
   if (!salary) return null
 
   return (
@@ -106,8 +73,9 @@ export function SalaryDetailMobileContent() {
         <button type="button" className="m3-icon-btn" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={22} /></button>
       </M3Row>
       {msg && <p className="m3-field-hint" style={{ marginBottom: 8 }}>{msg}</p>}
+      {locked && <span className="m3-chip m3-chip--muted" style={{ marginBottom: 8 }}>Finalized</span>}
       <M3Div className="m3-surface-card" style={{ marginBottom: 12 }}>
-        <M3Muted>Payable</M3Muted>
+        <M3Muted>Payable · {perDayLabel}</M3Muted>
         <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--m3-success)' }}>{fmtInr(livePayable)}</div>
         <M3Row justify="space-between" style={{ marginTop: 8, fontSize: 'var(--m3-caption)' }}>
           <span>Balance <strong style={{ color: liveBalance > 0 ? 'var(--m3-error)' : 'var(--m3-success)' }}>{formatCurrency(liveBalance)}</strong></span>
@@ -117,18 +85,61 @@ export function SalaryDetailMobileContent() {
       <form id="m3-salary-save" onSubmit={onSubmit} className="m3-form-stack">
         <div className="m3-field">
           <label>Additional work</label>
-          <div className="m3-input-row"><input inputMode="decimal" value={extraWork} onChange={e => setExtraWork(e.target.value)} /></div>
+          <div className="m3-input-row"><input inputMode="decimal" disabled={locked} value={d.extraWork} onChange={e => d.setExtraWork(e.target.value)} /></div>
         </div>
         <div className="m3-field">
           <label>Other deductions</label>
-          <div className="m3-input-row"><input inputMode="decimal" value={otherDed} onChange={e => setOtherDed(e.target.value)} /></div>
+          <div className="m3-input-row"><input inputMode="decimal" disabled={locked} value={d.otherDed} onChange={e => d.setOtherDed(e.target.value)} /></div>
         </div>
         <div className="m3-field">
           <label>Paid amount</label>
-          <div className="m3-input-row"><input inputMode="decimal" value={paid} onChange={e => setPaid(e.target.value)} /></div>
+          <div className="m3-input-row"><input inputMode="decimal" disabled={locked} value={d.paid} onChange={e => d.setPaid(e.target.value)} /></div>
         </div>
         {saveMut.isPending && <M3Block><Spinner size={18} /></M3Block>}
       </form>
+
+      <M3Row justify="space-between" style={{ marginTop: 16, marginBottom: 8 }}>
+        <M3Muted>Advances · {monthLabel(month, year)}</M3Muted>
+        <button type="button" className="m3-btn m3-btn--ghost" style={{ width: 'auto', minHeight: 36 }} disabled={locked}
+          onClick={() => setShowAdv(v => !v)}>
+          <Plus size={16} /> {showAdv ? 'Close' : 'Add'}
+        </button>
+      </M3Row>
+      {showAdv && !locked && (
+        <form className="m3-form-stack" style={{ marginBottom: 12 }} onSubmit={(e: FormEvent) => {
+          e.preventDefault()
+          if (!Number(advForm.amount)) { setMsg('Enter advance amount'); return }
+          addAdvMut.mutate()
+        }}>
+          <div className="m3-field">
+            <label>Amount (₹)</label>
+            <div className="m3-input-row"><input inputMode="decimal" required value={advForm.amount} onChange={e => setAdvForm(f => ({ ...f, amount: e.target.value }))} /></div>
+          </div>
+          <DateField label="Date" value={advForm.date} onChange={iso => setAdvForm(f => ({ ...f, date: iso }))} required />
+          <div className="m3-field">
+            <label>Note</label>
+            <div className="m3-input-row"><input value={advForm.description} onChange={e => setAdvForm(f => ({ ...f, description: e.target.value }))} /></div>
+          </div>
+          <button type="submit" className="m3-btn m3-btn--primary" disabled={addAdvMut.isPending}>
+            {addAdvMut.isPending ? 'Adding…' : 'Save advance'}
+          </button>
+        </form>
+      )}
+      {monthAdvances.length === 0 && !showAdv && (
+        <div className="m3-empty" style={{ padding: 12 }}>No advances this month.</div>
+      )}
+      {monthAdvances.map(a => (
+        <M3Row key={a.id} justify="space-between" gap={8} style={{ marginBottom: 10 }}>
+          <M3Block>
+            <div style={{ fontWeight: 800 }}>{formatCurrency(Number(a.amount))}</div>
+            <M3Muted>{formatDateLong(a.date)}{a.description ? ` · ${a.description}` : ''}</M3Muted>
+          </M3Block>
+          <button type="button" className="m3-icon-btn" aria-label="Remove advance" disabled={locked || delAdvMut.isPending}
+            onClick={() => { if (window.confirm('Delete this advance?')) delAdvMut.mutate(a.id) }}>
+            <Trash2 size={18} />
+          </button>
+        </M3Row>
+      ))}
     </>
   )
 }

@@ -60,6 +60,7 @@ export type SalaryCalculation = {
   employee: { id: string; emp_code: string; name: string; monthly_salary: number }
   month: number
   year: number
+  totalWorkingDays: number
   perDay: number
   presentDays: number
   absentDays: number
@@ -76,4 +77,9 @@ export type SalaryCalculation = {
   payableAmount: number
   paidAmount: number
   balanceAmount: number
+  overpaidAmount?: number
+  isFinalized?: boolean
+  savedAt?: string | null
+  attendanceFingerprint?: string
+  payrollPreviewFingerprint?: string
 }

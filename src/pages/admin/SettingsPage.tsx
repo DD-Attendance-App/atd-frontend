@@ -14,6 +14,7 @@ import { LeaveBonusRulesPanel } from './LeaveBonusRulesPanel'
 import { tenantQueryKey } from '../../lib/tenant-query'
 import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
 import { SettingsAttendanceMobileContent } from '../../mobile/app/admin/SettingsAttendanceMobileContent'
+import { usePayrollSettings } from './settings/usePayrollSettings'
 
 const CALC_TYPES = [
   { value: 'present', label: 'Present — no deduction' },
@@ -75,6 +76,7 @@ function SettingsPageDesktop() {
     enabled: !!adminToken,
   })
 
+  const payroll = usePayrollSettings()
   const settings = data?.settings ?? []
   const editing = editingId ? settings.find(s => s.id === editingId) : null
   const formOpen = creating || !!editingId
@@ -169,6 +171,31 @@ function SettingsPageDesktop() {
 
   return (
     <PageStack>
+      <div className="panel glass-card" style={{ marginBottom: 12 }}>
+        <div className="panel__head">Payroll divisor</div>
+        <div className="panel__body" style={{ display: 'grid', gap: 10, maxWidth: 320 }}>
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
+            Monthly salary is divided by this many days for per-day rate (default 26).
+          </p>
+          <div className="field">
+            <label>Working days per month</label>
+            <input
+              type="number"
+              min={1}
+              max={31}
+              step={1}
+              value={payroll.draftValue}
+              onChange={e => payroll.setDraft(e.target.value)}
+            />
+          </div>
+          {payroll.msg && <p style={{ margin: 0, fontSize: 12 }}>{payroll.msg}</p>}
+          <button type="button" className="btn btn--primary btn--sm" style={{ width: 'fit-content' }}
+            disabled={!payroll.dirty || payroll.saveMut.isPending}
+            onClick={() => payroll.saveMut.mutate()}>
+            {payroll.saveMut.isPending ? 'Saving…' : 'Save divisor'}
+          </button>
+        </div>
+      </div>
       <PageSticky>
         <PageHeader
           title="Attendance settings"

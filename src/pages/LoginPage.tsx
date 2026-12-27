@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import { ApiError } from '../lib/api'
+import { humanizeApiError } from '../lib/humanize-api-error'
+import { useEmployeeLoginCompanyHint } from '../lib/useEmployeeLoginCompanyHint'
 import {
   Building2, CalendarCheck, ClipboardCheck, Smartphone, Users,
 } from 'lucide-react'
@@ -54,6 +57,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
   const compactAuth = useCompactAuthLayout()
+  const employeeCompanyHint = useEmployeeLoginCompanyHint()
   useResetGoogleRedirectState(setGoogleBusy)
 
   if (!loading && admin) return <Navigate to="/admin" replace />
@@ -122,11 +126,13 @@ export function LoginPage() {
 
   async function submitEmployeeLogin(code: string, pin: string) {
     setError('')
+    setInfo('')
     setBusy(true)
     try {
       await loginEmployee(code, pin)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed')
+      const raw = err instanceof ApiError ? humanizeApiError(err.message) : err instanceof Error ? err.message : 'Login failed'
+      setError(raw)
     } finally {
       setBusy(false)
     }
@@ -376,6 +382,11 @@ export function LoginPage() {
               )
             ) : (
               <>
+              {employeeCompanyHint && (
+                <div className="alert alert--info" role="status">
+                  Signing in for your company workspace. Use the link your administrator shared if login fails.
+                </div>
+              )}
               <EmployeeLoginForm
                 key="employee-portal-login-gate"
                 busy={busy}

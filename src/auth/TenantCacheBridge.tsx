@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from './AuthContext'
 import { setActiveCompanyId } from '../lib/api'
-import { clearAllTenantQueries, removeTenantQueries } from '../lib/tenant-query'
+import { clearAllTenantQueries, clearEmployeeQueries, removeTenantQueries } from '../lib/tenant-query'
 import { clearReportDownloadsForCompany } from '../lib/report-downloads'
 
 /**
@@ -10,7 +10,7 @@ import { clearReportDownloadsForCompany } from '../lib/report-downloads'
  * On company change: cancel/remove previous tenant queries and clear report history.
  */
 export function TenantCacheBridge({ children }: { children: React.ReactNode }) {
-  const { admin, adminToken } = useAuth()
+  const { admin, adminToken, empToken } = useAuth()
   const qc = useQueryClient()
   const prevCompany = useRef<string | null | undefined>(undefined)
 
@@ -33,6 +33,13 @@ export function TenantCacheBridge({ children }: { children: React.ReactNode }) {
       prevCompany.current = null
     }
   }, [adminToken, qc])
+
+  useEffect(() => {
+    if (!empToken) {
+      void qc.cancelQueries({ queryKey: ['emp'] })
+      clearEmployeeQueries(qc)
+    }
+  }, [empToken, qc])
 
   return <>{children}</>
 }

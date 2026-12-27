@@ -2,6 +2,9 @@
 export function humanizeApiError(message: string): string {
   const m = message.trim()
   if (!m) return 'Something went wrong. Please try again.'
+  if (/more than one company|company-specific link/i.test(m)) {
+    return m
+  }
   if (/P1-C07|lacks active membership/i.test(m)) {
     return 'Could not assign the site because company membership is missing. Confirm your company workspace and try again.'
   }

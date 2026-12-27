@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
+import { employeeQueryKey } from '../../../lib/tenant-query'
 
 export type EmployeeDashboard = {
   today: string
@@ -33,9 +34,9 @@ export function useEmployeeDashboard() {
   const { empToken, employee } = useAuth()
 
   const query = useQuery({
-    queryKey: ['emp-dashboard'],
+    queryKey: employeeQueryKey(employee?.id, 'dashboard'),
     queryFn: () => apiGet<EmployeeDashboard>('/api/employee/dashboard', empToken!),
-    enabled: !!empToken,
+    enabled: !!empToken && !!employee?.id,
   })
 
   const attMap = useMemo(() => {

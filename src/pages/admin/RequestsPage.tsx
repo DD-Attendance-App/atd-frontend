@@ -2,6 +2,7 @@ import { ClipboardList } from 'lucide-react'
 import { Alert, EmptyState, LoadingState, PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { formatDateRange } from '../../lib/format'
 import { empLabel, useAdminRequests } from './requests/useAdminRequests'
+import { ReviewActions } from './requests/ReviewActions'
 import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
 import { RequestsMobileContent } from '../../mobile/app/admin/RequestsMobileContent'
 
@@ -11,7 +12,7 @@ export function RequestsPage() {
 
 function RequestsPageDesktop() {
   const {
-    isLoading, error, filter, setFilter, msg, warehouseLabel, requests, reviewMut,
+    isLoading, error, filter, setFilter, msg, ok, warehouseLabel, requests, actions,
   } = useAdminRequests()
 
   return (
@@ -30,6 +31,7 @@ function RequestsPageDesktop() {
             type="button"
             role="tab"
             aria-selected={filter === s}
+            disabled={actions.pending}
             onClick={() => setFilter(s)}
             className={`filter-chips__btn${filter === s ? ' is-active' : ''}`}
           >
@@ -39,7 +41,7 @@ function RequestsPageDesktop() {
       </div>
 
       {msg && (
-        <Alert variant={/fail|error|issue|not applied/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>
+        <Alert variant={ok ? 'ok' : 'danger'}>{msg}</Alert>
       )}
       {isLoading && <LoadingState label="Loading requests…" rows={4} />}
       {error && <Alert variant="danger">{(error as Error).message}</Alert>}
@@ -74,18 +76,7 @@ function RequestsPageDesktop() {
               </div>
               {r.reason && <p className="req-card__reason">{r.reason}</p>}
               {r.status === 'pending' && (
-                <div className="req-card__actions">
-                  <button type="button" className="btn btn--danger"
-                    disabled={reviewMut.isPending}
-                    onClick={() => reviewMut.mutate({ id: r.id, status: 'rejected' })}>
-                    Reject
-                  </button>
-                  <button type="button" className="btn btn--primary"
-                    disabled={reviewMut.isPending}
-                    onClick={() => reviewMut.mutate({ id: r.id, status: 'approved' })}>
-                    Approve
-                  </button>
-                </div>
+                <ReviewActions id={r.id} actions={actions} />
               )}
             </div>
           )

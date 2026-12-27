@@ -1,5 +1,6 @@
 import { formatDateRange } from '../../../lib/format'
 import { empLabel, useAdminRequests } from '../../../pages/admin/requests/useAdminRequests'
+import { ReviewActions } from '../../../pages/admin/requests/ReviewActions'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
 import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
@@ -9,7 +10,10 @@ export function RequestsMobileContent() {
   useMobileChrome({ title: 'Requests', subtitle: `${r.warehouseLabel} · leave · OT · corrections` })
 
   if (r.isLoading) return <MobileListSkeleton />
-  if (r.error) return <MobileErrorBlock message={(r.error as Error).message} onRetry={() => void r.refetch()} />
+  if (r.error) {
+    const message = r.msg ? r.msg + ' Could not refresh requests.' : r.error.message
+    return <MobileErrorBlock message={message} onRetry={() => void r.refetch()} />
+  }
 
   return (
     <>
@@ -20,13 +24,14 @@ export function RequestsMobileContent() {
             type="button"
             className={`m3-btn m3-btn--tonal${r.filter === s ? ' is-active' : ''}`}
             style={{ flex: 1, textTransform: 'capitalize' }}
+            disabled={r.actions.pending}
             onClick={() => r.setFilter(s)}
           >
             {s}
           </button>
         ))}
       </div>
-      {r.msg && <p className="m3-field-hint" style={{ marginBottom: 8 }}>{r.msg}</p>}
+      {r.msg && <p role="status" className={r.ok ? 'm3-field-hint m3-field-hint--ok' : 'm3-field-hint m3-field-hint--error'} style={{ marginBottom: 8 }}>{r.msg}</p>}
       <M3List>
         {r.requests.length === 0 && (
           <div className="m3-empty">No {r.filter} requests in this workspace.</div>
@@ -44,27 +49,8 @@ export function RequestsMobileContent() {
               </M3Row>
               <M3Muted style={{ marginTop: 6 }}>{formatDateRange(row.date_from, row.date_to)}</M3Muted>
               {row.reason && <p style={{ margin: '8px 0 0', fontSize: 'var(--m3-caption)' }}>{row.reason}</p>}
-              {r.filter === 'pending' && (
-                <M3Row gap={8} style={{ marginTop: 12 }}>
-                  <button
-                    type="button"
-                    className="m3-btn m3-btn--primary"
-                    style={{ flex: 1 }}
-                    disabled={r.reviewMut.isPending}
-                    onClick={() => r.reviewMut.mutate({ id: row.id, status: 'approved' })}
-                  >
-                    Approve
-                  </button>
-                  <button
-                    type="button"
-                    className="m3-btn m3-btn--tonal"
-                    style={{ flex: 1 }}
-                    disabled={r.reviewMut.isPending}
-                    onClick={() => r.reviewMut.mutate({ id: row.id, status: 'rejected' })}
-                  >
-                    Reject
-                  </button>
-                </M3Row>
+              {row.status === 'pending' && (
+                <ReviewActions id={row.id} actions={r.actions} mobile />
               )}
             </M3Div>
           )

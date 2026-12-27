@@ -5,6 +5,7 @@ import { AppRouter } from './components/AppRouter'
 import { RouteSuspense } from './components/RouteSuspense'
 import { AuthProvider } from './auth/AuthContext'
 import { TenantCacheBridge } from './auth/TenantCacheBridge'
+import { CompanySelectionGate } from './auth/CompanySelectionGate'
 import { OnboardingGate } from './auth/OnboardingGate'
 import { RequireAdmin, RequireEmployee } from './auth/RequireAuth'
 import { RequirePlatformAdmin } from './auth/RequirePlatformAdmin'
@@ -44,6 +45,7 @@ const AdminProfilePage = lazy(() => import('./pages/admin/settings/ProfilePage')
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage').then(m => ({ default: m.ReportsPage })))
 const AppearancePage = lazy(() => import('./pages/admin/AppearancePage').then(m => ({ default: m.AppearancePage })))
 const OrganizationPage = lazy(() => import('./pages/admin/OrganizationPage').then(m => ({ default: m.OrganizationPage })))
+const WorkspaceSelectPage = lazy(() => import('./pages/admin/WorkspaceSelectPage').then(m => ({ default: m.WorkspaceSelectPage })))
 const ExpensesPage = lazy(() => import('./pages/admin/ExpensesPage').then(m => ({ default: m.ExpensesPage })))
 const ExpenseDetailPage = lazy(() => import('./pages/admin/ExpenseDetailPage').then(m => ({ default: m.ExpenseDetailPage })))
 const EmployeeHomePage = lazy(() => import('./pages/employee/HomePage').then(m => ({ default: m.EmployeeHomePage })))
@@ -123,7 +125,9 @@ export default function App() {
               </Route>
 
               <Route element={<RequireAdmin />}>
+                <Route path="/admin/workspaces" element={<L><WorkspaceSelectPage /></L>} />
                 <Route path="/admin" element={<AdminLayout />}>
+                  <Route element={<CompanySelectionGate />}>
                   <Route element={<OnboardingGate />}>
                     <Route path="onboarding" element={<OnboardingPage />} />
                     <Route index element={<L><DashboardPage /></L>} />
@@ -144,6 +148,7 @@ export default function App() {
                     <Route path="settings/about" element={<L><AdminAboutAndUpdatesPage /></L>} />
                     <Route path="settings/updates" element={<Navigate to="/admin/settings/about" replace />} />
                     <Route path="settings/profile" element={<L><AdminProfilePage /></L>} />
+                  </Route>
                   </Route>
                 </Route>
               </Route>

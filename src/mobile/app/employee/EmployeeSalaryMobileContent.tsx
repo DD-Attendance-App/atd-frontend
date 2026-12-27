@@ -3,24 +3,26 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
+import { employeeQueryKey } from '../../../lib/tenant-query'
 import { formatCurrency, monthLabel } from '../../../lib/format'
+import { employeeSalaryBreakdown } from '../../../lib/salary-display'
 import type { SalaryCalculation } from '../../../types'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
 import { MobileErrorBlock, MobileDetailSkeleton } from '../shared/mobile-states'
 
 export function EmployeeSalaryMobileContent() {
-  const { empToken } = useAuth()
+  const { empToken, employee } = useAuth()
   const [month, setMonth] = useState(() => new Date().getMonth() + 1)
   const [year, setYear] = useState(() => new Date().getFullYear())
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['emp-salary', month, year],
+    queryKey: employeeQueryKey(employee?.id, 'salary', month, year),
     queryFn: () => apiGet<{ salary: SalaryCalculation }>(
       `/api/employee/salary?month=${month}&year=${year}`,
       empToken!,
     ),
-    enabled: !!empToken,
+    enabled: !!empToken && !!employee?.id,
   })
 
   useMobileChrome({ title: 'My salary', subtitle: monthLabel(month, year) })
@@ -45,6 +47,7 @@ export function EmployeeSalaryMobileContent() {
       </M3Row>
       {!s ? <div className="m3-empty">No salary record for this month yet.</div> : (
         <>
+          {s.isFinalized && <span className="m3-chip m3-chip--muted" style={{ marginBottom: 8 }}>Finalized</span>}
           <M3Div className="m3-surface-card" style={{ marginBottom: 12 }}>
             <M3Small>Net payable</M3Small>
             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--m3-success)' }}>{formatCurrency(s.payableAmount)}</div>
@@ -54,16 +57,15 @@ export function EmployeeSalaryMobileContent() {
             </M3Muted>
           </M3Div>
           <M3List>
-            {[
-              ['Present days', String(s.presentDays)],
-              ['Absent days', String(s.absentDays)],
-              ['Additional work', formatCurrency(s.additionalWork)],
-              ['Advance deducted', formatCurrency(s.advanceTotal)],
-              ['Gross earning', formatCurrency(s.grossEarning ?? 0)],
-            ].map(([label, val]) => (
-              <M3Row key={label} justify="space-between">
-                <M3Muted>{label}</M3Muted>
-                <M3Block style={{ fontWeight: 700 }}>{val}</M3Block>
+            {employeeSalaryBreakdown(s).map(row => (
+              <M3Row key={row.label} justify="space-between" style={{ marginBottom: 8 }}>
+                <M3Muted>{row.label}</M3Muted>
+                <M3Block style={{
+                  fontWeight: row.bold ? 800 : 700,
+                  color: row.danger ? 'var(--m3-error)' : row.ok ? 'var(--m3-success)' : undefined,
+                }}>
+                  {row.value}
+                </M3Block>
               </M3Row>
             ))}
           </M3List>

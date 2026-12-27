@@ -84,6 +84,16 @@ export function useAdminOrganization() {
     enabled: !!adminToken,
   })
 
+  const orphansQ = useQuery({
+    queryKey: tenantQueryKey(admin?.company_id, 'team-auth-orphans'),
+    queryFn: () => apiGet<{
+      orphans: { id: string; email: string | null; display_name: string | null; kind: string; detail: string }[]
+      count: number
+      read_only: boolean
+    }>('/api/admin/team/auth-orphans', adminToken!),
+    enabled: !!adminToken && (admin?.permissions ?? []).includes('users:manage'),
+  })
+
   const warehouses = whQ.data?.warehouses ?? []
   const members = teamQ.data?.members ?? []
   const setupRequired = Boolean(whQ.data?.setupRequired || teamQ.data?.setupRequired)
@@ -304,6 +314,7 @@ export function useAdminOrganization() {
     setupRequired,
     whQ,
     teamQ,
+    orphansQ,
     userModal,
     userModalError,
     userForm,

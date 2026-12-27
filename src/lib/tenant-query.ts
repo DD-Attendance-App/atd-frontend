@@ -11,6 +11,17 @@ export function tenantQueryKey(companyId: string | null | undefined, ...parts: u
   return ['tenant', companyId ?? 'none', ...parts] as const
 }
 
+/** Employee portal cache — scoped by authenticated employee id (FE-01). */
+export function employeeQueryKey(employeeId: string | null | undefined, ...parts: unknown[]) {
+  return ['emp', employeeId ?? 'none', ...parts] as const
+}
+
+export function clearEmployeeQueries(qc: {
+  removeQueries: (filters: { queryKey: readonly unknown[] }) => void
+}) {
+  qc.removeQueries({ queryKey: ['emp'] })
+}
+
 export function companyStorageKey(base: string, companyId: string | null | undefined) {
   return `${base}::${companyId ?? 'none'}`
 }

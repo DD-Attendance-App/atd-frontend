@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
+import { displayRequests } from '../../../lib/request-status'
 import { Spinner } from '../../../components/ui'
 import { apiGet, apiPost } from '../../../lib/api'
 import { formatDateRange, todayISO } from '../../../lib/format'
@@ -35,6 +36,7 @@ export function EmployeeRequestsMobileContent() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['emp-requests'],
     queryFn: () => apiGet<{ requests: EmpRequest[] }>('/api/employee/requests', empToken!),
+    select: displayRequests,
     enabled: !!empToken,
   })
 

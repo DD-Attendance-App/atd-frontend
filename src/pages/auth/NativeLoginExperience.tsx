@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import { ApiError } from '../../lib/api'
+import { humanizeApiError } from '../../lib/humanize-api-error'
+import { useEmployeeLoginCompanyHint } from '../../lib/useEmployeeLoginCompanyHint'
 import { AdminEmailLoginForm } from '../../components/auth/AdminEmailLoginForm'
 import { AdminRegisterForm } from '../../components/auth/AdminRegisterForm'
 import { EmployeeLoginForm } from '../../components/auth/EmployeeLoginForm'
@@ -52,6 +55,7 @@ export function NativeLoginExperience() {
   const [busy, setBusy] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
   useResetGoogleRedirectState(setGoogleBusy)
+  const employeeCompanyHint = useEmployeeLoginCompanyHint()
 
   async function submitAdminEmail(email: string, password: string) {
     setError('')
@@ -99,11 +103,13 @@ export function NativeLoginExperience() {
 
   async function submitEmployeeLogin(code: string, pin: string) {
     setError('')
+    setInfo('')
     setBusy(true)
     try {
       await loginEmployee(code, pin)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed')
+      const raw = err instanceof ApiError ? humanizeApiError(err.message) : err instanceof Error ? err.message : 'Login failed'
+      setError(raw)
     } finally {
       setBusy(false)
     }
@@ -306,12 +312,19 @@ export function NativeLoginExperience() {
           )}
         </>
       ) : (
-        <EmployeeLoginForm
-          key="employee-portal-login-screen"
-          busy={busy}
-          error={error}
-          onSubmit={submitEmployeeLogin}
-        />
+        <>
+          {employeeCompanyHint && (
+            <div className="alert alert--info" role="status">
+              Signing in for your company workspace. Use the link your administrator shared if login fails.
+            </div>
+          )}
+          <EmployeeLoginForm
+            key="employee-portal-login-screen"
+            busy={busy}
+            error={error}
+            onSubmit={submitEmployeeLogin}
+          />
+        </>
       )}
     </AuthScreenShell>
   )
