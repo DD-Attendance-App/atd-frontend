@@ -69,6 +69,7 @@
 .auth-screen__inner {
   width: 100%;
   max-width: 26rem;
+  margin-inline: auto;
   padding: 20px 20px 28px;
   display: flex;
   flex-direction: column;

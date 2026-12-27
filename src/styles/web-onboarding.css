@@ -1,0 +1,359 @@
+/**
+ * Web-only workspace onboarding (`OnboardingPageDesktop`).
+ * Capacitor Android uses OnboardingMobileContent — never mounts these classes.
+ */
+
+/* Fill admin onboard shell when present */
+.app-shell--onboard:has(> .web-onboard) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.app-shell--onboard > .web-onboard {
+  flex: 1;
+  min-height: 0;
+}
+
+.web-onboard {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: clamp(16px, 3vh, 40px) clamp(16px, 4vw, 48px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  color: var(--text);
+  background:
+    radial-gradient(
+      ellipse 75% 50% at 50% -10%,
+      color-mix(in srgb, var(--green-primary) 14%, transparent),
+      transparent 58%
+    ),
+    var(--bg);
+}
+
+.web-onboard *,
+.web-onboard *::before,
+.web-onboard *::after {
+  box-sizing: border-box;
+}
+
+.web-onboard__shell {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.web-onboard__brand {
+  text-align: center;
+}
+
+.web-onboard__logo {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 10px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--green-primary);
+  color: #fff;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--green-primary) 35%, transparent);
+}
+
+.web-onboard__app-name {
+  margin: 0;
+  font-weight: 900;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.web-onboard__intro h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.web-onboard__intro p {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.web-onboard__checklist {
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 88%, var(--green-primary) 4%);
+}
+
+.web-onboard__checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.web-onboard__checklist svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--green-primary);
+}
+
+.web-onboard__card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.web-onboard__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.web-onboard__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.web-onboard__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.web-onboard__field label {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.web-onboard__hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.web-onboard__control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--input-bg);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.web-onboard__control:focus-within {
+  border-color: var(--green-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green-primary) 22%, transparent);
+}
+
+.web-onboard__control.is-invalid {
+  border-color: var(--danger, #ef4444);
+}
+
+.web-onboard__control svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.web-onboard__control input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 1rem;
+  color: var(--input-text, var(--text));
+  outline: none;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.web-onboard__field > select,
+.web-onboard__field > input[type='number'] {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--input-bg);
+  font-size: 1rem;
+  color: var(--input-text, var(--text));
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.web-onboard__field > select:focus,
+.web-onboard__field > input[type='number']:focus {
+  outline: none;
+  border-color: var(--green-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green-primary) 22%, transparent);
+}
+
+.web-onboard__checks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.web-onboard__check {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.web-onboard__check input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--green-primary);
+}
+
+.web-onboard__check span {
+  min-width: 0;
+}
+
+.web-onboard__submit {
+  min-height: 48px;
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  background: var(--green-primary);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.web-onboard__submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.web-onboard__foot {
+  text-align: center;
+  padding-top: 4px;
+}
+
+.web-onboard__foot button {
+  border: none;
+  background: none;
+  color: var(--green-primary);
+  font-weight: 800;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Tablet+: centered card with more breathing room */
+@media (min-width: 640px) {
+  .web-onboard {
+    justify-content: center;
+  }
+
+  .web-onboard__shell {
+    max-width: 560px;
+  }
+
+  .web-onboard__card {
+    padding: 28px 28px 24px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .web-onboard__row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+/* Desktop: split layout uses the full viewport */
+@media (min-width: 960px) {
+  .web-onboard {
+    justify-content: center;
+    padding: 40px 48px;
+  }
+
+  .web-onboard__shell {
+    max-width: 1040px;
+    display: grid;
+    grid-template-columns: minmax(280px, 0.95fr) minmax(360px, 1.05fr);
+    align-items: center;
+    gap: clamp(28px, 4vw, 56px);
+  }
+
+  .web-onboard__aside {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 8px 8px 8px 12px;
+  }
+
+  .web-onboard__brand {
+    text-align: left;
+  }
+
+  .web-onboard__logo {
+    margin: 0 0 12px;
+  }
+
+  .web-onboard__intro h1 {
+    font-size: 2.15rem;
+  }
+
+  .web-onboard__intro p {
+    font-size: 1rem;
+    max-width: 36ch;
+  }
+
+  .web-onboard__card {
+    padding: 32px 36px 28px;
+  }
+
+  .web-onboard__foot {
+    text-align: left;
+  }
+}

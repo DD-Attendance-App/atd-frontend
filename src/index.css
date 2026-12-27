@@ -4092,6 +4092,8 @@ html[data-native="true"] .app-shell__tab.is-active {
 
 .app-shell--onboard {
   min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
 }
 .onboard-overlay {
