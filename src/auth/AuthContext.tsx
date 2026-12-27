@@ -218,16 +218,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [hydrateAdmin, hydrateEmployee, clearEmp, finishSupabaseSession])
 
   const loginAdmin = useCallback(async (email: string, password: string) => {
-    const localQa = import.meta.env.VITE_LOCAL_QA === '1' || import.meta.env.VITE_LOCAL_QA === 'true'
-    if (localQa) {
-      const res = await apiPost<{ access_token: string }>('/api/auth/local-qa/admin-login', {
-        email: email.trim().toLowerCase(),
-        password,
-      })
-      if (!res.access_token) throw new Error('No token returned')
-      await finishSupabaseSession(res.access_token)
-      return
-    }
     if (!supabase || !supabaseConfigured) {
       throw new Error('Supabase is not configured (set VITE_SUPABASE_URL / ANON_KEY)')
     }
