@@ -1,56 +1,73 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { X } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
-import { apiGet } from '../../lib/api'
+import { apiGet, apiFetch, ApiError } from '../../lib/api'
+import { MobileDashboardSkeleton, MobileErrorBlock } from '../app/shared/mobile-states'
 import { HolidayMarkPrompt } from '../../components/HolidayMarkPrompt'
-import { useModalNativeBack } from '../../hooks/useModalNativeBack'
 import { WorkspacePreparing } from '../../components/WorkspacePreparing'
 import { useWarehouse } from '../../lib/warehouse'
-import { tenantQueryKey } from '../../lib/tenant-query'
+import { adminQueryKey, adminScope } from '../../lib/android-ui'
 import { MobileShell } from '../components/MobileShell'
+import { NativeMoreSheet } from '../components/NativeMoreSheet'
 import { MobileChromeProvider, useMobileChromeState } from '../integration/MobileChromeContext'
 import { MobileRouteErrorBoundary } from '../integration/MobileRouteErrorBoundary'
 import { NativeMobileAppProvider } from '../integration/NativeMobileAppProvider'
 import { ADMIN_MORE_LINKS, ADMIN_TAB_NAV, adminActiveTab } from './adminMobileNav'
 import { initialsFromUser } from '../lib/initials'
 import { CompanySwitcher } from '../../components/CompanySwitcher'
-import { initAndroidPush } from '../../lib/push-notifications'
-import { isNativeApp } from '../../lib/platform'
+import { useAndroidPush } from '../../lib/push-notifications'
+import { PushPermissionNotice } from '../../components/PushPermissionNotice'
+import { androidUi, RowLink } from '../ui/Android'
+import { AttendanceDraftProvider } from '../../hooks/useAttendanceRegister'
+import { Shield } from 'lucide-react'
 
 function AdminMobileLayoutInner() {
   const { admin, adminToken } = useAuth()
   const {
-    warehouses, activeWarehouseId, activeWarehouse, setActiveWarehouseId, loading: whLoading,
+    warehouses, activeWarehouseId, activeWarehouse, setActiveWarehouseId, loading: whLoading, error: whError, retry,
   } = useWarehouse()
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
   const chrome = useMobileChromeState()
-
-  useEffect(() => { setMoreOpen(false) }, [location.pathname])
-  useModalNativeBack(moreOpen, () => setMoreOpen(false))
+  const android = androidUi()
 
   useEffect(() => {
-    if (!adminToken || !isNativeApp()) return
-    void initAndroidPush({ audience: 'admin', authToken: adminToken })
-  }, [adminToken])
+    if (!android || !adminToken || location.pathname !== '/admin') return
+    const preload = () => {
+      void Promise.allSettled([
+        import('../../pages/admin/settings/ProfilePage'),
+        import('../../pages/admin/RequestsPage'),
+        import('../../pages/admin/settings/SettingsHubPage'),
+      ])
+    }
+    const id = window.requestIdleCallback?.(preload, { timeout: 1500 })
+    return () => { if (id !== undefined) window.cancelIdleCallback(id) }
+  }, [android, adminToken, location.pathname])
+
+  useEffect(() => { setMoreOpen(false) }, [location.pathname])
+
+  const pushStatus = useAndroidPush('admin', adminToken, admin?.company_id, admin?.id)
 
   const pendingQ = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'admin-requests', 'pending', activeWarehouseId),
-    queryFn: () => {
+    queryKey: adminQueryKey(admin, 'admin-requests', 'pending', activeWarehouseId),
+    queryFn: ({ signal }) => {
       const qs = new URLSearchParams({ status: 'pending' })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
-      return apiGet<{ requests: unknown[] }>(`/api/admin/requests?${qs}`, adminToken!)
+      if (!android) return apiGet<{ requests: unknown[] }>(`/api/admin/requests?${qs}`, adminToken!)
+      return apiFetch<{ requests: unknown[] }>(`/api/admin/requests?${qs}`, {
+        token: adminToken!, signal, headers: { 'X-Company-Id': admin!.company_id! },
+      })
     },
-    enabled: !!adminToken,
+    enabled: !!adminToken && (!android || (!!activeWarehouse && !!admin?.company_id && admin.permissions?.includes('requests:view'))),
     refetchInterval: 90_000,
   })
   const pendingCount = pendingQ.data?.requests?.length ?? 0
 
   const isOnboarding = location.pathname.startsWith('/admin/onboarding')
-  const needsOnboarding = !whLoading && warehouses.length === 0
-  const onboardShell = isOnboarding || whLoading || needsOnboarding
+  const needsOnboarding = !whLoading && warehouses.length === 0 && !whError
+  const waiting = android && (whLoading || (!!whError && (!warehouses.length || whError instanceof ApiError && [401, 403].includes(whError.status))))
+  const onboardShell = isOnboarding || (!android && whLoading) || needsOnboarding
 
   if (onboardShell) {
     const holdRoutes = whLoading && !isOnboarding
@@ -94,59 +111,72 @@ function AdminMobileLayoutInner() {
   )
 
   return (
-    <NativeMobileAppProvider>
+    <NativeMobileAppProvider androidAdmin={android}>
       <MobileShell
+        pagePath={android ? `${adminScope(admin)}:${activeWarehouseId}:${location.pathname}` : undefined}
         mode="app"
-        appNav={nav}
-        showNav={!chrome.hideNav}
+        appNav={waiting ? undefined : nav}
+        showNav={!chrome.hideNav && !waiting}
         warehouse={whName}
-        warehouseSelect={<>{companySwitch}{warehouseSelect}</>}
-        profileHref="/admin/settings/profile"
+        warehouseSelect={waiting ? undefined : <>{companySwitch}{warehouseSelect}</>}
+        profileHref={waiting ? undefined : "/admin/settings/profile"}
         avatarLabel={initialsFromUser(admin?.display_name, admin?.email)}
         subPage={isSubChrome ? { title: chrome.title!, subtitle: chrome.subtitle } : undefined}
         onMoreTab={() => setMoreOpen(true)}
         moreTabActive={moreTabActive}
+        moreOpen={android ? moreOpen : undefined}
       >
         <MobileRouteErrorBoundary label={location.pathname}>
-          <Outlet />
+          <PushPermissionNotice status={pushStatus} />
+          {waiting ? (whError ? <MobileErrorBlock message="Could not load your workspace." onRetry={retry} /> : <MobileDashboardSkeleton />) :
+            android ? <AttendanceDraftProvider><Outlet /></AttendanceDraftProvider> : <Outlet />}
         </MobileRouteErrorBoundary>
       </MobileShell>
 
       {moreOpen && (
-        <AdminMoreSheet pending={pendingCount} onClose={() => setMoreOpen(false)} />
+        <AdminMoreSheet pending={pendingCount} showPlatform={Boolean(admin?.is_super_admin)} onClose={() => setMoreOpen(false)} />
       )}
-      <HolidayMarkPrompt />
+      {!waiting && <HolidayMarkPrompt />}
     </NativeMobileAppProvider>
   )
 }
 
-function AdminMoreSheet({ pending, onClose }: { pending: number; onClose: () => void }) {
-  useModalNativeBack(true, onClose)
+function AdminMoreSheet({ pending, showPlatform, onClose }: { pending: number; showPlatform: boolean; onClose: () => void }) {
   return (
-    <div className="m3-sheet-scrim">
-      <div className="m3-sheet">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontWeight: 800 }}>More</span>
-          <button type="button" className="m3-icon-btn" onClick={onClose} aria-label="Close"><X size={20} /></button>
-        </div>
-        {ADMIN_MORE_LINKS.map(link => {
-          const badge = link.to === '/admin/requests' ? pending : 0
+    <NativeMoreSheet onClose={onClose}>
+      {showPlatform && (androidUi() ? (
+        <RowLink to="/platform" icon={Shield} onClick={onClose}>Platform</RowLink>
+      ) : (
+        <NavLink to="/platform" className="m3-list-row m3-list-row--tap" onClick={onClose} style={{ textDecoration: 'none' }}>
+          <Shield size={20} color="var(--m3-primary)" />
+          <span style={{ flex: 1, fontWeight: 600 }}>Platform</span>
+        </NavLink>
+      ))}
+      {ADMIN_MORE_LINKS.map(link => {
+        const badge = link.to === '/admin/requests' ? pending : 0
+        if (androidUi()) {
           return (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              className="m3-list-row m3-list-row--tap"
-              onClick={onClose}
-              style={{ textDecoration: 'none' }}
-            >
-              <link.icon size={20} color="var(--m3-primary)" />
-              <span style={{ flex: 1, fontWeight: 600 }}>{link.label}</span>
-              {badge > 0 && <span className="m3-chip m3-chip--warn">{badge}</span>}
-            </NavLink>
+            <RowLink key={link.to} to={link.to} icon={link.icon} onClick={onClose}
+              end={badge > 0 && <span className="at-badge">{badge}</span>}>
+              {link.label}
+            </RowLink>
           )
-        })}
-      </div>
-    </div>
+        }
+        return (
+          <NavLink
+            key={link.to}
+            to={link.to}
+            className="m3-list-row m3-list-row--tap"
+            onClick={onClose}
+            style={{ textDecoration: 'none' }}
+          >
+            <link.icon size={20} color="var(--m3-primary)" />
+            <span style={{ flex: 1, fontWeight: 600 }}>{link.label}</span>
+            {badge > 0 && <span className="m3-chip m3-chip--warn">{badge}</span>}
+          </NavLink>
+        )
+      })}
+    </NativeMoreSheet>
   )
 }
 

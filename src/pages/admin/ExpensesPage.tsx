@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, MapPin, Plus, Search, Wallet, X } from 'lucide-react'
@@ -8,7 +8,9 @@ import { ModalPortal } from '../../components/ModalPortal'
 import { useModalNativeBack } from '../../hooks/useModalNativeBack'
 import { requestModalClose } from '../../lib/guarded-close'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../components/ui'
-import { apiGet, apiPost, apiUpload } from '../../lib/api'
+import { apiGet } from '../../lib/api'
+import { createOrResumeExpenseTrip, listRecoverableExpenseOperations } from '../../lib/expense-trip-workflow'
+import { readTripOperation } from '../../lib/expense-operation-store'
 import { formatCurrency, formatDateLong, todayISO } from '../../lib/format'
 import { invalidateAfterExpense } from '../../lib/invalidate'
 import { useWarehouse } from '../../lib/warehouse'
@@ -70,6 +72,25 @@ function ExpensesPageDesktop() {
     payment_method: 'cash' as 'cash' | 'upi' | 'online',
   })
   const [fundProofFile, setFundProofFile] = useState<File | null>(null)
+  const storedTripKey = readTripOperation(admin?.company_id)?.tripKey ?? ''
+  const [recoverable, setRecoverable] = useState(() => Boolean(storedTripKey))
+
+  useEffect(() => {
+    if (!adminToken) return
+    const storedTrip = readTripOperation(admin?.company_id)
+    if (storedTrip) {
+      setMsg(storedTrip.step === 'failed'
+        ? `Trip workflow failed: ${storedTrip.lastError ?? 'retry continues the same trip'}`
+        : 'An incomplete trip is pending. Resume continues the same trip.')
+      return
+    }
+    void listRecoverableExpenseOperations(adminToken).then(ops => {
+      if (ops.length) {
+        setRecoverable(true)
+        setMsg('An incomplete trip can be recovered. Resume continues the same trip.')
+      }
+    }).catch(() => { /* recovery list is optional until the paired API is available */ })
+  }, [adminToken, admin?.company_id, storedTripKey])
 
   function closeCreate() {
     setCreating(false)
@@ -110,45 +131,19 @@ function ExpensesPageDesktop() {
   })
 
   const createMut = useMutation({
-    mutationFn: async () => {
-      const needsProof = form.payment_method === 'upi' || form.payment_method === 'online'
-      if (form.fund_amount && Number(form.fund_amount) > 0 && needsProof && !fundProofFile) {
-        throw new Error('UPI / Online given requires a payment screenshot')
-      }
-
-      const trip = await apiPost<{ trip: { id: string } }>('/api/admin/expenses', {
-        employee_id: form.employee_id,
-        category: form.category,
-        title: form.title.trim(),
-        location: form.location || null,
-        start_date: form.start_date,
-        end_date: form.end_date || null,
-        notes: form.notes || null,
-        created_by_name: form.given_by,
-      }, adminToken!)
-
-      if (form.fund_amount && Number(form.fund_amount) > 0) {
-        let proof: { url: string; name: string } | null = null
-        if (fundProofFile) {
-          const fd = new FormData()
-          fd.append('file', fundProofFile)
-          proof = await apiUpload(`/api/admin/expenses/${trip.trip.id}/proofs?kind=fund`, fd, adminToken!)
-        }
-        await apiPost(`/api/admin/expenses/${trip.trip.id}/funds`, {
-          amount: Number(form.fund_amount),
-          given_by: form.given_by.trim() || 'Admin',
-          given_date: form.start_date,
-          payment_method: form.payment_method,
-          proof_url: proof?.url ?? null,
-          proof_name: proof?.name ?? null,
-        }, adminToken!)
-      }
-      return trip
-    },
+    mutationFn: async () => createOrResumeExpenseTrip({
+      form,
+      fundProofFile,
+      adminToken: adminToken!,
+      companyId: admin?.company_id,
+      resume: recoverable,
+      onProgress: progress => setMsg(progress.message),
+    }),
     onSuccess: (res) => {
       void invalidateAfterExpense(qc, res.trip.id)
       setCreating(false)
       setFundProofFile(null)
+      setRecoverable(false)
       setMsg('Trip created')
       setForm(f => ({
         ...f,
@@ -222,7 +217,12 @@ function ExpensesPageDesktop() {
         />
       </PageSticky>
 
-      {msg && <Alert variant={/fail|error/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>}
+      {msg && <Alert variant={/fail|error|incomplete|pending|recovered/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>}
+      {recoverable && (
+        <button type="button" className="btn btn--primary btn--sm" onClick={() => setCreating(true)}>
+          Resume incomplete trip
+        </button>
+      )}
       {error && <Alert variant="danger">{(error as Error).message}</Alert>}
 
       <div className="org-kpis exp-kpis">
@@ -462,7 +462,7 @@ function ExpensesPageDesktop() {
               <button type="button" className="btn btn--ghost" onClick={() => setCreating(false)}>Cancel</button>
               <button type="submit" className={`btn btn--primary${createMut.isPending ? ' is-loading' : ''}`} disabled={createMut.isPending}>
                 {createMut.isPending && <Spinner size={14} />}
-                Create trip
+                {recoverable ? 'Resume trip' : 'Create trip'}
               </button>
             </div>
           </form>

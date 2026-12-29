@@ -42,7 +42,7 @@ export function SettingsHubMobileContent() {
           <SettingsNavMobile to="/download" icon={<CalendarCheck size={18} />} title="Get the Android app" description="Website download page" />
         )}
       </SettingsSection>
-      <button type="button" className="m3-btn m3-btn--tonal" style={{ marginTop: 8 }} onClick={() => void onSignOut()}>
+      <button type="button" className="m3-btn m3-btn--signout" style={{ marginTop: 16 }} onClick={() => void onSignOut()}>
         <LogOut size={18} /> Sign out
       </button>
     </>

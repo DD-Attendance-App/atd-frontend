@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { adminScope, androidUi } from '../../../lib/android-ui'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
@@ -14,9 +15,9 @@ type AuditRow = {
 }
 
 export function PlatformAuditMobileContent() {
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['platform', 'audit'],
+    queryKey: ['platform', 'audit', ...(androidUi() ? [adminScope(admin)] : [])],
     queryFn: () => apiGet<{ events: AuditRow[] }>('/api/platform/audit?limit=50', adminToken!),
     enabled: !!adminToken,
   })

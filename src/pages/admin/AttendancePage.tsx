@@ -55,7 +55,7 @@ function AttendancePageDesktop() {
   const register = useAttendanceRegister(date)
   const {
     employees: activeEmps, settings: activeSettings, warehouseLabel, statusFor, dirtyCount, draft,
-    marked, markAll, clearDraft, pending, canEdit, save, loading, applyDateRange,
+    marked, markAll, clearDraft, pending, canEdit, save, loading, applyDateRange, calendarHint,
   } = register
   const cycleCodes = useMemo(() => buildCycle(activeSettings), [activeSettings])
 
@@ -249,7 +249,7 @@ function AttendancePageDesktop() {
                 className={`attendance-row__status${dirty ? ' attendance-row__status--dirty' : ''}`}
                 style={styleFor(status)}
               >
-                {status || '—'}
+                {status || calendarHint(emp.id) || '—'}
               </span>
             </button>
           )

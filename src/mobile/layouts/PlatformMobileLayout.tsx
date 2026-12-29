@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { FileKey2, ScrollText, Settings, Shield, X } from 'lucide-react'
+import { FileKey2, ScrollText, Settings, Shield } from 'lucide-react'
+import { androidUi, adminScope } from '../../lib/android-ui'
 import { useAuth } from '../../auth/AuthContext'
-import { useModalNativeBack } from '../../hooks/useModalNativeBack'
 import { MobileShell } from '../components/MobileShell'
+import { NativeMoreSheet } from '../components/NativeMoreSheet'
 import { MobileChromeProvider, useMobileChromeState } from '../integration/MobileChromeContext'
 import { MobileRouteErrorBoundary } from '../integration/MobileRouteErrorBoundary'
 import { NativeMobileAppProvider } from '../integration/NativeMobileAppProvider'
 import { PLATFORM_MORE_LINKS, PLATFORM_TAB_NAV, platformMoreActive } from './platformMobileNav'
 import { initialsFromUser } from '../lib/initials'
+import { PlatformMfaGate } from '../../pages/platform/PlatformMfaGate'
 
 const PLATFORM_MORE_ICONS = {
   '/platform/plans': FileKey2,
@@ -24,13 +26,13 @@ function PlatformMobileLayoutInner() {
   const chrome = useMobileChromeState()
 
   useEffect(() => { setMoreOpen(false) }, [location.pathname])
-  useModalNativeBack(moreOpen, () => setMoreOpen(false))
 
   const moreTabActive = platformMoreActive(location.pathname) || moreOpen
 
   return (
     <NativeMobileAppProvider>
       <MobileShell
+        pagePath={androidUi() ? `${adminScope(admin)}:${location.pathname}` : undefined}
         mode="app"
         navPreset="platform"
         headerVariant="platform"
@@ -43,27 +45,23 @@ function PlatformMobileLayoutInner() {
         moreTabActive={moreTabActive}
       >
         <MobileRouteErrorBoundary label={location.pathname}>
-          <Outlet />
+          <PlatformMfaGate>
+            <Outlet />
+          </PlatformMfaGate>
         </MobileRouteErrorBoundary>
       </MobileShell>
       {moreOpen && (
-        <div className="m3-sheet-scrim">
-          <div className="m3-sheet">
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-              <strong>More</strong>
-              <button type="button" className="m3-icon-btn" aria-label="Close" onClick={() => setMoreOpen(false)}><X size={20} /></button>
-            </div>
-            {PLATFORM_MORE_LINKS.map(link => {
-              const Icon = PLATFORM_MORE_ICONS[link.to as keyof typeof PLATFORM_MORE_ICONS] ?? Settings
-              return (
-                <NavLink key={link.to} to={link.to} className="m3-list-row m3-list-row--tap" onClick={() => setMoreOpen(false)} style={{ textDecoration: 'none' }}>
-                  <Icon size={20} color="var(--m3-primary)" />
-                  <span style={{ flex: 1, fontWeight: 600 }}>{link.label}</span>
-                </NavLink>
-              )
-            })}
-          </div>
-        </div>
+        <NativeMoreSheet onClose={() => setMoreOpen(false)}>
+          {PLATFORM_MORE_LINKS.map(link => {
+            const Icon = PLATFORM_MORE_ICONS[link.to as keyof typeof PLATFORM_MORE_ICONS] ?? Settings
+            return (
+              <NavLink key={link.to} to={link.to} className="m3-list-row m3-list-row--tap" onClick={() => setMoreOpen(false)} style={{ textDecoration: 'none' }}>
+                <Icon size={20} color="var(--m3-primary)" />
+                <span style={{ flex: 1, fontWeight: 600 }}>{link.label}</span>
+              </NavLink>
+            )
+          })}
+        </NativeMoreSheet>
       )}
     </NativeMobileAppProvider>
   )

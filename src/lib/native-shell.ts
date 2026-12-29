@@ -1,12 +1,15 @@
+import { focusManager } from '@tanstack/react-query'
+import { App } from '@capacitor/app'
 import { SplashScreen } from '@capacitor/splash-screen'
 import {
   SystemBars,
   SystemBarType,
   SystemBarsStyle,
 } from '@capacitor/core'
+import { applyAndroidViewportMeta, createAndroidShellHeightLock } from './android-viewport'
 import { registerNativeOAuthBridge } from './native-oauth-bridge'
 import { registerNativeBackNavigation } from './native-back'
-import { isNativeApp } from './platform'
+import { isNativeApp, nativePlatform } from './platform'
 
 export type SystemBarAppearance = 'light' | 'dark' | 'on-dark-surface'
 
@@ -37,6 +40,19 @@ export async function initNativeShell(): Promise<void> {
   if (!isNativeApp()) return
 
   document.documentElement.setAttribute('data-native', 'true')
+  document.documentElement.setAttribute('data-mobile-v3', 'true')
+  if (nativePlatform() === 'android') {
+    document.documentElement.setAttribute('data-native-android', 'true')
+    applyAndroidViewportMeta()
+    const lock = createAndroidShellHeightLock()
+    void App.addListener('resume', () => {
+      lock.apply()
+    })
+    void App.addListener('appStateChange', ({ isActive }) => {
+      focusManager.setFocused(isActive)
+      if (isActive) lock.apply()
+    })
+  }
   registerNativeOAuthBridge()
 
   try {

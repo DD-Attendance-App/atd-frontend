@@ -19,4 +19,11 @@ describe('native mobile design system', () => {
     expect(css).toMatch(/m-report-row/)
     expect(css).toMatch(/settings-hub--native/)
   })
+
+  it('locks Android native shell to WebView height instead of dvh', () => {
+    const css = readFileSync(resolve(import.meta.dirname, 'mobile-native.css'), 'utf8')
+    expect(css).toMatch(/data-native-android/)
+    expect(css).toMatch(/--android-shell-h/)
+    expect(css).toMatch(/m3-overlay-root/)
+  })
 })

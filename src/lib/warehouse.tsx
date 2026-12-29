@@ -9,8 +9,8 @@ import {
 } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
-import { useTenantQueryKey } from '../hooks/useTenantQueryKey'
-import { apiGet } from './api'
+import { adminQueryKey, androidUi } from './android-ui'
+import { ApiError, apiFetch, apiGet } from './api'
 import { companyStorageKey } from './tenant-query'
 
 const STORAGE_BASE = 'atd-warehouse-id'
@@ -21,6 +21,17 @@ export type Warehouse = {
   name: string
   address?: string | null
   is_active: boolean
+  company_id?: string | null
+}
+
+export async function loadAndroidWarehouses(token: string, company: string, signal: AbortSignal) {
+  const result = await apiFetch<{ warehouses: Warehouse[] }>('/api/admin/warehouses', {
+    token, signal, headers: { 'X-Company-Id': company },
+  })
+  if (!Array.isArray(result.warehouses) || result.warehouses.some(w => w.company_id && w.company_id !== company)) {
+    throw new ApiError('Could not verify workspace access.', 403)
+  }
+  return result
 }
 
 type WarehouseState = {
@@ -29,6 +40,8 @@ type WarehouseState = {
   activeWarehouse: Warehouse | null
   setActiveWarehouseId: (id: string | null) => void
   loading: boolean
+  error: Error | null
+  retry: () => void
   warehouseLabel: string
 }
 
@@ -36,7 +49,7 @@ const WarehouseContext = createContext<WarehouseState | null>(null)
 
 export function WarehouseProvider({ children }: { children: ReactNode }) {
   const { adminToken, admin } = useAuth()
-  const warehousesKey = useTenantQueryKey('warehouses')
+  const warehousesKey = adminQueryKey(admin, 'warehouses')
   const storageKey = companyStorageKey(STORAGE_BASE, admin?.company_id)
   const [activeWarehouseId, setId] = useState<string | null>(() => localStorage.getItem(storageKey))
 
@@ -44,10 +57,17 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
     setId(localStorage.getItem(storageKey))
   }, [storageKey])
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: warehousesKey,
-    queryFn: () => apiGet<{ warehouses: Warehouse[] }>('/api/admin/warehouses', adminToken!),
+    queryFn: ({ signal }) => androidUi() && admin?.company_id
+      ? loadAndroidWarehouses(adminToken!, admin.company_id, signal)
+      : apiGet<{ warehouses: Warehouse[] }>('/api/admin/warehouses', adminToken!),
     enabled: !!adminToken && !!admin,
+    ...(androidUi() && {
+      retryOnMount: false,
+      retry: (attempt: number, failure: Error) =>
+        attempt < 1 && !(failure instanceof ApiError && [401, 403].includes(failure.status)),
+    }),
   })
 
   const warehouses = useMemo(
@@ -69,19 +89,22 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
     else localStorage.removeItem(storageKey)
   }, [storageKey])
 
-  const activeWarehouse = warehouses.find(w => w.id === activeWarehouseId) ?? null
+  const activeWarehouse = warehouses.find(w => w.id === activeWarehouseId) ?? (androidUi() ? warehouses[0] : null) ?? null
+  const selectedId = androidUi() ? activeWarehouse?.id ?? null : activeWarehouseId
   const warehouseLabel = activeWarehouse
     ? `${activeWarehouse.name}${activeWarehouse.code ? ` (${activeWarehouse.code})` : ''}`
     : 'All warehouses'
 
   const value = useMemo(() => ({
     warehouses,
-    activeWarehouseId,
+    activeWarehouseId: selectedId,
     activeWarehouse,
     setActiveWarehouseId,
     loading: isLoading,
+    error,
+    retry: () => void refetch(),
     warehouseLabel,
-  }), [warehouses, activeWarehouseId, activeWarehouse, setActiveWarehouseId, isLoading, warehouseLabel])
+  }), [warehouses, selectedId, activeWarehouse, setActiveWarehouseId, isLoading, error, refetch, warehouseLabel])
 
   return <WarehouseContext.Provider value={value}>{children}</WarehouseContext.Provider>
 }

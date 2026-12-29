@@ -6,6 +6,7 @@ import { apiDelete, apiFetch, apiGet, apiPatch, apiPost } from '../../../lib/api
 import { humanizeApiError } from '../../../lib/humanize-api-error'
 import { invalidateAfterWarehouse } from '../../../lib/invalidate'
 import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey } from '../../../lib/android-ui'
 
 export type OrgWarehouse = {
   id: string
@@ -67,7 +68,7 @@ export function useAdminOrganization() {
   const [assignWh, setAssignWh] = useState('')
 
   const whQ = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'warehouses'),
+    queryKey: adminQueryKey(admin, 'warehouses'),
     queryFn: () => apiGet<{ warehouses: OrgWarehouse[]; setupRequired?: boolean }>(
       '/api/admin/warehouses',
       adminToken!,
@@ -76,7 +77,7 @@ export function useAdminOrganization() {
   })
 
   const teamQ = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'team'),
+    queryKey: adminQueryKey(admin, 'team'),
     queryFn: () => apiGet<{ members: OrgMember[]; setupRequired?: boolean }>(
       '/api/admin/team',
       adminToken!,
@@ -85,7 +86,7 @@ export function useAdminOrganization() {
   })
 
   const orphansQ = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'team-auth-orphans'),
+    queryKey: adminQueryKey(admin, 'team-auth-orphans'),
     queryFn: () => apiGet<{
       orphans: { id: string; email: string | null; display_name: string | null; kind: string; detail: string }[]
       count: number
@@ -246,7 +247,7 @@ export function useAdminOrganization() {
       setWhForm({ code: '', name: '', address: '' })
       setWhModal(false)
       flash('Warehouse created')
-      void invalidateAfterWarehouse(qc)
+      void invalidateAfterWarehouse(qc, admin?.company_id)
     },
     onError: (e: Error) => flash(e.message),
   })
@@ -260,7 +261,7 @@ export function useAdminOrganization() {
       setEditWh(null)
       setWhForm({ code: '', name: '', address: '' })
       flash('Warehouse updated')
-      void invalidateAfterWarehouse(qc)
+      void invalidateAfterWarehouse(qc, admin?.company_id)
     },
     onError: (e: Error) => flash(e.message),
   })
@@ -268,7 +269,7 @@ export function useAdminOrganization() {
   const toggleWh = useMutation({
     mutationFn: (w: OrgWarehouse) =>
       apiPatch(`/api/admin/warehouses/${w.id}`, { is_active: !w.is_active }, adminToken!),
-    onSuccess: () => { void invalidateAfterWarehouse(qc) },
+    onSuccess: () => { void invalidateAfterWarehouse(qc, admin?.company_id) },
     onError: (e: Error) => flash(e.message),
   })
 

@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from './AuthContext'
+import { androidUi, adminScope } from '../lib/android-ui'
 import { setActiveCompanyId } from '../lib/api'
 import { clearAllTenantQueries, clearEmployeeQueries, removeTenantQueries } from '../lib/tenant-query'
 import { clearReportDownloadsForCompany } from '../lib/report-downloads'
@@ -10,8 +11,18 @@ import { clearReportDownloadsForCompany } from '../lib/report-downloads'
  * On company change: cancel/remove previous tenant queries and clear report history.
  */
 export function TenantCacheBridge({ children }: { children: React.ReactNode }) {
-  const { admin, adminToken, empToken } = useAuth()
+  const { admin, adminToken, employee, empToken } = useAuth()
   const qc = useQueryClient()
+  const session = adminToken ? adminScope(admin) : empToken ? JSON.stringify([employee?.id, employee?.company_id, employee?.warehouse?.id]) : null
+  const previous = useRef(session)
+  useLayoutEffect(() => {
+    if (androidUi() && previous.current && previous.current !== session) {
+      void qc.cancelQueries()
+      qc.clear()
+    }
+    previous.current = session
+  }, [qc, session])
+
   const prevCompany = useRef<string | null | undefined>(undefined)
 
   useEffect(() => {
@@ -41,5 +52,5 @@ export function TenantCacheBridge({ children }: { children: React.ReactNode }) {
     }
   }, [empToken, qc])
 
-  return <>{children}</>
+  return <Fragment key={androidUi() ? session : null}>{children}</Fragment>
 }

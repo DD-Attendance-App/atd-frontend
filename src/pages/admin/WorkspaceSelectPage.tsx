@@ -6,14 +6,21 @@ import { useAuth } from '../../auth/AuthContext'
 import { apiGet } from '../../lib/api'
 import { Spinner } from '../../components/ui'
 import { readStoredCompanyId } from '../../lib/admin-company-preference'
+import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
+import { WorkspaceSelectMobileContent } from '../../mobile/app/admin/WorkspaceSelectMobileContent'
 
 type Workspace = { id: string; name: string; role: string | null; status: string }
 
 export function WorkspaceSelectPage() {
-  const { admin, adminToken, switchCompany } = useAuth()
+  return <NativePageSwitch mobile={WorkspaceSelectMobileContent} desktop={WorkspaceSelectPageDesktop} />
+}
+
+function WorkspaceSelectPageDesktop() {
+  const { admin, adminToken, switchCompany, switchingWorkspace } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [busy, setBusy] = useState<string | null>(null)
+  const [switchError, setSwitchError] = useState('')
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['workspaces', admin?.id, 'picker'],
@@ -36,9 +43,12 @@ export function WorkspaceSelectPage() {
 
   async function choose(id: string) {
     setBusy(id)
+    setSwitchError('')
     try {
-      switchCompany(id)
+      await switchCompany(id)
       navigate(from, { replace: true })
+    } catch (error) {
+      setSwitchError(error instanceof Error ? error.message : 'Workspace switch failed')
     } finally {
       setBusy(null)
     }
@@ -55,6 +65,8 @@ export function WorkspaceSelectPage() {
 
         {isLoading && <Spinner size={20} />}
         {error && <p className="alert alert--danger">Could not load workspaces.</p>}
+        {switchError && <p className="alert alert--danger">{switchError}</p>}
+        {switchingWorkspace && <p role="status">Switching workspace…</p>}
 
         <ul className="workspace-picker-list" style={{ listStyle: 'none', padding: 0, margin: '16px 0 0', display: 'grid', gap: 8 }}>
           {workspaces.map(w => (
@@ -63,7 +75,7 @@ export function WorkspaceSelectPage() {
                 type="button"
                 className="auth-btn auth-btn--secondary"
                 style={{ width: '100%', justifyContent: 'space-between' }}
-                disabled={busy != null}
+                disabled={busy != null || switchingWorkspace}
                 onClick={() => void choose(w.id)}
               >
                 <span>{w.name}</span>

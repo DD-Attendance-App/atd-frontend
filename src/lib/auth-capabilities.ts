@@ -18,9 +18,10 @@ const fallback: AuthCapabilities = {
   google: authFeatures.google,
 }
 
-export function useAuthCapabilities() {
+export function useAuthCapabilities(enabled = true) {
   return useQuery({
     queryKey: ['auth', 'capabilities'],
+    enabled,
     queryFn: () => apiGet<AuthCapabilities>('/api/auth/capabilities'),
     staleTime: 60_000,
     retry: 1,

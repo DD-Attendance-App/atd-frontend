@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { androidUi } from '../../../lib/android-ui'
+import { employeeQueryKey } from '../../../lib/tenant-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { displayRequests } from '../../../lib/request-status'
 import { Spinner } from '../../../components/ui'
@@ -23,7 +25,7 @@ const TYPE_STATUS: Record<string, string> = {
 }
 
 export function EmployeeRequestsMobileContent() {
-  const { empToken } = useAuth()
+  const { empToken, employee } = useAuth()
   const qc = useQueryClient()
   const [form, setForm] = useState({
     request_type: 'leave',
@@ -35,21 +37,21 @@ export function EmployeeRequestsMobileContent() {
   const [msg, setMsg] = useState('')
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['emp-requests'],
+    queryKey: androidUi() ? employeeQueryKey(employee?.id, 'requests') : ['emp-requests'],
     queryFn: () => apiGet<{ requests: EmpRequest[] }>('/api/employee/requests', empToken!),
     select: displayRequests,
-    enabled: !!empToken,
+    enabled: !!empToken && (!androidUi() || !!employee?.id),
   })
 
   const wfQ = useQuery({
-    queryKey: ['emp-workforce-today'],
+    queryKey: androidUi() ? employeeQueryKey(employee?.id, 'workforce-today') : ['emp-workforce-today'],
     queryFn: () => apiGet<{
       enabled: boolean
       policy?: { leave_balance_enabled?: boolean }
       leave_types?: Array<{ id: string; label: string }>
       leave_balances?: Array<{ balance_days: number; leave_type_id: string }>
     }>('/api/employee/workforce/today', empToken!),
-    enabled: !!empToken,
+    enabled: !!empToken && (!androidUi() || !!employee?.id),
   })
 
   const createMut = useMutation({
@@ -62,7 +64,7 @@ export function EmployeeRequestsMobileContent() {
       leave_type_id: form.leave_type_id || null,
     }, empToken!),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['emp-requests'] })
+      void qc.invalidateQueries({ queryKey: androidUi() ? employeeQueryKey(employee?.id, 'requests') : ['emp-requests'] })
       setForm(f => ({ ...f, reason: '', date_to: '' }))
       setMsg('Request submitted')
     },
@@ -77,7 +79,7 @@ export function EmployeeRequestsMobileContent() {
   }
 
   if (isLoading) return <MobileListSkeleton />
-  if (error) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && (!androidUi() || !data)) return <MobileErrorBlock message={(error as Error).message} onRetry={() => void refetch()} />
 
   const requests = data?.requests ?? []
 

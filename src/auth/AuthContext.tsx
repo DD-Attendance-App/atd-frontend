@@ -4,9 +4,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { adminQueryKey, androidUi } from '../lib/android-ui'
+import { loadAndroidWarehouses } from '../lib/warehouse'
 import { ApiError, apiGet, apiPatch, apiPost, setActiveCompanyId } from '../lib/api'
 import { humanizeApiError } from '../lib/humanize-api-error'
 import { runOncePerToken } from './admin-hydrate-lock'
@@ -17,9 +21,11 @@ import { openNativeGoogleOAuth } from '../lib/native-google-oauth'
 import { oauthRedirectUrl, supabase, supabaseConfigured } from '../lib/supabase'
 import {
   readStoredCompanyId,
+  storedCompanyHint,
   writeStoredCompanyId,
 } from '../lib/admin-company-preference'
 import { readEmployeeCompanyHint, setEmployeeCompanyHint } from '../lib/employee-company-hint'
+import { employeeTokenNeedsRefresh } from '../lib/emp-session'
 
 const EMP_TOKEN_KEY = 'atd-emp-token'
 /** Optional trusted company hint for kiosk / company-branded employee login (AUTH-01). */
@@ -38,6 +44,9 @@ export type AdminUser = {
   company_name?: string | null
   email_verified?: boolean
   auth_providers?: string[]
+  avatar_url?: string | null
+  has_uploaded_avatar?: boolean
+  aal?: string | null
 }
 
 export type EmployeeUser = {
@@ -48,6 +57,7 @@ export type EmployeeUser = {
   company_id?: string | null
   warehouse_name?: string | null
   warehouse?: { id: string; name: string; code?: string } | null
+  avatar_url?: string | null
 }
 
 type AuthState = {
@@ -68,7 +78,9 @@ type AuthState = {
   logout: () => Promise<void>
   /** Reload /api/auth/me after profile or workspace changes */
   refreshAdminProfile: () => Promise<void>
-  switchCompany: (companyId: string) => void
+  refreshEmployeeProfile: () => Promise<void>
+  switchCompany: (companyId: string) => Promise<void>
+  switchingWorkspace: boolean
   updateEmployeeProfile: (name: string) => Promise<void>
   /** After OAuth / magic link — profile + /me before routing into /admin */
   bootstrapAdminSession: (accessToken: string) => Promise<void>
@@ -77,11 +89,14 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const qc = useQueryClient()
   const [loading, setLoading] = useState(true)
   const [admin, setAdmin] = useState<AdminUser | null>(null)
   const [adminToken, setAdminToken] = useState<string | null>(null)
   const [employee, setEmployee] = useState<EmployeeUser | null>(null)
   const [empToken, setEmpToken] = useState<string | null>(() => localStorage.getItem(EMP_TOKEN_KEY))
+  const [switchingWorkspace, setSwitchingWorkspace] = useState(false)
+  const switchGeneration = useRef(0)
 
   const applyAdminCompanyPreference = useCallback((user: AdminUser): AdminUser => {
     const ids = user.company_ids ?? []
@@ -111,12 +126,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const hydrateAdmin = useCallback(async (token: string) => {
+  const hydrateAdmin = useCallback(async (token: string, restoreId?: string) => {
     return runOncePerToken(token, async () => {
       const loadMe = () => apiGet<{
         type: string
         user: AdminUser & { is_super_admin?: boolean }
       }>('/api/auth/me', token)
+      // Start only a server-authorized read. The local preference is a hint, never a grant.
+      const company = androidUi() && restoreId ? storedCompanyHint(restoreId) : null
+      const controller = new AbortController()
+      const warehouses = company && !qc.getQueryCache().findAll({ queryKey: ['tenant', company, 'warehouses'] }).length
+        ? loadAndroidWarehouses(token, company, controller.signal).then(data => ({ data }), (error: Error) => ({ error }))
+        : null
       try {
         const me = await loadMe()
         if (me.type !== 'admin') throw new Error('Not an admin session')
@@ -124,11 +145,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ...me.user,
           is_super_admin: Boolean(me.user.is_super_admin) || me.user.role === 'super_admin',
         })
+        if (company && warehouses && user.id === restoreId && company === user.company_id
+          && user.company_ids?.includes(company) && user.permissions?.includes('dashboard:view')) {
+          const key = adminQueryKey(user, 'warehouses')
+          void qc.fetchQuery({
+            queryKey: key,
+            queryFn: async ({ signal }) => {
+              signal.addEventListener('abort', () => controller.abort(), { once: true })
+              const result = await warehouses
+              if ('error' in result) throw result.error
+              return result.data
+            },
+            retry: false,
+          }).catch(() => undefined)
+        } else {
+          controller.abort()
+        }
         setAdmin(user)
         setAdminToken(token)
         setActiveCompanyId(user.company_id ?? null)
         clearEmp()
       } catch (e) {
+        controller.abort()
         if (e instanceof ApiError && (e.status === 403 || /profile missing/i.test(e.message))) {
           await ensureAdminProfile(token)
           const me = await loadMe()
@@ -146,14 +184,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw e instanceof Error ? new Error(humanizeApiError(e.message)) : e
       }
     })
-  }, [clearEmp, ensureAdminProfile, applyAdminCompanyPreference])
+  }, [clearEmp, ensureAdminProfile, applyAdminCompanyPreference, qc])
 
   const hydrateEmployee = useCallback(async (token: string) => {
-    const me = await apiGet<{ type: string; user: EmployeeUser }>('/api/auth/me', token)
+    let active = token
+    if (employeeTokenNeedsRefresh(token)) {
+      try {
+        const refreshed = await apiPost<{ token: string }>('/api/auth/employee/refresh', {}, token)
+        if (refreshed.token) active = refreshed.token
+      } catch {
+        /* Keep the current token; /me still decides whether the session is valid. */
+      }
+    }
+    const me = await apiGet<{ type: string; user: EmployeeUser }>('/api/auth/me', active)
     if (me.type !== 'employee') throw new Error('Not an employee session')
     setEmployee(me.user)
-    setEmpToken(token)
-    localStorage.setItem(EMP_TOKEN_KEY, token)
+    setEmpToken(active)
+    localStorage.setItem(EMP_TOKEN_KEY, active)
     setAdmin(null)
     setAdminToken(null)
   }, [])
@@ -170,7 +217,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const { data } = await supabase.auth.getSession()
             const token = data.session?.access_token
             if (token) {
-              await hydrateAdmin(token)
+              await hydrateAdmin(token, data.session?.user.id)
               if (!cancelled) setLoading(false)
               return
             }
@@ -203,7 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             await finishSupabaseSession(session.access_token)
             setLoading(false)
           } else {
-            await hydrateAdmin(session.access_token)
+            await hydrateAdmin(session.access_token, event === 'INITIAL_SESSION' ? session.user.id : undefined)
           }
         } catch {
           setAdmin(null)
@@ -387,16 +434,75 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setActiveCompanyId(user.company_id ?? null)
   }, [adminToken, applyAdminCompanyPreference])
 
-  const switchCompany = useCallback((companyId: string) => {
-    setAdmin(prev => {
-      if (!prev) return prev
-      const ids = prev.company_ids ?? []
-      if (!ids.includes(companyId)) return prev
-      writeStoredCompanyId(prev.id, companyId)
-      setActiveCompanyId(companyId)
-      return { ...prev, company_id: companyId }
-    })
-  }, [])
+  const refreshEmployeeProfile = useCallback(async () => {
+    const token = empToken ?? localStorage.getItem(EMP_TOKEN_KEY)
+    if (!token) return
+    await hydrateEmployee(token)
+  }, [empToken, hydrateEmployee])
+
+  useEffect(() => {
+    if (!empToken) return
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void hydrateEmployee(empToken).catch(() => undefined)
+    }
+    const id = window.setInterval(refresh, 30 * 60 * 1000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [empToken, hydrateEmployee])
+
+  const switchCompany = useCallback(async (companyId: string) => {
+    const current = admin
+    const token = adminToken
+    if (!current || !token) return
+    const ids = current.company_ids ?? []
+    if (!ids.includes(companyId) || companyId === current.company_id) return
+    const previousId = current.company_id ?? null
+    const generation = ++switchGeneration.current
+    setSwitchingWorkspace(true)
+    writeStoredCompanyId(current.id, companyId)
+    setActiveCompanyId(companyId)
+    qc.clear()
+    try {
+      const me = await apiGet<{ type: string; user: AdminUser }>('/api/auth/me', token)
+      if (generation !== switchGeneration.current) return
+      if (me.type !== 'admin') throw new Error('Not an admin session')
+      const user = applyAdminCompanyPreference({
+        ...me.user,
+        is_super_admin: Boolean(me.user.is_super_admin) || me.user.role === 'super_admin',
+      })
+      if (user.company_id !== companyId) throw new Error('Workspace switch was not confirmed')
+      setAdmin(user)
+      setActiveCompanyId(user.company_id ?? null)
+    } catch (error) {
+      if (generation !== switchGeneration.current) return
+      if (previousId) {
+        writeStoredCompanyId(current.id, previousId)
+        setActiveCompanyId(previousId)
+      }
+      try {
+        const me = await apiGet<{ type: string; user: AdminUser }>('/api/auth/me', token)
+        if (generation !== switchGeneration.current) return
+        if (me.type === 'admin') {
+          const restored = applyAdminCompanyPreference({
+            ...me.user,
+            is_super_admin: Boolean(me.user.is_super_admin) || me.user.role === 'super_admin',
+          })
+          setAdmin(restored)
+          setActiveCompanyId(restored.company_id ?? null)
+        } else {
+          setAdmin(current)
+        }
+      } catch {
+        if (generation === switchGeneration.current) setAdmin(current)
+      }
+      throw error instanceof Error ? error : new Error('Workspace switch failed')
+    } finally {
+      if (generation === switchGeneration.current) setSwitchingWorkspace(false)
+    }
+  }, [admin, adminToken, applyAdminCompanyPreference, qc])
 
   const bootstrapAdminSession = useCallback(async (accessToken: string) => {
     await finishSupabaseSession(accessToken)
@@ -404,12 +510,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [finishSupabaseSession])
 
   const logout = useCallback(async () => {
+    const token = empToken ?? localStorage.getItem(EMP_TOKEN_KEY)
+    if (token) {
+      try {
+        await apiPost('/api/auth/employee/logout', {}, token)
+      } catch {
+        // Local credentials are still cleared so a failed revoke cannot keep the UI signed in.
+      }
+    }
     clearEmp()
     setAdmin(null)
     setAdminToken(null)
     setActiveCompanyId(null)
     if (supabase) await supabase.auth.signOut()
-  }, [clearEmp])
+  }, [clearEmp, empToken])
 
   const value = useMemo(
     () => ({
@@ -429,7 +543,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resendSignupEmail,
       logout,
       refreshAdminProfile,
+      refreshEmployeeProfile,
       switchCompany,
+      switchingWorkspace,
       updateEmployeeProfile,
       bootstrapAdminSession,
     }),
@@ -437,7 +553,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading, admin, adminToken, employee, empToken,
       loginAdmin, registerAdmin, loginWithGoogle, sendPhoneOtp, verifyPhoneOtp,
       loginEmployee, requestPasswordReset, updatePassword, resendSignupEmail, logout,
-      refreshAdminProfile, switchCompany, updateEmployeeProfile, bootstrapAdminSession,
+      refreshEmployeeProfile,
+      refreshAdminProfile, switchCompany, switchingWorkspace, updateEmployeeProfile, bootstrapAdminSession,
     ],
   )
 

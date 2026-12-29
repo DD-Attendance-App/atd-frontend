@@ -19,7 +19,7 @@ export function useAdminOnboarding() {
   const [workingDays, setWorkingDays] = useState(26)
   const [selfAttendance, setSelfAttendance] = useState(true)
   const [checkIn, setCheckIn] = useState(false)
-  const [seedHolidays, setSeedHolidays] = useState(true)
+  const [seedHolidays, setSeedHolidays] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 

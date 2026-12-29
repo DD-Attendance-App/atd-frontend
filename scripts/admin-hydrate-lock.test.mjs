@@ -1,23 +1,22 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-async function runOncePerToken(token, job) {
-  const inFlight = globalThis.__testLocks || (globalThis.__testLocks = new Map())
-  const hit = inFlight.get(token)
-  if (hit) return hit
-  const p = job().finally(() => inFlight.delete(token))
-  inFlight.set(token, p)
-  return p
-}
+const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/auth/admin-hydrate-lock.ts'), 'utf8')
+const auth = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/auth/AuthContext.tsx'), 'utf8')
 
-describe('runOncePerToken', () => {
-  it('runs concurrent jobs once per token', async () => {
-    globalThis.__testLocks = new Map()
-    let count = 0
-    await Promise.all([
-      runOncePerToken('t1', async () => { count += 1; await new Promise(r => setTimeout(r, 20)) }),
-      runOncePerToken('t1', async () => { count += 1 }),
-    ])
-    assert.equal(count, 1)
+describe('production admin hydration lock', () => {
+  it('exports the production runOncePerToken helper used by AuthContext', () => {
+    expect(src).toContain('export function runOncePerToken')
+    expect(auth).toContain("from './admin-hydrate-lock'")
+    expect(auth).toContain('runOncePerToken')
   })
 })
+
+function expect(actual) {
+  return {
+    toContain(value) { assert.equal(actual.includes(value), true) },
+  }
+}

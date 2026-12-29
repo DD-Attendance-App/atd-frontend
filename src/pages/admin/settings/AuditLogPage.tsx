@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
-import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey } from '../../../lib/android-ui'
 import { LoadingState, PageHeader, PageStack, PageSticky } from '../../../components/ui'
+import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
+import { AuditLogMobileContent } from '../../../mobile/app/admin/AuditLogMobileContent'
 
 type Entry = {
   id: string
@@ -16,10 +18,14 @@ type Entry = {
 }
 
 export function AuditLogPage() {
+  return <NativePageSwitch mobile={AuditLogMobileContent} desktop={AuditLogPageDesktop} />
+}
+
+function AuditLogPageDesktop() {
   const { adminToken, admin } = useAuth()
   const [category, setCategory] = useState('')
   const q = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'audit', category),
+    queryKey: adminQueryKey(admin, 'audit', category),
     queryFn: () => apiGet<{ entries: Entry[]; total: number }>(
       `/api/admin/audit-log?limit=80${category ? `&category=${category}` : ''}`,
       adminToken!,

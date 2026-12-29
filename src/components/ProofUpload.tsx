@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { FileImage, Loader2, X } from 'lucide-react'
 import { apiUpload } from '../lib/api'
+import { newOperationKey } from '../lib/expense-operation-store'
 
-type Proof = { url: string; name: string }
+type Proof = { url: string; name: string; storage_ref?: string }
 
 type Props = {
   uploadPath: string
@@ -24,6 +25,8 @@ export function ProofUpload({
   required,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const operationKeyRef = useRef<string | null>(null)
+  const lastFileRef = useRef<string>('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
@@ -32,10 +35,20 @@ export function ProofUpload({
     setErr('')
     setBusy(true)
     try {
+      const fileId = `${file.name}:${file.size}:${file.lastModified}`
+      if (lastFileRef.current !== fileId || !operationKeyRef.current) {
+        operationKeyRef.current = newOperationKey()
+        lastFileRef.current = fileId
+      }
       const fd = new FormData()
       fd.append('file', file)
-      const res = await apiUpload<Proof>(uploadPath, fd, token)
-      onChange({ url: res.url, name: res.name || file.name })
+      const joiner = uploadPath.includes('?') ? '&' : '?'
+      const res = await apiUpload<Proof>(
+        `${uploadPath}${joiner}operation_key=${operationKeyRef.current}`,
+        fd,
+        token,
+      )
+      onChange({ url: res.url, name: res.name || file.name, storage_ref: res.storage_ref })
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Upload failed')
       onChange(null)

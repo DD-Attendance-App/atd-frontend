@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { ModalPortal } from '../../../components/ModalPortal'
 import { DateField } from '../../../components/DateField'
+import { ProofUpload } from '../../../components/ProofUpload'
 import type { useAdminExpenseDetail } from './useAdminExpenseDetail'
 
 type Ctx = ReturnType<typeof useAdminExpenseDetail>
@@ -27,6 +28,17 @@ export function ExpenseDetailAdminSheets({ x }: { x: Ctx }) {
                   </select></div>
                 <div className="field"><label>Notes</label>
                   <input value={x.fundForm.notes} onChange={e => x.setFundForm(f => ({ ...f, notes: e.target.value }))} /></div>
+                {x.id && x.adminToken && (
+                  <ProofUpload
+                    uploadPath={`/api/admin/expenses/${x.id}/proofs?kind=fund`}
+                    token={x.adminToken}
+                    value={x.fundProof}
+                    onChange={x.setFundProof}
+                    required={x.fundForm.payment_method === 'upi' || x.fundForm.payment_method === 'online'}
+                    label={x.fundForm.payment_method === 'upi' || x.fundForm.payment_method === 'online' ? 'Payment screenshot' : 'Payment screenshot (optional)'}
+                    hint={x.fundForm.payment_method === 'upi' || x.fundForm.payment_method === 'online' ? 'Required for UPI / Online' : 'Optional for cash'}
+                  />
+                )}
               </div>
               <SheetFoot onCancel={() => x.setFundOpen(false)} busy={x.addFund.isPending} label="Add given" />
             </form>
@@ -49,6 +61,16 @@ export function ExpenseDetailAdminSheets({ x }: { x: Ctx }) {
                   <input required value={x.lineForm.description} onChange={e => x.setLineForm(f => ({ ...f, description: e.target.value }))} /></div>
                 <div className="field"><label>Location</label>
                   <input value={x.lineForm.spend_location} onChange={e => x.setLineForm(f => ({ ...f, spend_location: e.target.value }))} /></div>
+                {x.id && x.adminToken && (
+                  <ProofUpload
+                    uploadPath={`/api/admin/expenses/${x.id}/proofs?kind=line`}
+                    token={x.adminToken}
+                    value={x.lineProof}
+                    onChange={x.setLineProof}
+                    label="Slip / bill / screenshot"
+                    hint="Optional — emp can also attach from their app"
+                  />
+                )}
               </div>
               <SheetFoot onCancel={() => x.setLineOpen(false)} busy={x.addLine.isPending} label="Add spend" />
             </form>

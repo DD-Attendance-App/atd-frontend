@@ -1,3 +1,4 @@
+import { androidUi } from '../../../lib/android-ui'
 import { formatDateRange } from '../../../lib/format'
 import { empLabel, useAdminRequests } from '../../../pages/admin/requests/useAdminRequests'
 import { ReviewActions } from '../../../pages/admin/requests/ReviewActions'
@@ -10,13 +11,14 @@ export function RequestsMobileContent() {
   useMobileChrome({ title: 'Requests', subtitle: `${r.warehouseLabel} · leave · OT · corrections` })
 
   if (r.isLoading) return <MobileListSkeleton />
-  if (r.error) {
+  if (r.error && (!androidUi() || !r.data)) {
     const message = r.msg ? r.msg + ' Could not refresh requests.' : r.error.message
     return <MobileErrorBlock message={message} onRetry={() => void r.refetch()} />
   }
 
   return (
     <>
+      {r.error && <MobileErrorBlock message="Could not refresh requests." onRetry={() => void r.refetch()} />}
       <div role="tablist" aria-label="Request status" style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         {(['pending', 'approved', 'rejected'] as const).map(s => (
           <button

@@ -7,13 +7,14 @@ import { humanizeApiError } from '../../../lib/humanize-api-error'
 
 import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
 import { EmployeeProfileMobileContent } from '../../../mobile/app/employee/EmployeeProfileMobileContent'
+import { DesktopProfilePhoto } from '../../../components/DesktopProfilePhoto'
 
 export function EmployeeProfilePage() {
   return <NativePageSwitch mobile={EmployeeProfileMobileContent} desktop={EmployeeProfilePageDesktop} />
 }
 
 function EmployeeProfilePageDesktop() {
-  const { employee, logout, updateEmployeeProfile } = useAuth()
+  const { employee, empToken, logout, updateEmployeeProfile, refreshEmployeeProfile } = useAuth()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(employee?.name ?? '')
@@ -60,7 +61,18 @@ function EmployeeProfilePageDesktop() {
       </PageSticky>
 
       <div className="panel glass-card profile-card">
-        <div className="profile-card__avatar" aria-hidden>{initials}</div>
+        {empToken ? (
+          <DesktopProfilePhoto
+            token={empToken}
+            photoUrl={employee?.avatar_url}
+            initials={initials}
+            uploadPath="/api/auth/employee/profile/avatar"
+            deletePath="/api/auth/employee/profile/avatar"
+            onDone={refreshEmployeeProfile}
+          />
+        ) : (
+          <div className="profile-card__avatar" aria-hidden>{initials}</div>
+        )}
         <div className="profile-card__main">
           {editing ? (
             <>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
+import { adminScope, androidUi } from '../../../lib/android-ui'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet, apiPatch } from '../../../lib/api'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
@@ -15,13 +16,13 @@ type Company = {
 }
 
 export function PlatformCompaniesMobileContent() {
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const qc = useQueryClient()
   const [filter, setFilter] = useState('')
   const [actionError, setActionError] = useState('')
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['platform', 'companies'],
+    queryKey: ['platform', 'companies', ...(androidUi() ? [adminScope(admin)] : [])],
     queryFn: () => apiGet<{ companies: Company[] }>('/api/platform/companies', adminToken!),
     enabled: !!adminToken,
   })

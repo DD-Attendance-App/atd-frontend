@@ -7,6 +7,8 @@ import {
   Building2, CalendarCheck, ClipboardCheck, Smartphone, Users,
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
+import { androidUi } from '../lib/android-ui'
+import { WorkspacePreparing } from '../components/WorkspacePreparing'
 import { Spinner } from '../components/ui'
 import { useTheme } from '../hooks/useTheme'
 import { useResetGoogleRedirectState } from '../hooks/useResetGoogleRedirectState'
@@ -41,7 +43,7 @@ export function LoginPage() {
     loginAdmin, loginWithGoogle, sendPhoneOtp, verifyPhoneOtp, loginEmployee,
   } = useAuth()
   const { theme, setTheme } = useTheme()
-  const { data: caps } = useAuthCapabilities()
+  const { data: caps } = useAuthCapabilities(!androidUi() || (!loading && !admin && !employee))
   const regOpen = caps?.registration ?? registrationEnabled()
   const showGoogle = authFeatures.google && caps?.google !== false
   const showPhone = authFeatures.phone && !!caps?.phone
@@ -66,6 +68,8 @@ export function LoginPage() {
   if (!loading && compactAuth) {
     return <NativeLoginExperience />
   }
+
+  if (loading && androidUi()) return <WorkspacePreparing label="Signing you in..." />
 
   if (loading) {
     return (

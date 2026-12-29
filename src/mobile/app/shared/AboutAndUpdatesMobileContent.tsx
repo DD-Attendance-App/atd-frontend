@@ -153,7 +153,7 @@ export function AboutAndUpdatesMobileContent({ settingsBackTo }: Props) {
           <RefreshCw size={16} /> Check for updates
         </button>
         {toast && (
-          <p role="status" style={{ marginTop: 10, fontSize: 'var(--m3-caption)', color: 'var(--m3-text-muted)' }}>
+          <p role="status" className="m3-toast" aria-live="polite">
             {toast}
           </p>
         )}

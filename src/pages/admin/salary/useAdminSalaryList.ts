@@ -5,7 +5,7 @@ import { apiGet } from '../../../lib/api'
 import { formatCurrency } from '../../../lib/format'
 import { useWarehouse } from '../../../lib/warehouse'
 import type { SalaryCalculation, WarehouseRef } from '../../../types'
-import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey } from '../../../lib/android-ui'
 
 export type SalaryRow = SalaryCalculation & {
   employee: SalaryCalculation['employee'] & {
@@ -21,7 +21,7 @@ export function useAdminSalaryList() {
   const [year, setYear] = useState(() => new Date().getFullYear())
 
   const query = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'salary-list', month, year, activeWarehouseId),
+    queryKey: adminQueryKey(admin, 'salary-list', month, year, activeWarehouseId),
     queryFn: () => {
       const qs = new URLSearchParams({ month: String(month), year: String(year) })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)

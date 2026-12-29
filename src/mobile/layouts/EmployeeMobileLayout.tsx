@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { androidUi } from '../../lib/android-ui'
 import { useAuth } from '../../auth/AuthContext'
-import { isNativeApp } from '../../lib/platform'
-import { initAndroidPush } from '../../lib/push-notifications'
+import { useAndroidPush } from '../../lib/push-notifications'
+import { PushPermissionNotice } from '../../components/PushPermissionNotice'
 import { MobileShell } from '../components/MobileShell'
 import { MobileChromeProvider, useMobileChromeState } from '../integration/MobileChromeContext'
 import { MobileRouteErrorBoundary } from '../integration/MobileRouteErrorBoundary'
@@ -16,14 +16,12 @@ function EmployeeMobileLayoutInner() {
   const chrome = useMobileChromeState()
   const wh = employee?.warehouse?.name ?? employee?.warehouse_name ?? 'Workspace'
 
-  useEffect(() => {
-    if (!empToken || !isNativeApp()) return
-    void initAndroidPush({ audience: 'employee', authToken: empToken })
-  }, [empToken])
+  const pushStatus = useAndroidPush('employee', empToken, employee?.company_id, employee?.id)
 
   return (
     <NativeMobileAppProvider>
       <MobileShell
+        pagePath={androidUi() ? `${employee?.id}:${location.pathname}` : undefined}
         mode="app"
         navPreset="employee"
         headerVariant="employee"
@@ -35,6 +33,7 @@ function EmployeeMobileLayoutInner() {
         subPage={chrome.title ? { title: chrome.title, subtitle: chrome.subtitle } : undefined}
       >
         <MobileRouteErrorBoundary label={location.pathname}>
+          <PushPermissionNotice status={pushStatus} />
           <Outlet />
         </MobileRouteErrorBoundary>
       </MobileShell>

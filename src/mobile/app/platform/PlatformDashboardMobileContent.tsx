@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { Building2, PauseCircle, UserSquare2, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { adminScope, androidUi } from '../../../lib/android-ui'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
 import { M3Card, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
 import { MobileErrorBlock, MobileDashboardSkeleton } from '../shared/mobile-states'
 
 export function PlatformDashboardMobileContent() {
-  const { adminToken } = useAuth()
+  const { admin, adminToken } = useAuth()
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['platform', 'overview'],
+    queryKey: ['platform', 'overview', ...(androidUi() ? [adminScope(admin)] : [])],
     queryFn: () => apiGet<{
       companies: number
       users: number

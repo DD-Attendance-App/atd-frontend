@@ -48,7 +48,7 @@ export function PlatformSettingsMobileContent() {
       <SettingsSection title="Application">
         <SettingsNavMobile to="/platform/settings/about" icon={<Info size={18} />} title="About & updates" description="Version, channel, check for updates" />
       </SettingsSection>
-      <button type="button" className="m3-btn m3-btn--tonal" style={{ marginTop: 8 }} onClick={() => void onSignOut()}>
+      <button type="button" className="m3-btn m3-btn--signout" style={{ marginTop: 16 }} onClick={() => void onSignOut()}>
         <LogOut size={18} /> Sign out
       </button>
     </>

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Eye, EyeOff, Lock, UserRound } from 'lucide-react'
 import { Spinner } from '../ui'
-import { validateEmployeeCode, validateEmployeePin } from '../../lib/login-validation'
+import { isNativeApp } from '../../lib/platform'
+import { sanitizeEmployeePinDigits, validateEmployeeCode, validateEmployeePin } from '../../lib/login-validation'
 
 type Props = {
   busy: boolean
@@ -17,6 +18,8 @@ export function EmployeeLoginForm({ busy, error, onSubmit }: Props) {
   const codeId = `${formId}-code`
   const pinId = `${formId}-pin`
   const codeRef = useRef<HTMLInputElement>(null)
+  const pinRef = useRef<HTMLInputElement>(null)
+  const native = isNativeApp()
   const [empCode, setEmpCode] = useState('')
   const [pin, setPin] = useState('')
   const [showPin, setShowPin] = useState(false)
@@ -47,12 +50,14 @@ export function EmployeeLoginForm({ busy, error, onSubmit }: Props) {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    const livePin = sanitizeEmployeePinDigits(pinRef.current?.value ?? pin)
+    if (livePin !== pin) setPin(livePin)
     const ce = validateEmployeeCode(empCode)
-    const pe = validateEmployeePin(pin)
+    const pe = validateEmployeePin(livePin)
     setCodeError(ce)
     setPinError(pe)
     if (ce || pe || busy) return
-    await onSubmit(empCode.trim(), pin)
+    await onSubmit(empCode.trim(), livePin)
   }
 
   return (
@@ -103,18 +108,31 @@ export function EmployeeLoginForm({ busy, error, onSubmit }: Props) {
         <div className={`auth-field__control${pinError ? ' is-invalid' : ''}`}>
           <Lock size={16} aria-hidden />
           <input
+            ref={pinRef}
             id={pinId}
-            type={showPin ? 'text' : 'password'}
+            className="pin-digits"
+            data-masked={showPin ? 'false' : 'true'}
+            type={native ? 'tel' : showPin ? 'text' : 'password'}
             name="atd-employee-pin"
             inputMode="numeric"
-            autoComplete="off"
+            pattern="[0-9]*"
+            autoComplete="one-time-code"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
             data-lpignore="true"
             data-1p-ignore
             maxLength={6}
             placeholder="4–6 digits"
             value={pin}
+            onInput={e => {
+              const next = sanitizeEmployeePinDigits((e.target as HTMLInputElement).value)
+              setPin(next)
+              if (pinError) setPinError(undefined)
+            }}
             onChange={e => {
-              setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
+              const next = sanitizeEmployeePinDigits(e.target.value)
+              setPin(next)
               if (pinError) setPinError(undefined)
             }}
           />

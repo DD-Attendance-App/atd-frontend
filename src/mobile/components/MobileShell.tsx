@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { MobileChromeStickySlot } from '../integration/MobileChromeContext'
 import {
@@ -40,6 +40,7 @@ const EMPLOYEE_NAV: NavItem[] = [
 type ShellProps = {
   children: ReactNode
   mode?: 'prototype' | 'app'
+  pagePath?: string
   navPreset?: MobileNavPreset
   appNav?: AppNavItem[]
   activeNav?: string
@@ -53,6 +54,7 @@ type ShellProps = {
   onBack?: () => void
   onMoreTab?: () => void
   moreTabActive?: boolean
+  moreOpen?: boolean
   /** Sub-page: back + title bar */
   subPage?: { title: string; subtitle?: string }
 }
@@ -60,6 +62,7 @@ type ShellProps = {
 export function MobileShell({
   children,
   mode = 'prototype',
+  pagePath,
   navPreset = 'admin',
   appNav,
   activeNav = 'home',
@@ -74,8 +77,30 @@ export function MobileShell({
   onBack,
   onMoreTab,
   moreTabActive,
+  moreOpen,
 }: ShellProps) {
   const navigate = useNavigate()
+  const body = useRef<HTMLDivElement>(null)
+  const positions = useRef(new Map<string, number>())
+  useLayoutEffect(() => {
+    const scroller = body.current
+    if (!pagePath || !scroller) return
+    const saved = positions.current.get(pagePath) ?? 0
+    scroller.scrollTop = saved
+    // A lazy route may initially show a short skeleton.
+    const observer = saved > scroller.scrollTop ? new MutationObserver(() => {
+      scroller.scrollTop = saved
+      if (scroller.scrollTop >= saved) observer?.disconnect()
+    }) : undefined
+    observer?.observe(scroller, { childList: true, subtree: true })
+    const stop = () => observer?.disconnect()
+    scroller.addEventListener('pointerdown', stop, { once: true })
+    return () => {
+      positions.current.set(pagePath, scroller.scrollTop)
+      observer?.disconnect()
+      scroller.removeEventListener('pointerdown', stop)
+    }
+  }, [pagePath])
   const presetNav =
     navPreset === 'platform' ? PLATFORM_NAV : navPreset === 'employee' ? EMPLOYEE_NAV : ADMIN_NAV
   const isApp = mode === 'app'
@@ -153,7 +178,7 @@ export function MobileShell({
         </>
       )}
     </header>
-    <div className="m3-body">{children}</div>
+    <div ref={body} className="m3-body">{children}</div>
     {stickyFooter ? <div className="m3-sticky-foot">{stickyFooter}</div> : null}
     {/* App layouts publish footers via MobileChrome sticky store (not React state). */}
     {isApp && !stickyFooter ? <MobileChromeStickySlot /> : null}
@@ -176,6 +201,7 @@ export function MobileShell({
                 key={item.id}
                 type="button"
                 className={`m3-nav-btn${moreTabActive ? ' is-active' : ''}`}
+                aria-expanded={moreOpen}
                 onClick={onMoreTab}
               >
                 <span className="m3-nav-btn__icon" style={{ position: 'relative' }}>

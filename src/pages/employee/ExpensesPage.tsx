@@ -61,7 +61,7 @@ function EmployeeExpensesPageDesktop() {
   const qc = useQueryClient()
   const [selected, setSelected] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
-  const [proof, setProof] = useState<{ url: string; name: string } | null>(null)
+  const [proof, setProof] = useState<{ url: string; name: string; storage_ref?: string } | null>(null)
   const [form, setForm] = useState({
     amount: '',
     spend_date: todayISO(),
@@ -93,7 +93,7 @@ function EmployeeExpensesPageDesktop() {
       payment_method: form.payment_method || null,
       spend_location: form.spend_location || null,
       notes: form.notes || null,
-      proof_url: proof?.url ?? null,
+      proof_url: proof?.storage_ref ?? proof?.url ?? null,
       proof_name: proof?.name ?? null,
     }, empToken!),
     onSuccess: () => {

@@ -19,9 +19,10 @@ export function SalaryDetailMobileContent() {
 
   const d = useAdminSalaryDetail(empId, month, year)
   const {
-    salary, locked, perDayLabel, livePayable, liveBalance, monthAdvances,
+    salary, locked, perDayLabel, livePayable, liveBalance, previewStatus, monthAdvances,
     advForm, setAdvForm, showAdv, setShowAdv, addAdvMut, delAdvMut,
     saveMut, finalizeMut, unfinalizeMut, msg, setMsg, downloadPayslip,
+    baseSalary, setBaseSalary,
   } = d
 
   const stickyFooter = useMemo(() => (
@@ -37,7 +38,10 @@ export function SalaryDetailMobileContent() {
       </div>
     ) : salary && locked ? (
       <button type="button" className="m3-btn m3-btn--ghost" disabled={unfinalizeMut.isPending}
-        onClick={() => { if (window.confirm('Reopen this month?')) unfinalizeMut.mutate() }}>
+        onClick={() => {
+          const reason = window.prompt('Enter a reason to reopen this finalized month')
+          if (reason?.trim()) unfinalizeMut.mutate(reason.trim())
+        }}>
         {unfinalizeMut.isPending ? 'Reopening…' : 'Reopen month'}
       </button>
     ) : undefined
@@ -72,7 +76,7 @@ export function SalaryDetailMobileContent() {
         <span style={{ fontWeight: 800 }}>{monthLabel(month, year)}</span>
         <button type="button" className="m3-icon-btn" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={22} /></button>
       </M3Row>
-      {msg && <p className="m3-field-hint" style={{ marginBottom: 8 }}>{msg}</p>}
+      {msg && <p className={/fail|error|Invalid|required|rejected|could not|Wait for|outdated/i.test(msg) ? 'm3-field-hint' : 'm3-field-hint'} style={{ marginBottom: 8, color: /fail|error|Invalid|required|rejected|could not|Wait for|outdated/i.test(msg) ? 'var(--m3-error)' : undefined }}>{msg}</p>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
         <button type="button" className="m3-btn m3-btn--tonal" onClick={() => void downloadPayslip(!locked)}>
           Download payslip{locked ? '' : ' (draft)'}
@@ -81,13 +85,21 @@ export function SalaryDetailMobileContent() {
       </div>
       <M3Div className="m3-surface-card" style={{ marginBottom: 12 }}>
         <M3Muted>Payable · {perDayLabel}</M3Muted>
-        <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--m3-success)' }}>{fmtInr(livePayable)}</div>
+        <div style={{ fontSize: '1.5rem', fontWeight: 900, color: previewStatus === 'failed' ? 'var(--m3-error)' : 'var(--m3-success)' }}>
+          {livePayable == null
+            ? (previewStatus === 'loading' ? 'Calculating payable…' : previewStatus === 'failed' ? 'Preview failed' : 'Preview outdated')
+            : fmtInr(livePayable)}
+        </div>
         <M3Row justify="space-between" style={{ marginTop: 8, fontSize: 'var(--m3-caption)' }}>
-          <span>Balance <strong style={{ color: liveBalance > 0 ? 'var(--m3-error)' : 'var(--m3-success)' }}>{formatCurrency(liveBalance)}</strong></span>
+          <span>Balance <strong style={{ color: (liveBalance ?? 0) > 0 ? 'var(--m3-error)' : 'var(--m3-success)' }}>{liveBalance == null ? '—' : formatCurrency(liveBalance)}</strong></span>
           <span>P {salary.presentDays} · A {salary.absentDays}</span>
         </M3Row>
       </M3Div>
       <form id="m3-salary-save" onSubmit={onSubmit} className="m3-form-stack">
+        <div className="m3-field">
+          <label>Monthly salary</label>
+          <div className="m3-input-row"><input inputMode="decimal" disabled={locked} value={baseSalary} onChange={e => setBaseSalary(e.target.value)} /></div>
+        </div>
         <div className="m3-field">
           <label>Additional work</label>
           <div className="m3-input-row"><input inputMode="decimal" disabled={locked} value={d.extraWork} onChange={e => d.setExtraWork(e.target.value)} /></div>

@@ -7,6 +7,7 @@ import { DateField } from '../../components/DateField'
 import { ProofUpload } from '../../components/ProofUpload'
 import { LoadingState, PageStack, Spinner } from '../../components/ui'
 import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, apiUpload } from '../../lib/api'
+import { ensureFundOperation, readFundOperation, writeFundOperation } from '../../lib/expense-operation-store'
 import { formatCurrency, formatDateLong, todayISO } from '../../lib/format'
 import { invalidateAfterExpense } from '../../lib/invalidate'
 import { tenantQueryKey } from '../../lib/tenant-query'
@@ -76,8 +77,8 @@ function ExpenseDetailPageDesktop() {
   const qc = useQueryClient()
   const bulkRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
-  const [fundProof, setFundProof] = useState<{ url: string; name: string } | null>(null)
-  const [lineProof, setLineProof] = useState<{ url: string; name: string } | null>(null)
+  const [fundProof, setFundProof] = useState<{ url: string; name: string; storage_ref?: string } | null>(null)
+  const [lineProof, setLineProof] = useState<{ url: string; name: string; storage_ref?: string } | null>(null)
   const [fundForm, setFundForm] = useState({
     amount: '',
     given_by: admin?.email ?? 'Admin',
@@ -109,16 +110,30 @@ function ExpenseDetailPageDesktop() {
   }
 
   const addFund = useMutation({
-    mutationFn: () => apiPost(`/api/admin/expenses/${id}/funds`, {
-      amount: Number(fundForm.amount),
-      given_by: fundForm.given_by.trim(),
-      given_date: fundForm.given_date,
-      notes: fundForm.notes || null,
-      payment_method: fundForm.payment_method,
-      proof_url: fundProof?.url ?? null,
-      proof_name: fundProof?.name ?? null,
-    }, adminToken!),
+    mutationFn: () => {
+      const fingerprint = JSON.stringify({
+        amount: fundForm.amount,
+        given_by: fundForm.given_by,
+        given_date: fundForm.given_date,
+        notes: fundForm.notes,
+        payment_method: fundForm.payment_method,
+        proof: fundProof?.storage_ref ?? fundProof?.url ?? null,
+      })
+      const op = readFundOperation(admin?.company_id, id!) ?? ensureFundOperation(admin?.company_id, id!, fingerprint)
+      setMsg('Recording cash given…')
+      return apiPost(`/api/admin/expenses/${id}/funds`, {
+        amount: Number(fundForm.amount),
+        given_by: fundForm.given_by.trim(),
+        given_date: fundForm.given_date,
+        notes: fundForm.notes || null,
+        payment_method: fundForm.payment_method,
+        proof_url: fundProof?.storage_ref ?? fundProof?.url ?? null,
+        proof_name: fundProof?.name ?? null,
+        operation_key: op.fundKey,
+      }, adminToken!)
+    },
     onSuccess: () => {
+      writeFundOperation(admin?.company_id, id!, null)
       refresh()
       setFundForm(f => ({ ...f, amount: '', notes: '', payment_method: 'cash' }))
       setFundProof(null)
@@ -137,7 +152,7 @@ function ExpenseDetailPageDesktop() {
       payment_method: lineForm.payment_method || null,
       spend_location: lineForm.spend_location || null,
       notes: lineForm.notes || null,
-      proof_url: lineProof?.url ?? null,
+      proof_url: lineProof?.storage_ref ?? lineProof?.url ?? null,
       proof_name: lineProof?.name ?? null,
     }, adminToken!),
     onSuccess: () => {

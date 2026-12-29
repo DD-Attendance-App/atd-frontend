@@ -3,7 +3,8 @@ import { OrganizationAdminSheets } from '../../../pages/admin/organization/Organ
 import { useAdminOrganization } from '../../../pages/admin/organization/useAdminOrganization'
 import { Spinner } from '../../../components/ui'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
-import { M3Block, M3Card, M3Div, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
+import { M3Block, M3Div, M3List, M3Muted, M3Row } from '../../components/ui-helpers'
+import { M3StatStrip } from '../../ui/M3StatStrip'
 import { MobileErrorBlock, MobileListSkeleton } from '../shared/mobile-states'
 
 export function OrganizationMobileContent() {
@@ -32,14 +33,11 @@ export function OrganizationMobileContent() {
         <p className={`m3-field-hint${msgOk ? ' m3-field-hint--ok' : ' m3-field-hint--error'}`} style={{ marginBottom: 8 }}>{o.msg}</p>
       )}
 
-      <M3Row gap={8} style={{ marginBottom: 12 }}>
-        <M3Card flex={1}><M3Muted>Team</M3Muted><strong style={{ fontSize: '1.25rem' }}>{o.stats.users}</strong></M3Card>
-        <M3Card flex={1}><M3Muted>Sites</M3Muted><strong style={{ fontSize: '1.25rem' }}>{o.stats.warehouses}</strong></M3Card>
-        <M3Card flex={1}>
-          <M3Muted>Unassigned</M3Muted>
-          <strong style={{ fontSize: '1.25rem', color: o.stats.unassigned ? 'var(--m3-warn)' : undefined }}>{o.stats.unassigned}</strong>
-        </M3Card>
-      </M3Row>
+      <M3StatStrip items={[
+        { label: 'Team', value: o.stats.users },
+        { label: 'Sites', value: o.stats.warehouses },
+        { label: 'Unassigned', value: o.stats.unassigned, tone: o.stats.unassigned ? 'warn' : 'default' },
+      ]} />
 
       <div className="m3-row" style={{ display: 'flex', gap: 8, marginBottom: 12 }} role="tablist">
         <button type="button" role="tab" aria-selected={o.tab === 'team'} className={`m3-btn ${o.tab === 'team' ? 'm3-btn--primary' : 'm3-btn--tonal'}`} style={{ flex: 1 }} onClick={() => o.setTab('team')}>

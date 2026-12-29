@@ -6,6 +6,7 @@ import {
   type BackendConnectionState,
 } from '../lib/backend-connection'
 import { isNativeApp } from '../lib/platform'
+import { androidUi } from '../lib/android-ui'
 import { Spinner } from './ui'
 
 type Props = {
@@ -39,10 +40,11 @@ export function WorkspacePreparing({ label = 'Preparing workspace…', probe = t
   }, [probe])
 
   useEffect(() => {
+    if (androidUi() && probe) return
     runProbe()
-  }, [runProbe])
+  }, [probe, runProbe])
 
-  const copy = state === 'ready'
+  const copy = androidUi() && state === 'connecting' ? { title: 'Starting Attivro...', sub: 'Checking your session' } : state === 'ready'
     ? { title: label.includes('Sign') ? label : 'Loading workspace data', sub: label }
     : connectionStatusCopy(state)
   const fail = state === 'offline' || state === 'timeout' || state === 'error'

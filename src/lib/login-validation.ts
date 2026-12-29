@@ -30,8 +30,13 @@ export function validateEmployeeCode(code: string): string | undefined {
   return undefined
 }
 
+export function sanitizeEmployeePinDigits(raw: string): string {
+  return String(raw ?? '').replace(/\D/g, '').slice(0, 6)
+}
+
 export function validateEmployeePin(pin: string): string | undefined {
-  if (!pin) return 'Enter your PIN'
-  if (!/^\d{4,6}$/.test(pin)) return 'PIN must be 4–6 digits'
+  const digits = sanitizeEmployeePinDigits(pin)
+  if (!digits) return 'Enter your PIN'
+  if (!/^\d{4,6}$/.test(digits)) return 'PIN must be 4–6 digits'
   return undefined
 }

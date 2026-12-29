@@ -21,14 +21,58 @@ html[data-native="true"] {
 }
 
 /* ─── Shell ─── */
+/* Fill the WebView. Do not use 100dvh — Android IME + interactive-widget
+   ratchets dvh down across route changes after signup/onboarding. */
+html[data-native="true"][data-native-android="true"],
+html[data-native="true"][data-native-android="true"] body,
+html[data-native="true"][data-native-android="true"] #root {
+  height: 100%;
+  height: var(--android-shell-h, 100%);
+  max-height: none;
+  min-height: 0;
+  overflow: hidden;
+}
+
 html[data-native="true"] body.shell-scroll-mobile {
   overflow: hidden;
-  height: 100dvh;
+  height: 100%;
+  height: var(--android-shell-h, 100%);
+  max-height: none;
+}
+
+html[data-native="true"][data-native-android="true"] .attivro-mobile-app:not(.m3-overlay-root) {
+  height: 100%;
+  max-height: none;
+}
+
+html[data-native="true"] .m3-overlay-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  background: transparent;
+  pointer-events: none;
+  display: block;
+  isolation: isolate;
+}
+
+html[data-native="true"] .m3-overlay-root .m3-sheet-scrim,
+html[data-native="true"] .m3-overlay-root .m3-dialog-scrim {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+}
+
+html[data-native="true"] input.pin-digits[data-masked="true"] {
+  -webkit-text-security: disc;
 }
 
 html[data-native="true"] .app-shell {
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: none;
   display: flex;
   flex-direction: column;
   background: var(--bg);

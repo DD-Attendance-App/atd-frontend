@@ -5,7 +5,7 @@ import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
 import { useWarehouse } from '../../../lib/warehouse'
 import type { Employee } from '../../../types'
-import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey } from '../../../lib/android-ui'
 
 export type AdminExpenseTrip = {
   id: string
@@ -44,13 +44,13 @@ export function useAdminExpensesList() {
   }, [empFilter, statusFilter, activeWarehouseId])
 
   const tripsQ = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'expenses', queryString),
+    queryKey: adminQueryKey(admin, 'expenses', queryString),
     queryFn: () => apiGet<{ trips: AdminExpenseTrip[] }>(`/api/admin/expenses${queryString}`, adminToken!),
     enabled: !!adminToken,
   })
 
   const empsQ = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId),
+    queryKey: adminQueryKey(admin, 'employees', activeWarehouseId),
     queryFn: () => apiGet<{ employees: Employee[] }>(
       `/api/admin/employees${activeWarehouseId ? `?warehouse_id=${activeWarehouseId}` : ''}`,
       adminToken!,

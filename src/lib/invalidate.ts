@@ -1,4 +1,15 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { androidUi } from './android-ui'
+
+function invalidateAdmin(qc: QueryClient, company: string, resources: string[], verified?: readonly unknown[]) {
+  return qc.invalidateQueries({
+    predicate: query => {
+      const [scope, tenant, resource] = query.queryKey
+      if (scope !== 'tenant' || tenant !== company || !resources.includes(String(resource))) return false
+      return !verified || JSON.stringify(query.queryKey) !== JSON.stringify(verified)
+    },
+  })
+}
 
 /** Invalidate one or more query key prefixes (partial match), including tenant-scoped keys. */
 export function invalidateKeys(qc: QueryClient, keys: string[][]) {
@@ -10,7 +21,10 @@ export function invalidateKeys(qc: QueryClient, keys: string[][]) {
 }
 
 /** After attendance marks change (bulk save or request approve). */
-export function invalidateAfterAttendance(qc: QueryClient) {
+export function invalidateAfterAttendance(qc: QueryClient, company?: string | null, verified?: readonly unknown[]) {
+  if (company && androidUi()) {
+    return invalidateAdmin(qc, company, ['attendance-day', 'attendance', 'dashboard', 'salary-list', 'salary', 'emp-history', 'admin-requests'], verified)
+  }
   return invalidateKeys(qc, [
     ['attendance'],
     ['dashboard'],
@@ -22,7 +36,10 @@ export function invalidateAfterAttendance(qc: QueryClient) {
 }
 
 /** After employee create / edit / toggle. */
-export function invalidateAfterEmployee(qc: QueryClient) {
+export function invalidateAfterEmployee(qc: QueryClient, company?: string | null) {
+  if (company && androidUi()) {
+    return invalidateAdmin(qc, company, ['employees', 'emp-history', 'attendance-day', 'attendance', 'dashboard', 'salary-list', 'salary'])
+  }
   return invalidateKeys(qc, [
     ['employees'],
     ['dashboard'],
@@ -32,7 +49,10 @@ export function invalidateAfterEmployee(qc: QueryClient) {
 }
 
 /** After salary / advance edits. */
-export function invalidateAfterSalary(qc: QueryClient) {
+export function invalidateAfterSalary(qc: QueryClient, company?: string | null) {
+  if (company && androidUi()) {
+    return invalidateAdmin(qc, company, ['salary', 'salary-list', 'employees', 'emp-history', 'dashboard', 'attendance-day', 'payroll-settings'])
+  }
   return invalidateKeys(qc, [
     ['salary'],
     ['salary-list'],
@@ -42,7 +62,10 @@ export function invalidateAfterSalary(qc: QueryClient) {
 }
 
 /** After attendance type / cycle settings change. */
-export function invalidateAfterAttendanceSettings(qc: QueryClient) {
+export function invalidateAfterAttendanceSettings(qc: QueryClient, company?: string | null) {
+  if (company && androidUi()) {
+    return invalidateAdmin(qc, company, ['attendance-settings', 'attendance', 'attendance-day', 'day-kind', 'salary-list', 'salary', 'dashboard', 'missing-att'])
+  }
   return invalidateKeys(qc, [
     ['attendance-settings'],
     ['attendance'],
@@ -52,7 +75,10 @@ export function invalidateAfterAttendanceSettings(qc: QueryClient) {
 }
 
 /** After leave-bonus rule save / compute. */
-export function invalidateAfterLeaveBonus(qc: QueryClient) {
+export function invalidateAfterLeaveBonus(qc: QueryClient, company?: string | null) {
+  if (company && androidUi()) {
+    return invalidateAdmin(qc, company, ['leave-bonus-rules', 'emp-history', 'emp-leave-bonus', 'salary', 'salary-list', 'dashboard'])
+  }
   return invalidateKeys(qc, [
     ['leave-bonus-rules'],
     ['emp-history'],
@@ -61,7 +87,10 @@ export function invalidateAfterLeaveBonus(qc: QueryClient) {
 }
 
 /** After expense trip / fund / line changes. */
-export function invalidateAfterExpense(qc: QueryClient, tripId?: string) {
+export function invalidateAfterExpense(qc: QueryClient, tripId?: string, company?: string | null) {
+  if (company && androidUi()) {
+    return invalidateAdmin(qc, company, ['expenses', 'expense'])
+  }
   const keys: string[][] = [
     ['expenses'],
     ['emp-expenses'],
@@ -75,7 +104,10 @@ export function invalidateAfterExpense(qc: QueryClient, tripId?: string) {
 }
 
 /** After warehouse create / edit / toggle. */
-export function invalidateAfterWarehouse(qc: QueryClient) {
+export function invalidateAfterWarehouse(qc: QueryClient, company?: string | null) {
+  if (company && androidUi()) {
+    return invalidateAdmin(qc, company, ['warehouses', 'employees', 'dashboard', 'salary-list', 'salary', 'admin-requests', 'expenses', 'expense', 'attendance', 'attendance-day', 'day-kind', 'team', 'missing-att', 'holidays', 'weekly-offs'])
+  }
   return invalidateKeys(qc, [
     ['warehouses'],
     ['employees'],

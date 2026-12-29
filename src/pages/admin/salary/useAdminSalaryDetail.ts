@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { ApiError, apiDelete, apiDownload, apiGet, apiPost } from '../../../lib/api'
 import { invalidateAfterSalary } from '../../../lib/invalidate'
 import { todayISO } from '../../../lib/format'
 import type { SalaryCalculation } from '../../../types'
-import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey, androidUi } from '../../../lib/android-ui'
 
 export type SalaryAdvance = {
   id: string
@@ -41,8 +41,11 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
   const [advForm, setAdvForm] = useState({ amount: '', description: '', date: todayISO() })
   const [showAdv, setShowAdv] = useState(false)
 
+  const key = adminQueryKey(admin, 'salary', empId, month, year)
+  const scope = JSON.stringify(key)
+  const baseline = useRef<{ scope: string; salary: SalaryCalculation; fields: string[] } | null>(null)
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'salary', empId, month, year),
+    queryKey: key,
     queryFn: () => apiGet<{ salary: SalaryCalculation; advances: SalaryAdvance[] }>(
       `/api/admin/salary/${empId}?month=${month}&year=${year}`,
       adminToken!,
@@ -52,31 +55,75 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
 
   const salary = data?.salary
   const locked = !!salary?.isFinalized
+  const draftBase = Number(baseSalary)
+  const previewBase = !locked && salary && baseSalary.trim() !== '' && Number.isFinite(draftBase) && draftBase >= 0
+    && Math.abs(draftBase - Number(salary.employee.monthly_salary)) > 0.001
+    ? draftBase
+    : null
+  const previewQ = useQuery({
+    queryKey: [...key, 'preview', previewBase],
+    queryFn: () => apiGet<{ salary: SalaryCalculation }>(
+      `/api/admin/salary/${empId}?month=${month}&year=${year}&monthly_salary=${previewBase}`,
+      adminToken!,
+    ),
+    enabled: !!adminToken && !!empId && previewBase != null,
+  })
+  const previewSalary = previewBase != null ? previewQ.data?.salary : salary
+  const previewStatus: 'loading' | 'failed' | 'stale' | 'verified' = (() => {
+    if (locked && salary) return 'verified'
+    if (isLoading || !salary) return 'loading'
+    if (error) return 'failed'
+    if (previewBase == null) return salary.payrollPreviewFingerprint ? 'verified' : 'stale'
+    if (previewQ.isError) return 'failed'
+    if (previewQ.isFetching || !previewQ.data?.salary) return 'loading'
+    if (previewQ.data.salary.employee.monthly_salary !== previewBase) return 'stale'
+    return previewQ.data.salary.payrollPreviewFingerprint ? 'verified' : 'stale'
+  })()
+  const previewReady = previewStatus === 'verified'
 
   useEffect(() => {
     if (!salary) return
-    setBaseSalary(String(salary.employee.monthly_salary ?? 0))
-    setExtraWork(String(salary.additionalWork ?? 0))
-    setOtherDed(String(salary.otherDeductions ?? 0))
-    setPaid(String(salary.paidAmount ?? 0))
-  }, [salary?.employee.id, salary?.month, salary?.year, salary?.additionalWork, salary?.otherDeductions, salary?.paidAmount, salary?.employee.monthly_salary])
+    const original = baseline.current
+    const fields = [baseSalary, extraWork, otherDed, paid]
+    if (androidUi() && original?.scope === scope && fields.some((value, i) => value !== original.fields[i])) {
+      // Keep both the edits and their original write preconditions across a refresh.
+      return
+    }
+    const next = [salary.employee.monthly_salary, salary.additionalWork, salary.otherDeductions, salary.paidAmount]
+      .map(value => String(value ?? 0))
+    baseline.current = { scope, salary, fields: next }
+    setBaseSalary(next[0])
+    setExtraWork(next[1])
+    setOtherDed(next[2])
+    setPaid(next[3])
+  }, [scope, salary?.employee.id, salary?.month, salary?.year, salary?.additionalWork, salary?.otherDeductions, salary?.paidAmount, salary?.employee.monthly_salary, salary?.savedAt, salary?.payrollPreviewFingerprint])
 
-  const extra = Number(extraWork) || 0
-  const ded = Number(otherDed) || 0
-  const paidAmt = Number(paid) || 0
-  const livePayable = locked && salary
-    ? salary.payableAmount
-    : Math.max(0, (salary?.grossEarning ?? 0) + extra - (salary?.advanceTotal ?? 0) - ded)
-  const liveBalance = locked && salary
-    ? salary.balanceAmount
-    : Math.max(0, livePayable - paidAmt)
+  function parseMoney(raw: string, label: string) {
+    if (raw.trim() === '') throw new Error(`${label} is required`)
+    const value = Number(raw)
+    if (!Number.isFinite(value) || value < 0) throw new Error(`Invalid ${label}`)
+    return value
+  }
+  const extra = extraWork.trim() === '' ? 0 : Number(extraWork)
+  const ded = otherDed.trim() === '' ? 0 : Number(otherDed)
+  const paidAmt = paid.trim() === '' ? 0 : Number(paid)
+  const livePayable = previewStatus !== 'verified' || !previewSalary
+    ? null
+    : locked && salary
+      ? salary.payableAmount
+      : Math.max(0, previewSalary.grossEarning + extra - (previewSalary.advanceTotal ?? salary?.advanceTotal ?? 0) - ded)
+  const liveBalance = livePayable == null
+    ? null
+    : locked && salary
+      ? salary.balanceAmount
+      : Math.max(0, livePayable - paidAmt)
   const monthAdvances = (data?.advances ?? []).filter(
     a => Number(a.deduct_month) === month && Number(a.deduct_year) === year,
   )
   const perDayLabel = salary ? `Per day (÷${salary.totalWorkingDays})` : 'Per day'
 
   function refresh() {
-    void invalidateAfterSalary(qc)
+    void invalidateAfterSalary(qc, admin?.company_id)
   }
 
   async function downloadPayslip(draft = false) {
@@ -90,17 +137,23 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
   }
 
   function savePayload(): SavePayload {
+    const original = baseline.current
+    const checked = androidUi() && original?.scope === scope ? original.salary : salary
+    if (!checked || !salary || locked || error) throw new Error('Refresh payroll before saving.')
+    if (!previewReady) throw new Error('Wait for the current salary preview before saving.')
+    const fingerprint = previewSalary?.payrollPreviewFingerprint ?? checked.payrollPreviewFingerprint
+    if (!fingerprint) throw new Error('A verified payroll calculation is required before saving.')
     return {
       month,
       year,
-      extra_work_amount: extra,
-      other_deductions: ded,
-      paid_amount: paidAmt,
-      expected_saved_at: salary?.savedAt ?? null,
-      expected_attendance_fingerprint: salary?.attendanceFingerprint ?? null,
-      expected_payroll_preview_fingerprint: salary?.payrollPreviewFingerprint ?? null,
-      expected_employee_monthly_salary: salary?.employee.monthly_salary ?? null,
-      employee_monthly_salary: Number(baseSalary) || 0,
+      extra_work_amount: parseMoney(extraWork, 'extra work'),
+      other_deductions: parseMoney(otherDed, 'other deductions'),
+      paid_amount: parseMoney(paid, 'paid amount'),
+      expected_saved_at: checked?.savedAt ?? null,
+      expected_attendance_fingerprint: checked?.attendanceFingerprint ?? null,
+      expected_payroll_preview_fingerprint: fingerprint,
+      expected_employee_monthly_salary: checked?.employee.monthly_salary ?? null,
+      employee_monthly_salary: parseMoney(baseSalary, 'monthly salary'),
     }
   }
 
@@ -113,11 +166,11 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
 
   const saveMut = useMutation({
     mutationFn: async () => {
-      const nextSalary = Number(baseSalary)
-      if (!Number.isFinite(nextSalary) || nextSalary < 0) throw new Error('Invalid monthly salary')
+      parseMoney(baseSalary, 'monthly salary')
       return apiPost(`/api/admin/salary/${empId}`, savePayload(), adminToken!)
     },
     onSuccess: () => {
+      if (androidUi()) baseline.current = null
       setMsg('Salary saved')
       refresh()
     },
@@ -128,8 +181,9 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
   })
 
   const finalizeMut = useMutation({
-    mutationFn: () => apiPost(`/api/admin/salary/${empId}/finalize`, savePayload(), adminToken!),
+    mutationFn: async () => apiPost(`/api/admin/salary/${empId}/finalize`, savePayload(), adminToken!),
     onSuccess: () => {
+      if (androidUi()) baseline.current = null
       setMsg('Month finalized')
       refresh()
     },
@@ -140,10 +194,20 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
   })
 
   const unfinalizeMut = useMutation({
-    mutationFn: () => apiPost(`/api/admin/salary/${empId}/unfinalize`, { month, year }, adminToken!),
-    onSuccess: () => {
+    mutationFn: (reason: string) => {
+      if (!salary?.savedAt) throw new Error('Expected payroll revision is required.')
+      return apiPost(`/api/admin/salary/${empId}/unfinalize`, {
+        month, year, reason, expected_updated_at: salary.savedAt,
+      }, adminToken!)
+    },
+    onSuccess: async () => {
       setMsg('Month reopened for edits')
-      refresh()
+      try {
+        await refetch()
+        refresh()
+      } catch {
+        setMsg('Month reopened, but the latest payroll could not be reloaded.')
+      }
     },
     onError: (e: Error) => setMsg(e.message),
   })
@@ -201,6 +265,8 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
     paidAmt,
     livePayable,
     liveBalance,
+    previewReady,
+    previewStatus,
     perDayLabel,
     msg,
     setMsg,

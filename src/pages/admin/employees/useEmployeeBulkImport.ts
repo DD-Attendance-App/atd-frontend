@@ -38,6 +38,7 @@ export function useEmployeeBulkImport(onImported: () => void) {
 
   function downloadTemplate() {
     if (adminToken) void apiDownload('/api/admin/employees/import/template', adminToken, 'employee_import_template.xlsx')
+      .catch(err => setImportMsg(err.message))
   }
 
   return { importMsg, onImportPreview, downloadTemplate }

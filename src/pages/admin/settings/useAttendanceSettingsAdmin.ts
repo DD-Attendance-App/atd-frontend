@@ -5,7 +5,7 @@ import { useModalNativeBack } from '../../../hooks/useModalNativeBack'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../../lib/api'
 import { invalidateAfterAttendanceSettings } from '../../../lib/invalidate'
 import type { AttendanceSetting } from '../../../types'
-import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey } from '../../../lib/android-ui'
 
 export const CALC_TYPES = [
   { value: 'present', label: 'Present — no deduction' },
@@ -58,7 +58,7 @@ export function useAttendanceSettingsAdmin() {
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'attendance-settings'),
+    queryKey: adminQueryKey(admin, 'attendance-settings'),
     queryFn: () => apiGet<{ settings: AttendanceSetting[] }>('/api/admin/attendance/settings', adminToken!),
     enabled: !!adminToken,
   })
@@ -70,7 +70,7 @@ export function useAttendanceSettingsAdmin() {
   const formDirty = formOpen && JSON.stringify(form) !== JSON.stringify(formBaseline)
 
   function refresh() {
-    void invalidateAfterAttendanceSettings(qc)
+    void invalidateAfterAttendanceSettings(qc, admin?.company_id)
   }
 
   function openCreate() {

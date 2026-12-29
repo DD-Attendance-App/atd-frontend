@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { isNativeMobileV3 } from '../mobile/integration/useNativeMobileV3'
 import { PlatformMobileLayout } from '../mobile/layouts/PlatformMobileLayout'
+import { PlatformMfaGate } from '../pages/platform/PlatformMfaGate'
 
 const NAV = [
   { to: '/platform', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -102,7 +103,9 @@ function PlatformLayoutDesktop() {
 
         <main className="app-shell__content">
           <div key={location.pathname} className="page-view">
-            <Outlet />
+            <PlatformMfaGate>
+              <Outlet />
+            </PlatformMfaGate>
           </div>
         </main>
       </div>

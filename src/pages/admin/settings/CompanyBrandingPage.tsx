@@ -5,6 +5,7 @@ import { apiGet, apiPatch } from '../../../lib/api'
 import { tenantQueryKey } from '../../../lib/tenant-query'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../../components/ui'
 import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
+import { CompanyBrandingMobileContent } from '../../../mobile/app/admin/CompanyBrandingMobileContent'
 
 type Branding = {
   name: string
@@ -18,7 +19,7 @@ type Branding = {
 }
 
 export function CompanyBrandingPage() {
-  return <NativePageSwitch mobile={() => <CompanyBrandingDesktop />} desktop={CompanyBrandingDesktop} />
+  return <NativePageSwitch mobile={CompanyBrandingMobileContent} desktop={CompanyBrandingDesktop} />
 }
 
 function CompanyBrandingDesktop() {

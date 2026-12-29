@@ -7,7 +7,8 @@ import { formatCurrency, todayISO } from '../../../lib/format'
 import { invalidateAfterEmployee } from '../../../lib/invalidate'
 import { useWarehouse } from '../../../lib/warehouse'
 import type { ArchiveReason, ArchivedEmployee, Employee } from '../../../types'
-import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey, androidUi } from '../../../lib/android-ui'
+import { sanitizeEmployeePinDigits, validateEmployeePin } from '../../../lib/login-validation'
 
 export type EmployeeFormState = {
   name: string
@@ -63,16 +64,17 @@ export function useAdminEmployeesPage() {
   }), [activeWarehouseId, warehouses])
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId, 'active'),
+    queryKey: adminQueryKey(admin, 'employees', activeWarehouseId, 'active'),
     queryFn: () => apiGet<{ employees: Employee[] }>(
       `/api/admin/employees${qs(activeWarehouseId)}`,
       adminToken!,
     ),
     enabled: !!adminToken,
+    ...(androidUi() ? { staleTime: 45_000 } : {}),
   })
 
   const archivedQ = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId, 'inactive'),
+    queryKey: adminQueryKey(admin, 'employees', activeWarehouseId, 'inactive'),
     queryFn: () => apiGet<{ employees: ArchivedEmployee[] }>(
       `/api/admin/employees${qs(activeWarehouseId, { status: 'inactive' })}`,
       adminToken!,
@@ -134,11 +136,16 @@ export function useAdminEmployeesPage() {
     setForm(emptyForm)
   }
 
-  useModalNativeBack(formOpen, closeForm, { dirty: formDirty })
-  useModalNativeBack(!!archiving, () => setArchiving(null))
+  useModalNativeBack(formOpen && !androidUi(), closeForm, { dirty: formDirty })
+  useModalNativeBack(!!archiving && !androidUi(), () => setArchiving(null))
 
   const saveMut = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (livePin?: string) => {
+      const pin = sanitizeEmployeePinDigits(livePin ?? form.pin)
+      if (pin) {
+        const pinErr = validateEmployeePin(pin)
+        if (pinErr) throw new Error(pinErr)
+      }
       const payload = {
         name: form.name.trim(),
         emp_code: form.emp_code.trim(),
@@ -146,19 +153,19 @@ export function useAdminEmployeesPage() {
         monthly_salary: Number(form.monthly_salary),
         joining_date: form.joining_date,
         warehouse_id: form.warehouse_id || null,
-        ...(form.pin ? { pin: form.pin } : {}),
+        ...(pin ? { pin } : {}),
       }
       if (editingId) {
         return apiPatch(`/api/admin/employees/${editingId}`, payload, adminToken!)
       }
       return apiPost('/api/admin/employees', {
         ...payload,
-        pin: form.pin || null,
+        pin: pin || null,
       }, adminToken!)
     },
     onSuccess: () => {
       const wasEdit = !!editingId
-      void invalidateAfterEmployee(qc)
+      void invalidateAfterEmployee(qc, admin?.company_id)
       closeForm()
       setMsg(wasEdit ? 'Employee updated' : 'Employee added')
     },
@@ -169,8 +176,8 @@ export function useAdminEmployeesPage() {
     mutationFn: ({ emp, reason }: { emp: Employee; reason: ArchiveReason }) =>
       apiPost(`/api/admin/employees/${emp.id}/archive`, { reason }, adminToken!),
     onSuccess: (_data, { emp, reason }) => {
-      void invalidateAfterEmployee(qc)
-      void qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId, 'inactive') })
+      void invalidateAfterEmployee(qc, admin?.company_id)
+      if (!androidUi()) void qc.invalidateQueries({ queryKey: adminQueryKey(admin, 'employees', activeWarehouseId, 'inactive') })
       setArchiving(null)
       setMsg(`${emp.name} moved to ${reasonLabel(reason).toLowerCase()} — records kept`)
       setShowArchive(true)
@@ -182,8 +189,8 @@ export function useAdminEmployeesPage() {
     mutationFn: (emp: ArchivedEmployee) =>
       apiPost(`/api/admin/employees/${emp.id}/restore`, {}, adminToken!),
     onSuccess: (_data, emp) => {
-      void invalidateAfterEmployee(qc)
-      void qc.invalidateQueries({ queryKey: tenantQueryKey(admin?.company_id, 'employees', activeWarehouseId, 'inactive') })
+      void invalidateAfterEmployee(qc, admin?.company_id)
+      if (!androidUi()) void qc.invalidateQueries({ queryKey: adminQueryKey(admin, 'employees', activeWarehouseId, 'inactive') })
       setMsg(`${emp.name} restored to active list`)
     },
     onError: (e: Error) => setMsg(e.message),
@@ -207,6 +214,7 @@ export function useAdminEmployeesPage() {
     isLoading,
     error,
     refetch,
+    refreshAfterImport: () => invalidateAfterEmployee(qc, admin?.company_id),
     search,
     setSearch,
     msg,

@@ -1022,6 +1022,15 @@ html[data-mobile-v3='true'] #root {
   overflow: hidden;
 }
 
+/* Native Android overrides 100dvh — see mobile-native.css [data-native-android]. */
+html[data-native='true'][data-native-android='true'][data-mobile-v3='true'],
+html[data-native='true'][data-native-android='true'][data-mobile-v3='true'] body,
+html[data-native='true'][data-native-android='true'][data-mobile-v3='true'] #root {
+  height: 100%;
+  height: var(--android-shell-h, 100%);
+  max-height: none;
+}
+
 html[data-mobile-v3='true'] body.shell-scroll-mobile {
   overflow: hidden;
 }

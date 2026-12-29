@@ -4,10 +4,19 @@ export function adminCompanyStorageKey(adminUserId: string) {
   return `${BASE}::${adminUserId}`
 }
 
+/** A request hint only. Membership is checked separately against the authenticated response. */
+export function storedCompanyHint(adminUserId: string) {
+  try {
+    return localStorage.getItem(adminCompanyStorageKey(adminUserId))?.trim() || null
+  } catch {
+    return null
+  }
+}
+
 export function readStoredCompanyId(adminUserId: string | undefined, companyIds: string[]): string | null {
   if (!adminUserId || companyIds.length === 0) return null
   try {
-    const stored = localStorage.getItem(adminCompanyStorageKey(adminUserId))?.trim()
+    const stored = storedCompanyHint(adminUserId)
     if (stored && companyIds.includes(stored)) return stored
   } catch {
     /* ignore */

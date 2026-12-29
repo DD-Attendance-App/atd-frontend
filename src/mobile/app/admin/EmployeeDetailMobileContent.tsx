@@ -1,10 +1,11 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { IndianRupee, Wallet } from 'lucide-react'
+import { androidUi, Card, Identity, RowLink, Section } from '../../ui/Android'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
 import { formatCurrency, formatDateLong } from '../../../lib/format'
-import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey } from '../../../lib/android-ui'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
 import { MobileErrorBlock, MobileDetailSkeleton } from '../shared/mobile-states'
@@ -34,7 +35,7 @@ export function EmployeeDetailMobileContent() {
   const { admin, adminToken } = useAuth()
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'emp-history', id, year),
+    queryKey: adminQueryKey(admin, 'emp-history', id, year),
     queryFn: () => apiGet<History>(`/api/admin/employees/${id}/history?year=${year}`, adminToken!),
     enabled: !!adminToken && !!id,
   })
@@ -54,6 +55,31 @@ export function EmployeeDetailMobileContent() {
   const now = new Date()
   const month = now.getMonth() + 1
   const curYear = now.getFullYear()
+
+  if (androidUi()) {
+    return (
+      <div className="at-page">
+        <Card className="at-pay">
+          <Identity name={emp.name} detail={emp.emp_code} />
+          <div className="at-line"><span className="at-caption">Monthly salary</span><strong>{formatCurrency(emp.monthly_salary)}</strong></div>
+          {emp.phone && <div className="at-line"><span className="at-caption">Phone</span>{emp.phone}</div>}
+          <div className="at-line"><span className="at-caption">Joined</span>{formatDateLong(data.joining.joining_date)}</div>
+          <div className="at-line"><span className="at-caption">Leave in {year}</span>{yearLeave} days</div>
+        </Card>
+        <Card className="at-list">
+          <RowLink to={`/admin/salary/${emp.id}?month=${month}&year=${curYear}`} icon={IndianRupee}>Salary</RowLink>
+          <RowLink to={`/admin/expenses?employee_id=${emp.id}`} icon={Wallet}>Expense trips</RowLink>
+        </Card>
+        {data.advances.length > 0 && <Section title="Recent advances">
+          <Card className="at-list">
+            {data.advances.slice(0, 5).map(a => <div className="at-row" key={a.id}>
+              <span className="at-copy">{formatDateLong(a.date)}</span><strong>{formatCurrency(a.amount)}</strong>
+            </div>)}
+          </Card>
+        </Section>}
+      </div>
+    )
+  }
 
   return (
     <>

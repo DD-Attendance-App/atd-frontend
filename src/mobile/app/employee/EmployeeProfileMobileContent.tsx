@@ -1,29 +1,69 @@
+import { useState } from 'react'
+import { Info, Palette } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
+import { useTheme } from '../../../lib/theme'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
-import { M3Div, M3Muted } from '../../components/ui-helpers'
-
-function initials(name?: string | null) {
-  const base = (name || 'E').trim()
-  const parts = base.split(/\s+/).filter(Boolean)
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-  return base.slice(0, 2).toUpperCase()
-}
+import {
+  ProfileDetailRow,
+  ProfileHero,
+  ProfilePhotoSheet,
+  ProfilePrefLink,
+  ProfileSection,
+  ProfileSignOutBlock,
+  profileInitials,
+} from '../shared/ProfileMobileBlocks'
 
 export function EmployeeProfileMobileContent() {
-  const { employee } = useAuth()
+  const { employee, empToken, logout, refreshEmployeeProfile } = useAuth()
+  const { theme, density, textScale } = useTheme()
+  const navigate = useNavigate()
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const site = employee?.warehouse_name ?? employee?.warehouse?.name ?? '—'
+
   useMobileChrome({ title: 'My profile', subtitle: employee?.emp_code ?? '' })
 
+  async function onSignOut() {
+    if (!window.confirm('Sign out of Attivro on this device?')) return
+    await logout()
+    navigate('/', { replace: true })
+  }
+
   return (
-    <M3Div className="m3-surface-card" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-      <M3Div className="m3-avatar" style={{ width: 56, height: 56 }}>{initials(employee?.name)}</M3Div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 800, fontSize: '1.125rem' }}>{employee?.name ?? 'Employee'}</div>
-        <M3Muted>{employee?.emp_code}</M3Muted>
-        <M3Muted style={{ marginTop: 6 }}>
-          {employee?.warehouse_name ?? employee?.warehouse?.name ?? 'Site'}
-          {' · '}Employee portal
-        </M3Muted>
-      </div>
-    </M3Div>
+    <>
+      <ProfileHero
+        initials={profileInitials(employee?.name)}
+        name={employee?.name ?? 'Employee'}
+        subtitle={employee?.emp_code ?? '—'}
+        badge="Employee"
+        photoUrl={employee?.avatar_url}
+        onChangePhoto={() => setPhotoOpen(true)}
+      />
+
+      <ProfileSection title="Account & organization">
+        <ProfileDetailRow label="Employee code" value={employee?.emp_code ?? '—'} />
+        <ProfileDetailRow label="Site" value={site} />
+      </ProfileSection>
+
+      <ProfileSection title="Preferences & security">
+        <ProfilePrefLink to="/employee/settings/appearance" icon={<Palette size={18} />} title="Appearance" description={`Theme: ${theme} · ${density} · text ${textScale}`} />
+        <ProfilePrefLink to="/employee/settings/about" icon={<Info size={18} />} title="About & updates" description="Version and in-app updates" />
+        <ProfileDetailRow label="PIN" value="Managed by your administrator" />
+      </ProfileSection>
+
+      <ProfileSignOutBlock onSignOut={onSignOut} />
+
+      {empToken && (
+        <ProfilePhotoSheet
+          open={photoOpen}
+          onClose={() => setPhotoOpen(false)}
+          token={empToken}
+          uploadPath="/api/auth/employee/profile/avatar"
+          deletePath="/api/auth/employee/profile/avatar"
+          hasUploaded={Boolean(employee?.avatar_url)}
+          onDone={refreshEmployeeProfile}
+        />
+      )}
+    </>
   )
 }

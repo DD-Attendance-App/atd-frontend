@@ -23,7 +23,7 @@ function SalaryDetailPageDesktop() {
   const {
     salary, isLoading, error, locked, perDayLabel,
     baseSalary, setBaseSalary, extraWork, setExtraWork, otherDed, setOtherDed, paid, setPaid,
-    extra, ded, livePayable, liveBalance,
+    extra, ded, livePayable, liveBalance, previewStatus,
     msg, setMsg, saveMut, finalizeMut, unfinalizeMut, delAdvMut, downloadPayslip,
   } = d
   const {
@@ -49,7 +49,7 @@ function SalaryDetailPageDesktop() {
       </div>
 
       {msg && (
-        <div className={`alert ${/fail|error|Invalid/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>{msg}</div>
+        <div className={`alert ${/fail|error|Invalid|required|rejected|could not|Wait for|outdated/i.test(msg) ? 'alert--danger' : 'alert--ok'}`}>{msg}</div>
       )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
@@ -111,14 +111,19 @@ function SalaryDetailPageDesktop() {
 
           <div className="salary-payable-card">
             <div style={{ fontSize: 11, opacity: 0.7, fontWeight: 700, textTransform: 'uppercase' }}>Net payable</div>
-            <div style={{ fontSize: 30, fontWeight: 800, color: 'var(--green-dark)' }}>{formatCurrency(livePayable)}</div>
-            {liveBalance > 0 && (
+            <div style={{ fontSize: 30, fontWeight: 800, color: previewStatus === 'failed' ? 'var(--tint-danger-fg)' : 'var(--green-dark)' }}>
+              {livePayable == null
+                ? (previewStatus === 'loading' ? 'Calculating payable…' : previewStatus === 'failed' ? 'Preview failed' : 'Preview outdated')
+                : formatCurrency(livePayable)}
+            </div>
+            {liveBalance != null && liveBalance > 0 && (
               <div style={{ marginTop: 4, fontWeight: 800, color: 'var(--tint-danger-fg)' }}>
                 Balance due {formatCurrency(liveBalance)}
               </div>
             )}
-            <button type="button" className="btn btn--ghost btn--sm" style={{ marginTop: 10 }} disabled={locked}
-              onClick={() => setPaid(String(livePayable))}>
+            <button type="button" className="btn btn--ghost btn--sm" style={{ marginTop: 10 }}
+              disabled={locked || previewStatus !== 'verified' || livePayable == null}
+              onClick={() => { if (livePayable != null) setPaid(String(livePayable)) }}>
               Set full paid
             </button>
           </div>
@@ -136,7 +141,10 @@ function SalaryDetailPageDesktop() {
             )}
             {locked && (
               <button type="button" className="btn btn--ghost" disabled={unfinalizeMut.isPending}
-                onClick={() => { if (window.confirm('Reopen this month for edits?')) unfinalizeMut.mutate() }}>
+                onClick={() => {
+                  const reason = window.prompt('Enter a reason to reopen this finalized month')
+                  if (reason?.trim()) unfinalizeMut.mutate(reason.trim())
+                }}>
                 {unfinalizeMut.isPending ? 'Reopening…' : 'Reopen month'}
               </button>
             )}

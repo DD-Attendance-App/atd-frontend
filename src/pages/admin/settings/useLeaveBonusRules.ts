@@ -5,7 +5,7 @@ import { useModalNativeBack } from '../../../hooks/useModalNativeBack'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../../lib/api'
 import { formatCurrency } from '../../../lib/format'
 import { invalidateAfterLeaveBonus } from '../../../lib/invalidate'
-import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey } from '../../../lib/android-ui'
 
 export type LeaveBonusRule = {
   id: string
@@ -54,7 +54,7 @@ export function useLeaveBonusRules() {
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'leave-bonus-rules'),
+    queryKey: adminQueryKey(admin, 'leave-bonus-rules'),
     queryFn: () => apiGet<{ rules: LeaveBonusRule[] }>('/api/admin/leave-bonus-rules', adminToken!),
     enabled: !!adminToken,
   })
@@ -130,7 +130,7 @@ export function useLeaveBonusRules() {
     },
     onSuccess: () => {
       const wasEdit = !!editingId
-      void invalidateAfterLeaveBonus(qc)
+      void invalidateAfterLeaveBonus(qc, admin?.company_id)
       closeForm()
       setMsg(wasEdit ? 'Bonus rule updated' : 'Bonus rule created')
     },
@@ -147,7 +147,7 @@ export function useLeaveBonusRules() {
         adminToken!,
       )
       setMsg(`Computed for ${res.count} employees · ≤${r.max_leave_days} leaves = bonus`)
-      void invalidateAfterLeaveBonus(qc)
+      void invalidateAfterLeaveBonus(qc, admin?.company_id)
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Compute failed')
     } finally {
@@ -161,7 +161,7 @@ export function useLeaveBonusRules() {
     try {
       await apiDelete(`/api/admin/leave-bonus-rules/${r.id}`, adminToken!)
       if (editingId === r.id) closeForm()
-      void invalidateAfterLeaveBonus(qc)
+      void invalidateAfterLeaveBonus(qc, admin?.company_id)
       setMsg('Rule deleted')
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Delete failed')

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet, apiPatch } from '../../../lib/api'
 import { invalidateAfterSalary } from '../../../lib/invalidate'
-import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey } from '../../../lib/android-ui'
 
 export function usePayrollSettings() {
   const { admin, adminToken } = useAuth()
@@ -12,7 +12,7 @@ export function usePayrollSettings() {
   const [draft, setDraft] = useState('')
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'payroll-settings'),
+    queryKey: adminQueryKey(admin, 'payroll-settings'),
     queryFn: () => apiGet<{ salary_working_days: number }>('/api/admin/payroll/settings', adminToken!),
     enabled: !!adminToken,
   })
@@ -33,7 +33,7 @@ export function usePayrollSettings() {
     onSuccess: res => {
       setDraft(String(res.salary_working_days))
       setMsg('Payroll divisor saved')
-      void invalidateAfterSalary(qc)
+      void invalidateAfterSalary(qc, admin?.company_id)
     },
     onError: (e: Error) => setMsg(e.message),
   })

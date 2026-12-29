@@ -5,6 +5,7 @@ import { displayRequests } from '../../../lib/request-status'
 import { apiFetch, ApiError } from '../../../lib/api'
 import { useWarehouse } from '../../../lib/warehouse'
 import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey, androidUi } from '../../../lib/android-ui'
 
 export type AdminRequestRow = {
   id: string
@@ -90,11 +91,13 @@ export function useAdminRequests() {
   const options = { token: adminToken!, headers: { 'X-Company-Id': company! } }
   const warehouse = activeWarehouseId ? '?warehouse_id=' + encodeURIComponent(activeWarehouseId) : ''
   const query = useQuery({
-    queryKey: tenantQueryKey(company, 'admin-requests', filter, activeWarehouseId, admin?.id),
-    queryFn: () => {
+    queryKey: androidUi()
+      ? adminQueryKey(admin, 'admin-requests', filter, activeWarehouseId)
+      : tenantQueryKey(company, 'admin-requests', filter, activeWarehouseId, admin?.id),
+    queryFn: ({ signal }) => {
       const qs = new URLSearchParams({ status: filter })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
-      return apiFetch<{ requests: AdminRequestRow[] }>(`/api/admin/requests?${qs}`, options)
+      return apiFetch<{ requests: AdminRequestRow[] }>(`/api/admin/requests?${qs}`, { ...options, signal })
     },
     select: displayRequests,
     enabled: !!adminToken && !!company,

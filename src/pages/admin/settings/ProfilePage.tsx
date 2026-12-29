@@ -7,6 +7,7 @@ import { apiPatch } from '../../../lib/api'
 import { humanizeApiError } from '../../../lib/humanize-api-error'
 import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
 import { AdminProfileMobileContent } from '../../../mobile/app/admin/AdminProfileMobileContent'
+import { DesktopProfilePhoto } from '../../../components/DesktopProfilePhoto'
 
 function initials(name?: string | null, email?: string | null) {
   const base = (name || email || 'A').trim()
@@ -70,9 +71,20 @@ function AdminProfilePageDesktop() {
       </PageSticky>
 
       <div className="panel glass-card profile-card">
-        <div className="profile-card__avatar" aria-hidden>
-          {initials(admin?.display_name, admin?.email)}
-        </div>
+        {adminToken ? (
+          <DesktopProfilePhoto
+            token={adminToken}
+            photoUrl={admin?.avatar_url}
+            initials={initials(admin?.display_name, admin?.email)}
+            uploadPath="/api/auth/profile/avatar"
+            deletePath="/api/auth/profile/avatar"
+            onDone={refreshAdminProfile}
+          />
+        ) : (
+          <div className="profile-card__avatar" aria-hidden>
+            {initials(admin?.display_name, admin?.email)}
+          </div>
+        )}
         <div className="profile-card__main">
           {editing ? (
             <>

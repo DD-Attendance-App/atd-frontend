@@ -2,10 +2,14 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { androidUi } from '../../../lib/android-ui'
+import { employeeQueryKey } from '../../../lib/tenant-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
 import type { AttendanceRecord } from '../../../types'
+import { todayISO as localTodayISO } from '../../../lib/format'
 import { MonthAttendanceCalendar } from '../../components/MonthAttendanceCalendar'
+import { SelfAttendanceActions } from '../../../components/employee/SelfAttendanceActions'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Muted, M3Row } from '../../components/ui-helpers'
 import { MobileCalendarSkeleton, MobileErrorBlock } from '../shared/mobile-states'
@@ -20,15 +24,15 @@ export function EmployeeAttendanceMobileContent() {
   const { empToken, employee } = useAuth()
   const [month, setMonth] = useState(() => new Date().getMonth() + 1)
   const [year, setYear] = useState(() => new Date().getFullYear())
-  const todayISO = useMemo(() => new Date().toISOString().slice(0, 10), [])
+  const todayISO = useMemo(() => localTodayISO(), [])
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['emp-attendance', month, year],
+    queryKey: androidUi() ? employeeQueryKey(employee?.id, 'attendance', month, year) : ['emp-attendance', month, year],
     queryFn: () => apiGet<{ records: AttendanceRecord[] }>(
       `/api/employee/attendance?month=${month}&year=${year}`,
       empToken!,
     ),
-    enabled: !!empToken,
+    enabled: !!empToken && (!androidUi() || !!employee?.id),
   })
 
   useMobileChrome({
@@ -65,6 +69,7 @@ export function EmployeeAttendanceMobileContent() {
         <span style={{ flex: 1, textAlign: 'center', fontWeight: 800 }}>{fullMonth(month, year)}</span>
         <button type="button" className="m3-icon-btn" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={22} /></button>
       </M3Row>
+      <SelfAttendanceActions compact />
       <M3Row gap={8} style={{ marginBottom: 12 }} wrap>
         <span className="m3-chip m3-chip--success">Present {presentDays}</span>
         <span className="m3-chip m3-chip--error">Absent {absentDays}</span>
@@ -84,7 +89,7 @@ export function EmployeeAttendanceMobileContent() {
         )}
       />
       <Link to="/employee/requests" className="m3-btn m3-btn--tonal" style={{ marginTop: 16, textDecoration: 'none' }}>Request correction or leave</Link>
-      <M3Muted style={{ marginTop: 12 }}>Statuses are set by your site admin.</M3Muted>
+      <M3Muted style={{ marginTop: 12 }}>Today’s mark is on this page and on Home. Other days are updated by your site admin or an approved request.</M3Muted>
     </>
   )
 }

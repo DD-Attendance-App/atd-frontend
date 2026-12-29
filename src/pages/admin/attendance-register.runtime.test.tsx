@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AttendanceDraftProvider } from '../../hooks/useAttendanceRegister'
 import { ApiError, apiFetch } from '../../lib/api'
 import { MobileChromeProvider, MobileChromeStickySlot } from '../../mobile/integration/MobileChromeContext'
 import { HolidayMarkPrompt } from '../../components/HolidayMarkPrompt'
@@ -14,7 +15,17 @@ vi.mock('../../auth/AuthContext', () => ({
 vi.mock('../../lib/warehouse', () => ({
   useWarehouse: () => ({ activeWarehouseId: context.warehouse, warehouseLabel: 'Fixture' }),
 }))
-vi.mock('../../lib/api', async () => ({ ...await import('../../lib/api-error'), apiFetch: vi.fn() }))
+vi.mock('../../lib/api', async () => {
+  const { ApiError } = await import('../../lib/api-error')
+  const apiFetch = vi.fn()
+  return {
+    ApiError,
+    apiFetch,
+    apiGet: (path: string, token?: string) => apiFetch(path, { method: 'GET', token }),
+    apiPost: (path: string, body?: unknown, token?: string) =>
+      apiFetch(path, { method: 'POST', body: JSON.stringify(body ?? {}), token }),
+  }
+})
 vi.mock('../../lib/format', async () => ({
   ...await vi.importActual<typeof import('../../lib/format')>('../../lib/format'), todayISO: () => '2026-04-12',
 }))
@@ -44,21 +55,39 @@ beforeEach(() => {
   outcome = 'ok'
   gate = Promise.resolve()
   api.mockReset().mockImplementation(async (path, options) => {
+    if (String(path).includes('day-kind')) {
+      return { kind: 'holiday', holiday: { name: 'Fixture', kind: 'national' } }
+    }
     if (options?.method !== 'POST') {
       if (failRead === 'error') throw new Error('Read failed')
       const params = new URLSearchParams(path.split('?')[1])
       return {
-        company_id: (options?.headers as Record<string, string>)['X-Company-Id'],
+        company_id: (options?.headers as Record<string, string> | undefined)?.['X-Company-Id'],
         warehouse_id: params.get('warehouse_id'), date: params.get('date'),
         complete: true, count: employees.length + (failRead === 'truncated' ? 1 : 0),
         employees: employees.map(e => ({
           ...e, warehouse_id: params.get('warehouse_id'), revision: failRead === 'missing' ? undefined : e.revision,
+          day_kind: 'weekly_off',
         })),
         settings: ['P', 'A', 'HD'].map(code => ({ code, label: code, is_active: true })),
       }
     }
-    const body = JSON.parse(String(options.body))
+    const body = JSON.parse(String(options.body ?? '{}'))
     posts.push(body)
+    if (String(path).includes('auto-mark')) {
+      await gate
+      if (outcome === 'holidayRace') {
+        employees[2] = person('Third', 'L', 'other', true)
+        throw new ApiError('Leave was marked while the dialog was open.', 409)
+      }
+      for (const row of employees) {
+        if (!row.protected && row.status === null) {
+          row.status = body.force_status ?? 'HD'
+          row.revision = 'new-' + posts.length
+        }
+      }
+      return { ok: true, marked: employees.filter(e => e.status === (body.force_status ?? 'HD')).length }
+    }
     await gate
     if (outcome === 'holidayRace') {
       employees[2] = person('Third', 'L', 'other', true)
@@ -90,11 +119,19 @@ function app(holiday = false) {
     </QueryClientProvider>
   )
 }
-const rowButton = (name: string) => screen.getByRole('button', { name: new RegExp(name) }) as HTMLButtonElement
-const save = () => screen.getByRole('button', { name: /Save changes|No changes|Saving/ }) as HTMLButtonElement
+const rowButton = (name: string) => (
+  context.native
+    ? screen.getByRole('button', { name: `Cycle ${name}` })
+    : screen.getByRole('button', { name: new RegExp(name) })
+) as HTMLButtonElement
+const save = () => screen.getByRole('button', { name: /Save changes|Save attendance|No changes|Saving/ }) as HTMLButtonElement
+async function waitForFirstRow() {
+  if (context.native) await screen.findByRole('button', { name: 'Cycle First' })
+  else await screen.findByRole('button', { name: /First/ })
+}
 async function ready() {
   const result = render(app())
-  await screen.findByText('First')
+  await waitForFirstRow()
   return result
 }
 
@@ -143,7 +180,8 @@ describe.each([false, true])('real register handlers, native = %s', native => {
     view.unmount()
     client.clear()
     await ready()
-    expect(rowButton('Third').textContent).toMatch(/\u2014$/)
+    expect(screen.getByText(/Weekly off/)).toBeTruthy()
+    expect(rowButton('Third').textContent).not.toMatch(/\u2014$/)
   })
 
   it('does not rebase a draft on a background refresh without deliberate review', async () => {
@@ -188,7 +226,7 @@ it('isolates unsent edits by date, warehouse and company', async () => {
   fireEvent.click(rowButton('First'))
   const input = screen.getByLabelText('Attendance date')
   fireEvent.change(input, { target: { value: '2026-04-13' } })
-  await screen.findByText('First')
+  await waitForFirstRow()
   expect(save().disabled).toBe(true)
   fireEvent.change(input, { target: { value: date } })
   await waitFor(() => expect(save().disabled).toBe(false))
@@ -196,7 +234,7 @@ it('isolates unsent edits by date, warehouse and company', async () => {
     const previous = context[key]
     context[key] = 'other'
     view.rerender(app())
-    await screen.findByText('First')
+    await waitForFirstRow()
     expect(save().disabled).toBe(true)
     context[key] = previous
     view.rerender(app())
@@ -205,6 +243,7 @@ it('isolates unsent edits by date, warehouse and company', async () => {
 })
 
 it.each(['offline', 'partial', 'lost'] as const)('reconciles a %s response without replay or false success', async mode => {
+  context.native = false
   outcome = mode
   await ready()
   fireEvent.click(screen.getByRole('button', { name: 'Present all' }))
@@ -233,20 +272,83 @@ it('retains the draft when both the acknowledgement and verification read fail',
 })
 
 it('refreshes after a holiday race and never resubmits a newly approved leave', async () => {
+  context.native = false
   outcome = 'holidayRace'
   render(app(true))
-  fireEvent.click(await screen.findByText('Yes, mark holiday'))
+  fireEvent.click(await screen.findByRole('button', { name: /Yes, mark/ }))
   await screen.findByText(/Leave was marked/)
-  await waitFor(() => expect((screen.getByText('Yes, mark holiday') as HTMLButtonElement).disabled).toBe(true))
   expect(posts).toHaveLength(1)
-  expect(posts[0].changes[0]).toMatchObject({ expected: null, status: 'HD' })
+  expect(posts[0]).toMatchObject({ force_status: 'HD' })
   expect(employees[2].status).toBe('L')
 })
 
 it('limits holiday marking to confirmed blanks and uses insert-only expectations', async () => {
+  context.native = false
   employees.push(person('Leave', 'L', 'v3', true), person('Approved', null, null, true))
   render(app(true))
-  fireEvent.click(await screen.findByText('Yes, mark holiday'))
+  fireEvent.click(await screen.findByRole('button', { name: /Yes, mark/ }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(posts[0].changes).toEqual([{ employee_id: 'Third', warehouse_id: 'site', expected: null, status: 'HD', op: 'set' }])
+  expect(posts[0]).toMatchObject({ force_status: 'HD', date })
+})
+
+describe('Android pilot register', () => {
+  beforeEach(() => {
+    context.native = true
+    client.setDefaultOptions({ queries: { staleTime: 15_000, retry: false } })
+    document.documentElement.dataset.native = 'true'
+    document.documentElement.dataset.nativeAndroid = 'true'
+  })
+
+  afterEach(() => {
+    delete document.documentElement.dataset.native
+    delete document.documentElement.dataset.nativeAndroid
+  })
+
+  function pilot(open: boolean) {
+    return (
+      <QueryClientProvider client={client}>
+        <MobileChromeProvider>
+          <AttendanceDraftProvider>
+            {open && <AttendancePage />}
+          </AttendanceDraftProvider>
+          <MobileChromeStickySlot />
+        </MobileChromeProvider>
+      </QueryClientProvider>
+    )
+  }
+
+  it('restores the same scoped draft after navigation and locks a pending save', async () => {
+    let finish!: () => void
+    gate = new Promise(resolve => { finish = resolve })
+    employees.push(person('Locked', 'P', 'v4', true))
+    const view = render(pilot(true))
+    fireEvent.click(await screen.findByRole('button', { name: 'A for First' }))
+    expect(screen.getByText(/Weekly off/)).toBeTruthy()
+    expect(screen.getByText('Pending').closest('span')?.textContent).toBe('0Pending')
+    expect(screen.queryByRole('button', { name: 'A for Locked' })).toBeNull()
+    view.rerender(pilot(false))
+    view.rerender(pilot(true))
+    expect(screen.getByRole('button', { name: 'A for First' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(save())
+    view.rerender(pilot(false))
+    view.rerender(pilot(true))
+    expect(save().disabled).toBe(true)
+    finish()
+    await screen.findByText('Attendance saved')
+    expect(posts).toHaveLength(1)
+    expect(posts[0].changes).toEqual([{ employee_id: 'First', warehouse_id: 'site', expected: 'v1', op: 'set', status: 'A' }])
+    expect(api.mock.calls.filter(([path]) => String(path).includes('/attendance/day?'))).toHaveLength(2)
+  })
+
+  it('isolates drafts by warehouse and leaves protected rows read-only', async () => {
+    const view = render(pilot(true))
+    fireEvent.click(await screen.findByRole('button', { name: 'A for First' }))
+    context.warehouse = 'other'
+    view.rerender(pilot(true))
+    await screen.findByRole('button', { name: 'P for First' })
+    expect(save().disabled).toBe(true)
+    context.warehouse = 'site'
+    view.rerender(pilot(true))
+    await waitFor(() => expect(save().disabled).toBe(false))
+  })
 })

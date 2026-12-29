@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { ApiError, apiFetch } from '../lib/api'
 import { invalidateAfterAttendance } from '../lib/invalidate'
-import { tenantQueryKey } from '../lib/tenant-query'
+import { adminQueryKey, androidUi } from '../lib/android-ui'
 import { useWarehouse } from '../lib/warehouse'
 import type { AttendanceSetting } from '../types'
 
@@ -16,6 +16,7 @@ type Row = {
   status: string | null
   revision: string | null
   protected: boolean
+  day_kind?: 'working' | 'weekly_off' | 'holiday'
 }
 type Day = {
   date: string
@@ -39,7 +40,8 @@ function validDay(data: Day, company: string, warehouse: string | null, date: st
     && data.employees.every(e => e.id && (warehouse == null || e.warehouse_id === warehouse)
       && (e.warehouse_id === null || typeof e.warehouse_id === 'string') && typeof e.protected === 'boolean'
       && ((e.status === null && e.revision === null)
-        || (typeof e.status === 'string' && e.status && typeof e.revision === 'string' && e.revision)))
+        || (typeof e.status === 'string' && e.status && typeof e.revision === 'string' && e.revision))
+      && (e.day_kind == null || e.day_kind === 'working' || e.day_kind === 'weekly_off' || e.day_kind === 'holiday'))
     && Array.isArray(data.settings) && data.settings.every(s => s.is_active && s.code)
 }
 
@@ -56,35 +58,52 @@ function changesFor(draft: Draft) {
   })
 }
 
-export function useAttendanceRegister(date: string, enabled = true) {
+// The Android register can keep drafts across visits. The holiday prompt
+// uses its own state, and drafts never go into persistent storage.
+function useDraftStore() {
+  const [states, setStates] = useState<Record<string, State>>({})
+  const busy = useRef(false)
+  const [pending, setPending] = useState(false)
+  return { states, setStates, busy, pending, setPending }
+}
+
+const DraftContext = createContext<ReturnType<typeof useDraftStore> | null>(null)
+
+export function AttendanceDraftProvider({ children }: { children: ReactNode }) {
+  const store = useDraftStore()
+  return <DraftContext.Provider value={store}>{children}</DraftContext.Provider>
+}
+
+export function useAttendanceRegister(date: string, enabled = true, restoreDrafts = false) {
   const { admin, adminToken } = useAuth()
   const { activeWarehouseId: warehouse, warehouseLabel } = useWarehouse()
   const company = admin?.company_id
   const qc = useQueryClient()
-  const key = tenantQueryKey(company, 'attendance-day', admin?.id, warehouse, date)
+  const key = adminQueryKey(admin, 'attendance-day', admin?.id, warehouse, date)
   const scope = JSON.stringify(key)
-  const [states, setStates] = useState<Record<string, State>>({})
+  const local = useDraftStore()
+  const shared = useContext(DraftContext)
+  const { states, setStates, busy, pending, setPending } = (restoreDrafts && shared) || local
   const state = states[scope] ?? empty
   const { draft } = state
-  const busy = useRef(false)
-  const [pending, setPending] = useState(false)
   const canRead = !!(enabled && adminToken && company && date)
   // Pin both requests to this render's authenticated scope, even if the user
   // switches company while a response is in flight.
   const options = { token: adminToken!, headers: { 'X-Company-Id': company! } }
-  const queryFn = async () => {
+  const queryFn = async ({ signal }: { signal: AbortSignal }) => {
     const params = new URLSearchParams({ date })
     if (warehouse) params.set('warehouse_id', warehouse)
-    const data = await apiFetch<Day>('/api/admin/attendance/day?' + params, options)
+    const data = await apiFetch<Day>('/api/admin/attendance/day?' + params, { ...options, signal })
     if (!validDay(data, company!, warehouse, date)) throw new Error(incomplete)
     return data
   }
   const query = useQuery({ queryKey: key, queryFn, enabled: canRead, retry: false })
-  const day = canRead && query.isSuccess && !query.isPlaceholderData ? query.data : undefined
+  const showCached = androidUi() && !(query.error instanceof ApiError && [401, 403].includes(query.error.status))
+  const day = canRead && (query.isSuccess || showCached) && !query.isPlaceholderData ? query.data : undefined
   const employees = day?.employees ?? []
   const settings = day?.settings ?? []
-  const byId = new Map(employees.map(row => [row.id, row]))
-  const writable = !!day && !!admin?.permissions?.includes('attendance:edit') && !pending
+  const byId = useMemo(() => new Map(employees.map(row => [row.id, row])), [employees])
+  const writable = !!day && query.isSuccess && !!admin?.permissions?.includes('attendance:edit') && !pending
   const edits = Object.values(draft)
   const blocked = edits.some(({ original, value }) => {
     const row = byId.get(original.id)
@@ -94,18 +113,27 @@ export function useAttendanceRegister(date: string, enabled = true) {
   const stale = edits.some(({ original }) => byId.get(original.id)?.revision !== original.revision)
   const review = !!day && !!edits.length && (state.review || stale || blocked)
   const statusFor = (id: string) => draft[id]?.value ?? byId.get(id)?.status ?? ''
+  const calendarHint = (id: string) => {
+    const row = byId.get(id)
+    if (!row || statusFor(id) || !row.day_kind || row.day_kind === 'working') return ''
+    return row.day_kind === 'weekly_off' ? 'Weekly off · no mark required' : 'Holiday · no mark required'
+  }
+  const pendingMark = (id: string) => {
+    const row = byId.get(id)
+    return !statusFor(id) && (!row?.day_kind || row.day_kind === 'working')
+  }
 
   function replace(next: State) {
     setStates(prev => ({ ...prev, [scope]: next }))
   }
-  function mark(rows: Row[], value: string) {
+  const mark = useCallback((rows: Row[], value: string) => {
     if (!writable || busy.current || review) return
     setStates(prev => {
       const next = { ...prev[scope]?.draft }
       for (const row of rows) if (!row.protected) edit(next, row, value)
       return { ...prev, [scope]: { draft: next } }
     })
-  }
+  }, [writable, review, scope, setStates, busy])
   function cycle(id: string, codes: string[]) {
     const row = byId.get(id)
     if (row && codes.length > 1) mark([row], codes[(Math.max(0, codes.indexOf(statusFor(id))) + 1) % codes.length])
@@ -113,6 +141,10 @@ export function useAttendanceRegister(date: string, enabled = true) {
   function markAll(status: string) {
     mark(employees.filter(e => status !== 'HD' || (e.status === null && !statusFor(e.id))), status)
   }
+  const markSelected = useCallback((ids: string[], status: string) => {
+    const set = new Set(ids)
+    mark(employees.filter(e => set.has(e.id) && (status !== 'HD' || (e.status === null && !statusFor(e.id)))), status)
+  }, [mark, employees, draft, byId])
   function acceptLatest() {
     if (!writable || busy.current || blocked) return
     const next: Draft = {}
@@ -125,7 +157,7 @@ export function useAttendanceRegister(date: string, enabled = true) {
 
   const holidays = employees.filter(e => !e.protected && e.status === null)
   async function save(holiday = false) {
-    if (!writable || busy.current || review) return false
+    if (!writable || busy.current || review || (androidUi() && query.isFetching)) return false
     const submission = holiday ? {} : draft
     if (holiday) for (const row of holidays) edit(submission, row, 'HD')
     const changes = changesFor(submission)
@@ -154,7 +186,7 @@ export function useAttendanceRegister(date: string, enabled = true) {
       const rejected = failure instanceof ApiError && failure.status >= 400 && failure.status < 500
       if (matches && !rejected) {
         replace({ draft: {}, msg: confirmed ? 'Attendance saved' : 'Latest attendance matches your changes.', ok: true })
-        void invalidateAfterAttendance(qc)
+        void invalidateAfterAttendance(qc, company, key)
         return true
       }
       replace({
@@ -172,9 +204,10 @@ export function useAttendanceRegister(date: string, enabled = true) {
     }
   }
 
-  async function applyDateRange(from: string, to: string, status: string) {
-    if (!writable || !adminToken) return null
-    const targets = employees.filter(e => !e.protected)
+  async function applyDateRange(from: string, to: string, status: string, employeeIds?: string[]) {
+    if (!writable || !adminToken || (androidUi() && query.isFetching)) return null
+    const allow = employeeIds ? new Set(employeeIds) : null
+    const targets = employees.filter(e => !e.protected && (!allow || allow.has(e.id)))
     if (!targets.length) {
       return {
         summary: { days: 0, succeeded: 0, failed: 0 },
@@ -197,16 +230,17 @@ export function useAttendanceRegister(date: string, enabled = true) {
       method: 'POST',
       body: JSON.stringify({ date_from: from, date_to: to, warehouse_id: warehouse, changes }),
     })
-    void invalidateAfterAttendance(qc)
+    void invalidateAfterAttendance(qc, company)
     return res
   }
 
   return {
-    employees, settings, warehouseLabel, draft, dirtyCount: edits.length, statusFor,
+    employees, settings, warehouseLabel, draft, dirtyCount: edits.length, statusFor, calendarHint, pendingMark,
     marked: employees.filter(e => statusFor(e.id)).length,
     pending, loading: canRead && query.isLoading, canEdit: writable && !review,
+    refreshing: androidUi() && query.isFetching && !!day,
     error: !canRead || query.isError ? incomplete : '',
-    reload: () => query.refetch(), cycle, markAll, clearDraft, save, applyDateRange,
+    reload: () => query.refetch(), cycle, markAll, markSelected, clearDraft, save, applyDateRange,
     msg: state.msg, ok: state.ok, holidays, acceptLatest, blocked,
     review: review ? edits.map(({ original, value }) => {
       const latest = byId.get(original.id)
@@ -215,11 +249,20 @@ export function useAttendanceRegister(date: string, enabled = true) {
   }
 }
 
-export function AttendanceFeedback({ register }: { register: ReturnType<typeof useAttendanceRegister> }) {
+export function AttendanceFeedback({
+  register,
+  mobile,
+}: {
+  register: ReturnType<typeof useAttendanceRegister>
+  mobile?: boolean
+}) {
   const { error, msg, ok, review, blocked, pending, reload, acceptLatest, clearDraft } = register
   if (!error && !msg && !review.length) return null
+  const cls = mobile
+    ? (ok && !error ? 'm3-banner m3-banner--ok' : 'm3-banner m3-banner--danger')
+    : (ok && !error ? 'alert alert--ok' : 'alert alert--danger')
   return (
-    <div className={ok && !error ? 'alert alert--ok' : 'alert alert--danger'} role="status">
+    <div className={cls} role="status">
       {msg && <p>{msg}</p>}
       {error && <p>{error} <button type="button" onClick={() => void reload()}>Reload</button></p>}
       {review.length > 0 && (

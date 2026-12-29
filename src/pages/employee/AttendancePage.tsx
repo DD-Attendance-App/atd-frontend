@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, ClipboardList } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { Alert, LoadingState, PageStack } from '../../components/ui'
 import { apiGet } from '../../lib/api'
+import { SelfAttendanceActions } from '../../components/employee/SelfAttendanceActions'
 import type { AttendanceRecord } from '../../types'
 
 const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }> = {
@@ -94,6 +95,7 @@ function EmployeeAttendancePageDesktop() {
         </div>
       </section>
 
+      <SelfAttendanceActions />
       {error && <Alert variant="danger">{(error as Error).message}</Alert>}
       {isLoading && <LoadingState label="Loading calendar…" rows={3} />}
 

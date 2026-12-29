@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { Pencil, Plus, Power, Trash2 } from 'lucide-react'
 import { AttendanceSettingsSheets } from '../../../pages/admin/settings/AttendanceSettingsSheets'
 import { useAttendanceSettingsAdmin } from '../../../pages/admin/settings/useAttendanceSettingsAdmin'
@@ -18,7 +17,6 @@ export function SettingsAttendanceMobileContent() {
 
   return (
     <>
-      <Link to="/admin/settings" className="m3-btn m3-btn--ghost" style={{ width: 'auto', marginBottom: 12, minHeight: 36 }}>‹ Settings</Link>
       <M3Small style={{ marginBottom: 8 }}>Payroll divisor (days per month)</M3Small>
       <M3Row gap={8} style={{ marginBottom: 16, flexWrap: 'wrap' }}>
         <input

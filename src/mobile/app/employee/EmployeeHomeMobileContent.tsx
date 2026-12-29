@@ -1,3 +1,4 @@
+import { AttendanceNotifications } from '../shared/AttendanceNotifications'
 import { Link } from 'react-router-dom'
 import { ClipboardList, Settings, Wallet } from 'lucide-react'
 import { formatCurrency, formatDateLong, monthLabel } from '../../../lib/format'
@@ -42,7 +43,8 @@ export function EmployeeHomeMobileContent() {
       <h2 className="m3-screen-h1" style={{ marginBottom: 4 }}>{greeting}, {emp.name.split(' ')[0]}</h2>
       <M3Muted style={{ marginBottom: 14 }}>{emp.emp_code} · {monthLabel(month, year)}</M3Muted>
 
-      <SelfAttendanceActions compact />
+      <SelfAttendanceActions compact todayStatus={data?.todayStatus} />
+      <AttendanceNotifications employee />
 
       <M3Div className="m3-surface-card" style={{ display: 'flex', gap: 16, alignItems: 'center', marginBottom: 12 }}>
         <ProgressRing
@@ -64,7 +66,7 @@ export function EmployeeHomeMobileContent() {
             )}
           </M3Row>
           <M3Muted style={{ marginTop: 6, fontSize: '0.7rem' }}>
-            {present} present of {elapsedDays || '—'} days so far · unmarked ≠ absent
+            {present} present of {elapsedDays || '—'} days so far · Unmarked days are not absent
           </M3Muted>
           <Link to="/employee/attendance" className="m3-btn m3-btn--primary" style={{ marginTop: 10, textDecoration: 'none' }}>View calendar</Link>
         </M3Block>

@@ -18,4 +18,8 @@ describe('V3 safe-area architecture', () => {
     expect(css).toMatch(/\.attivro-mobile-app \.m3-body--auth[\s\S]*?var\(--safe-top/)
     expect(css).toMatch(/\.attivro-mobile-app \.m3-body--auth[\s\S]*?var\(--safe-bottom/)
   })
+
+  it('does not let 100dvh win on native Android', () => {
+    expect(css).toMatch(/data-native-android='true'[\s\S]*?--android-shell-h/)
+  })
 })

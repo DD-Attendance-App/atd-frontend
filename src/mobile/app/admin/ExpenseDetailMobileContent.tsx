@@ -1,11 +1,13 @@
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Trash2 } from 'lucide-react'
+import { Download, Plus, Trash2, Upload } from 'lucide-react'
 import { ExpenseDetailAdminSheets } from '../../../pages/admin/expenses/ExpenseDetailAdminSheets'
 import { useAdminExpenseDetail } from '../../../pages/admin/expenses/useAdminExpenseDetail'
 import { formatCurrency, formatDateLong } from '../../../lib/format'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3List, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
 import { MobileErrorBlock, MobileDetailSkeleton } from '../shared/mobile-states'
+import { Spinner } from '../../../components/ui'
 
 function tripEmployee(trip: NonNullable<ReturnType<typeof useAdminExpenseDetail>['data']>['trip']) {
   const e = trip.employees
@@ -16,6 +18,7 @@ function tripEmployee(trip: NonNullable<ReturnType<typeof useAdminExpenseDetail>
 
 export function ExpenseDetailMobileContent() {
   const x = useAdminExpenseDetail()
+  const bulkRef = useRef<HTMLInputElement>(null)
   const trip = x.data?.trip
   useMobileChrome({
     title: trip?.title ?? 'Expense trip',
@@ -27,8 +30,9 @@ export function ExpenseDetailMobileContent() {
   if (x.error) return <MobileErrorBlock message={(x.error as Error).message} onRetry={() => void x.refetch()} />
   if (!x.data) return null
 
-  const ok = x.msg && !/fail|error/i.test(x.msg)
+  const ok = x.msg && !/fail|error|required/i.test(x.msg)
   const detail = x.data
+  const open = detail.trip.status === 'open'
 
   return (
     <>
@@ -48,9 +52,22 @@ export function ExpenseDetailMobileContent() {
           <M3Block><M3Small>Balance</M3Small><strong>{formatCurrency(detail.totals.balance)}</strong></M3Block>
         </M3Row>
       </M3Div>
-      <M3Row gap={8} style={{ marginBottom: 8 }}>
-        <button type="button" className="m3-btn m3-btn--tonal" style={{ flex: 1 }} onClick={() => x.setFundOpen(true)}><Plus size={16} /> Add given</button>
-        <button type="button" className="m3-btn m3-btn--tonal" style={{ flex: 1 }} onClick={() => x.setLineOpen(true)}><Plus size={16} /> Add spend</button>
+      {open && (
+        <M3Row gap={8} style={{ marginBottom: 8 }}>
+          <button type="button" className="m3-btn m3-btn--tonal" style={{ flex: 1 }} onClick={() => x.setFundOpen(true)}><Plus size={16} /> Add given</button>
+          <button type="button" className="m3-btn m3-btn--tonal" style={{ flex: 1 }} onClick={() => x.setLineOpen(true)}><Plus size={16} /> Add spend</button>
+        </M3Row>
+      )}
+      <M3Row gap={8} style={{ marginBottom: 12 }}>
+        <button type="button" className="m3-btn m3-btn--tonal" style={{ flex: 1 }} onClick={() => void x.downloadTemplate()}>
+          <Download size={16} /> Template
+        </button>
+        <button type="button" className="m3-btn m3-btn--tonal" style={{ flex: 1 }} disabled={x.bulkBusy || !open}
+          onClick={() => bulkRef.current?.click()}>
+          {x.bulkBusy ? <Spinner size={16} /> : <Upload size={16} />} Bulk Excel
+        </button>
+        <input ref={bulkRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden
+          onChange={e => { void x.onBulkFile(e.target.files?.[0] ?? null); e.target.value = '' }} />
       </M3Row>
       <M3Small>Spend lines ({detail.lines.length})</M3Small>
       <M3List style={{ marginBottom: 14 }}>
@@ -61,9 +78,12 @@ export function ExpenseDetailMobileContent() {
               <strong>{formatCurrency(l.amount)}</strong>
             </M3Row>
             <M3Row justify="space-between">
-              <M3Muted>{formatDateLong(l.spend_date)} · {l.category}</M3Muted>
-              <button type="button" className="m3-icon-btn" aria-label="Delete line" onClick={() => x.delLine(l.id)}><Trash2 size={16} /></button>
+              <M3Muted>{formatDateLong(l.spend_date)} · {l.category}{l.spend_location ? ` · ${l.spend_location}` : ''}</M3Muted>
+              {open && <button type="button" className="m3-icon-btn" aria-label="Delete line" onClick={() => x.delLine(l.id)}><Trash2 size={16} /></button>}
             </M3Row>
+            {l.proof_url && (
+              <a href={l.proof_url} target="_blank" rel="noreferrer">Slip / screenshot{l.proof_name ? ` · ${l.proof_name}` : ''}</a>
+            )}
           </M3Row>
         ))}
         {detail.lines.length === 0 && <M3Div className="m3-empty">No spend entries yet.</M3Div>}
@@ -71,12 +91,15 @@ export function ExpenseDetailMobileContent() {
       <M3Small>Funds given ({detail.funds.length})</M3Small>
       <M3List>
         {detail.funds.map(f => (
-          <M3Row key={f.id} justify="space-between" gap={8} style={{ marginBottom: 8 }}>
+          <M3Row key={f.id} justify="space-between" gap={8} style={{ marginBottom: 8, alignItems: 'flex-start' }}>
             <M3Block>
               <div style={{ fontWeight: 600 }}>{formatCurrency(f.amount)}</div>
-              <M3Muted>{formatDateLong(f.given_date)} · {f.given_by}</M3Muted>
+              <M3Muted>{formatDateLong(f.given_date)} · {f.given_by}{f.payment_method ? ` · ${f.payment_method.toUpperCase()}` : ''}</M3Muted>
+              {f.proof_url && (
+                <a href={f.proof_url} target="_blank" rel="noreferrer">View payment proof{f.proof_name ? ` · ${f.proof_name}` : ''}</a>
+              )}
             </M3Block>
-            <button type="button" className="m3-icon-btn" aria-label="Delete fund" onClick={() => x.delFund(f.id)}><Trash2 size={16} /></button>
+            {open && <button type="button" className="m3-icon-btn" aria-label="Delete fund" onClick={() => x.delFund(f.id)}><Trash2 size={16} /></button>}
           </M3Row>
         ))}
       </M3List>

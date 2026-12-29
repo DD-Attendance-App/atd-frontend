@@ -29,6 +29,11 @@ const MobilePreviewStandalone = lazy(() =>
 )
 import { AppUpdateHost } from './components/updates/AppUpdateHost'
 
+import { androidUi } from './lib/android-ui'
+import { AttendanceMobileContent } from './mobile/app/admin/AttendanceMobileContent'
+import { DashboardMobileContent } from './mobile/app/admin/DashboardMobileContent'
+import { EmployeesMobileContent } from './mobile/app/admin/EmployeesMobileContent'
+import { SalaryMobileContent } from './mobile/app/admin/SalaryMobileContent'
 import { OnboardingPage } from './pages/admin/OnboardingPage'
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage').then(m => ({ default: m.DashboardPage })))
 const AttendancePage = lazy(() => import('./pages/admin/AttendancePage').then(m => ({ default: m.AttendancePage })))
@@ -83,12 +88,14 @@ const queryClient = new QueryClient({
   },
 })
 
+
 function L({ children }: { children: ReactNode }) {
   return <RouteSuspense>{children}</RouteSuspense>
 }
 
 export default function App() {
   useMobileShellScroll()
+  const androidTabs = import.meta.env.MODE === 'mobile' && androidUi()
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -134,11 +141,11 @@ export default function App() {
                   <Route element={<CompanySelectionGate />}>
                   <Route element={<OnboardingGate />}>
                     <Route path="onboarding" element={<OnboardingPage />} />
-                    <Route index element={<L><DashboardPage /></L>} />
-                    <Route path="attendance" element={<L><AttendancePage /></L>} />
-                    <Route path="salary" element={<L><SalaryPage /></L>} />
+                    <Route index element={androidTabs ? <DashboardMobileContent /> : <L><DashboardPage /></L>} />
+                    <Route path="attendance" element={androidTabs ? <AttendanceMobileContent /> : <L><AttendancePage /></L>} />
+                    <Route path="salary" element={androidTabs ? <SalaryMobileContent /> : <L><SalaryPage /></L>} />
                     <Route path="salary/:empId" element={<L><SalaryDetailPage /></L>} />
-                    <Route path="employees" element={<L><EmployeesPage /></L>} />
+                    <Route path="employees" element={androidTabs ? <EmployeesMobileContent /> : <L><EmployeesPage /></L>} />
                     <Route path="employees/:id" element={<L><EmployeeDetailPage /></L>} />
                     <Route path="expenses" element={<L><ExpensesPage /></L>} />
                     <Route path="expenses/:id" element={<L><ExpenseDetailPage /></L>} />

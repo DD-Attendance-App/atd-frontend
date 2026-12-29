@@ -1,12 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarHeart, Sparkles, X } from 'lucide-react'
 import { useAttendanceRegister } from '../hooks/useAttendanceRegister'
 import { useAuth } from '../auth/AuthContext'
-import { getHolidayForDate } from '../data/india-holidays'
 import { apiGet, apiPost } from '../lib/api'
 import { todayISO } from '../lib/format'
-import { tenantQueryKey } from '../lib/tenant-query'
+import { adminQueryKey } from '../lib/android-ui'
 import { useWarehouse } from '../lib/warehouse'
 import { ModalPortal } from './ModalPortal'
 import { useModalNativeBack } from '../hooks/useModalNativeBack'
@@ -21,7 +20,7 @@ export function HolidayMarkPrompt() {
   const canEdit = !!admin?.permissions.includes('attendance:edit')
 
   const dayQ = useQuery({
-    queryKey: tenantQueryKey(admin?.company_id, 'day-kind', today, activeWarehouseId),
+    queryKey: adminQueryKey(admin, 'day-kind', today, activeWarehouseId),
     queryFn: () => {
       const qs = new URLSearchParams({ date: today })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
@@ -31,17 +30,16 @@ export function HolidayMarkPrompt() {
     staleTime: 60_000,
   })
 
-  const staticHoliday = useMemo(() => getHolidayForDate(today), [today])
   const holiday = dayQ.data?.kind === 'holiday' && dayQ.data.holiday
     ? { name: dayQ.data.holiday.name, kind: dayQ.data.holiday.kind as 'national' | 'festival' | 'custom' }
     : dayQ.data?.kind === 'weekly_off'
       ? { name: 'Weekly off', kind: 'custom' as const }
-      : staticHoliday
+      : null
 
   const promptKind = dayQ.data?.kind === 'weekly_off' ? 'WO' : 'HD'
   const key = ['atd-holiday-dismiss', admin?.id, admin?.company_id, activeWarehouseId, today, promptKind].join(':')
   if (!holiday || !canEdit) return null
-  if (dayQ.data && dayQ.data.kind === 'working' && !staticHoliday) return null
+  if (dayQ.data && dayQ.data.kind === 'working') return null
   return (
     <HolidayDialog
       key={key}

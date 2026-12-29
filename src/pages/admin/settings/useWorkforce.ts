@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet, apiPatch, apiPost } from '../../../lib/api'
 import { tenantQueryKey } from '../../../lib/tenant-query'
+import { adminQueryKey, androidUi } from '../../../lib/android-ui'
 
 export type WorkforcePolicy = {
   workforce_management_enabled: boolean
@@ -26,43 +27,48 @@ export function useWorkforce() {
   const companyId = admin?.company_id
 
   const statusQ = useQuery({
-    queryKey: tenantQueryKey(companyId, 'workforce-status'),
+    queryKey: adminQueryKey(admin, 'workforce-status'),
     queryFn: () => apiGet<{ policy: WorkforcePolicy }>('/api/admin/workforce/status', adminToken!),
     enabled: !!adminToken && !!companyId,
   })
 
   const shiftsQ = useQuery({
-    queryKey: tenantQueryKey(companyId, 'workforce-shifts'),
+    queryKey: adminQueryKey(admin, 'workforce-shifts'),
     queryFn: () => apiGet<{ shifts: Array<Record<string, unknown>> }>('/api/admin/workforce/shifts', adminToken!),
     enabled: !!adminToken && !!companyId && !!statusQ.data?.policy.workforce_management_enabled,
   })
 
   const leaveTypesQ = useQuery({
-    queryKey: tenantQueryKey(companyId, 'leave-types'),
+    queryKey: adminQueryKey(admin, 'leave-types'),
     queryFn: () => apiGet<{ leave_types: Array<Record<string, unknown>> }>('/api/admin/workforce/leave-types', adminToken!),
     enabled: !!adminToken && !!companyId && !!statusQ.data?.policy.workforce_management_enabled,
   })
 
   const versionsQ = useQuery({
-    queryKey: tenantQueryKey(companyId, 'workforce-policy-versions'),
+    queryKey: adminQueryKey(admin, 'workforce-policy-versions'),
     queryFn: () => apiGet<{ versions: Array<Record<string, unknown>> }>('/api/admin/workforce/policy-versions', adminToken!),
     enabled: !!adminToken && !!companyId && !!statusQ.data?.policy.workforce_management_enabled,
   })
 
   const assignmentsQ = useQuery({
-    queryKey: tenantQueryKey(companyId, 'shift-assignments'),
+    queryKey: adminQueryKey(admin, 'shift-assignments'),
     queryFn: () => apiGet<{ assignments: Array<Record<string, unknown>> }>('/api/admin/workforce/shift-assignments', adminToken!),
     enabled: !!adminToken && !!companyId && !!statusQ.data?.policy.workforce_management_enabled,
   })
 
   const otQ = useQuery({
-    queryKey: tenantQueryKey(companyId, 'workforce-ot'),
+    queryKey: adminQueryKey(admin, 'workforce-ot'),
     queryFn: () => apiGet<{ entries: Array<Record<string, unknown>> }>('/api/admin/workforce/overtime?status=pending', adminToken!),
     enabled: !!adminToken && !!companyId && !!statusQ.data?.policy.workforce_management_enabled,
   })
 
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: tenantQueryKey(companyId, 'workforce-status') })
+    if (androidUi()) {
+      for (const key of ['workforce-policy-versions', 'salary', 'salary-list', 'dashboard', 'attendance-day']) {
+        void qc.invalidateQueries({ queryKey: tenantQueryKey(companyId, key) })
+      }
+    }
     void qc.invalidateQueries({ queryKey: tenantQueryKey(companyId, 'workforce-shifts') })
     void qc.invalidateQueries({ queryKey: tenantQueryKey(companyId, 'leave-types') })
     void qc.invalidateQueries({ queryKey: tenantQueryKey(companyId, 'shift-assignments') })

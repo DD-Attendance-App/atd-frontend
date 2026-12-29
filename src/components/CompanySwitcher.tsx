@@ -3,6 +3,7 @@ import { Building2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { apiGet } from '../lib/api'
+import { androidUi, adminScope } from '../lib/android-ui'
 
 type Workspace = { id: string; name: string; role: string | null; status: string }
 
@@ -12,11 +13,12 @@ type Props = {
 }
 
 export function CompanySwitcher({ className, compact }: Props) {
-  const { admin, adminToken, switchCompany } = useAuth()
+  const { admin, adminToken, switchCompany, switchingWorkspace } = useAuth()
   const navigate = useNavigate()
 
   const { data } = useQuery({
-    queryKey: ['workspaces', admin?.id],
+    queryKey: androidUi() ? ['workspaces', adminScope(admin)] : ['workspaces', admin?.id],
+    ...(androidUi() ? { staleTime: 60_000 } : {}),
     queryFn: () => apiGet<{ workspaces: Workspace[]; active_company_id: string | null }>(
       '/api/admin/workspaces',
       adminToken!,
@@ -38,9 +40,10 @@ export function CompanySwitcher({ className, compact }: Props) {
         <select
           id="company-switcher"
           value={admin.company_id ?? ''}
+          disabled={switchingWorkspace}
           onChange={e => {
             const id = e.target.value
-            if (id && id !== admin.company_id) switchCompany(id)
+            if (id && id !== admin.company_id) void switchCompany(id)
           }}
         >
           {workspaces.map(w => (

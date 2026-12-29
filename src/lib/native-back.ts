@@ -39,6 +39,7 @@ export function registerNativeBackNavigation() {
       || hash === '/employee'
       || hash === '/admin'
       || hash === '/admin/onboarding'
+      || hash === '/platform'
     if (canGoBack && window.history.length > 1 && !atRoot) {
       window.history.back()
       return
