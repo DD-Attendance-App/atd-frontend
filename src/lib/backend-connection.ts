@@ -17,9 +17,10 @@ export type BackendConnectionResult = {
 }
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
-const DEFAULT_TIMEOUT_MS = 8_000
+/** Render free tier cold start can exceed ~30s; bounded retries avoid instant login failures. */
+const DEFAULT_TIMEOUT_MS = 15_000
 const SLOW_HINT_MS = 2_500
-const MAX_ATTEMPTS = 3
+const MAX_ATTEMPTS = 4
 
 let inFlight: Promise<BackendConnectionResult> | null = null
 let lastReadyAt = 0

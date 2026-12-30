@@ -68,7 +68,7 @@ export function NativeLoginExperience() {
       if (/invalid login|invalid credentials/i.test(raw)) {
         setError('Invalid email or password')
       } else {
-        setError(raw)
+        setError(humanizeApiError(raw))
       }
     } finally {
       setBusy(false)

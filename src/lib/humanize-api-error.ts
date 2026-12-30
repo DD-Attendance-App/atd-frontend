@@ -2,6 +2,21 @@
 export function humanizeApiError(message: string): string {
   const m = message.trim()
   if (!m) return 'Something went wrong. Please try again.'
+  if (
+    /cannot reach the api|failed to fetch|network error/i.test(m)
+    || /check internet.*cors|https certificate/i.test(m)
+  ) {
+    return 'We could not reach Attivro right now. The service may be waking up — wait a moment and try again, or check your internet connection.'
+  }
+  if (/you appear to be offline|^offline$/i.test(m)) {
+    return 'You appear to be offline. Check your internet connection and try again.'
+  }
+  if (/connection timed out|did not respond in time|taking longer than expected/i.test(m)) {
+    return 'Attivro is taking longer than usual to respond. The server may still be starting — please try again in a moment.'
+  }
+  if (/could not reach the server|could not connect/i.test(m)) {
+    return 'We could not connect to Attivro. Please wait a moment and try again.'
+  }
   if (/more than one company|company-specific link/i.test(m)) {
     return m
   }

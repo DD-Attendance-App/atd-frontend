@@ -4,6 +4,8 @@ import { Share } from '@capacitor/share'
 import { AttivroDocumentExport } from '../plugins/attivro-document-export'
 import { isNativeApp } from './platform'
 import { ApiError } from './api-error'
+import { probeBackendConnection } from './backend-connection'
+import { humanizeApiError } from './humanize-api-error'
 import { assertSpreadsheetBlob } from './spreadsheet-validation'
 
 export { ApiError } from './api-error'
@@ -54,19 +56,38 @@ async function parseError(res: Response): Promise<string> {
   }
 }
 
+function isBrowserNetworkFailure(e: unknown): boolean {
+  return e instanceof TypeError && e.message === 'Failed to fetch'
+}
+
+function networkApiError(message: string): ApiError {
+  return new ApiError(humanizeApiError(message), 0)
+}
+
 async function safeFetch(url: string, init: RequestInit): Promise<Response> {
+  const request = () => fetch(url, init)
   try {
-    return await fetch(url, init)
+    return await request()
   } catch (e) {
-    const hint =
-      e instanceof TypeError && e.message === 'Failed to fetch'
-        ? `Cannot reach the API${API_BASE ? ` at ${API_BASE}` : ''}. Check internet, HTTPS certificate, and server CORS (include https://localhost for the Android app).`
-        : e instanceof Error
-          ? e.message
-          : 'Network error'
-    throw new ApiError(hint, 0)
+    if (!isBrowserNetworkFailure(e)) {
+      throw networkApiError(e instanceof Error ? e.message : 'Network error')
+    }
+    const probe = await probeBackendConnection({ force: true })
+    if (probe.state === 'ready') {
+      try {
+        return await request()
+      } catch (retryErr) {
+        if (isBrowserNetworkFailure(retryErr)) {
+          throw networkApiError(probe.message || 'Could not reach the server')
+        }
+        throw networkApiError(retryErr instanceof Error ? retryErr.message : 'Network error')
+      }
+    }
+    throw networkApiError(probe.message || 'Could not reach the server')
   }
 }
+
+const GATEWAY_RETRY_STATUSES = new Set([502, 503, 504])
 
 export async function apiFetch<T>(
   path: string,
@@ -75,7 +96,7 @@ export async function apiFetch<T>(
   const { token, headers, ...rest } = opts
   const isForm = typeof FormData !== 'undefined' && rest.body instanceof FormData
   const hasJsonBody = rest.body != null && !isForm
-  const res = await safeFetch(resolveApiUrl(path), {
+  const fetchOpts: RequestInit = {
     ...rest,
     headers: {
       ...(hasJsonBody ? { 'Content-Type': 'application/json' } : {}),
@@ -83,8 +104,15 @@ export async function apiFetch<T>(
       ...tenantHeaders(),
       ...headers,
     },
-  })
-  if (!res.ok) throw new ApiError(await parseError(res), res.status)
+  }
+  let res = await safeFetch(resolveApiUrl(path), fetchOpts)
+  if (GATEWAY_RETRY_STATUSES.has(res.status)) {
+    const probe = await probeBackendConnection({ force: true })
+    if (probe.state === 'ready') {
+      res = await safeFetch(resolveApiUrl(path), fetchOpts)
+    }
+  }
+  if (!res.ok) throw new ApiError(humanizeApiError(await parseError(res)), res.status)
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
 }

@@ -12,4 +12,12 @@ describe('humanizeApiError team / P1-C07', () => {
   it('maps duplicate email', () => {
     expect(humanizeApiError('This email is already registered')).toMatch(/already registered/i)
   })
+
+  it('maps technical network errors to friendly copy', () => {
+    const raw =
+      'Cannot reach the API at https://example.onrender.com. Check internet, HTTPS certificate, and server CORS'
+    const msg = humanizeApiError(raw)
+    expect(msg).not.toMatch(/CORS|certificate/i)
+    expect(msg).toMatch(/waking up|internet/i)
+  })
 })
