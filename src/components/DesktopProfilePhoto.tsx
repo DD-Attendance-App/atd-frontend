@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
-import { AVATAR_ACCEPT, formatAvatarMaxSize, validateAvatarFile } from '../lib/avatar-upload'
+import { Camera, Trash2 } from 'lucide-react'
 import { apiDelete, apiUpload } from '../lib/api'
 import { humanizeApiError } from '../lib/humanize-api-error'
-import { compressImageFile } from '../mobile/ui/compress-image'
+import { prepareWebProfileAvatar } from '../lib/web-profile-avatar'
 import { Spinner } from './ui'
 
 export function DesktopProfilePhoto({
@@ -26,15 +26,10 @@ export function DesktopProfilePhoto({
 
   async function onFile(file: File | undefined) {
     if (!file) return
-    const validation = validateAvatarFile(file)
-    if (validation) {
-      setErr(validation)
-      return
-    }
     setErr('')
     setBusy(true)
     try {
-      const blob = await compressImageFile(file)
+      const blob = await prepareWebProfileAvatar(file)
       const fd = new FormData()
       fd.append('file', blob, 'avatar.jpg')
       await apiUpload(uploadPath, fd, token)
@@ -59,24 +54,41 @@ export function DesktopProfilePhoto({
     }
   }
 
+  const changeLabel = photoUrl ? 'Change profile photo' : 'Upload photo'
+
   return (
-    <div className="profile-card__avatar" style={{ display: 'grid', gap: 8, justifyItems: 'center' }}>
-      {photoUrl
-        ? <img src={photoUrl} alt="" width={72} height={72} style={{ borderRadius: '50%', objectFit: 'cover' }} />
-        : <span aria-hidden>{initials}</span>}
-      <input ref={fileRef} type="file" accept={AVATAR_ACCEPT} hidden
-        onChange={e => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
-      <p className="text-muted" style={{ fontSize: '0.75rem', textAlign: 'center', margin: 0 }}>
-        PNG, JPEG or WebP · max {formatAvatarMaxSize()}
-      </p>
-      <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => fileRef.current?.click()}>
-        {busy ? <Spinner size={14} /> : photoUrl ? 'Replace photo' : 'Upload photo'}
-      </button>
-      {photoUrl && (
-        <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => void onRemove()}>
-          Remove photo
+    <div className="web-profile-photo">
+      <div className="web-profile-photo__ring">
+        {photoUrl
+          ? <img src={photoUrl} alt="" className="web-profile-photo__img" />
+          : <span className="web-profile-photo__initials" aria-hidden>{initials}</span>}
+        <button
+          type="button"
+          className="web-profile-photo__cam"
+          disabled={busy}
+          aria-label={changeLabel}
+          onClick={() => fileRef.current?.click()}
+        >
+          {busy ? <Spinner size={14} /> : <Camera size={14} />}
         </button>
-      )}
+      </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={e => { void onFile(e.target.files?.[0]); e.target.value = '' }}
+      />
+      <div className="web-profile-photo__actions">
+        <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => fileRef.current?.click()}>
+          {changeLabel}
+        </button>
+        {photoUrl && (
+          <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => void onRemove()}>
+            <Trash2 size={14} /> Remove
+          </button>
+        )}
+      </div>
       {err && <p className="field-error" role="alert">{err}</p>}
     </div>
   )

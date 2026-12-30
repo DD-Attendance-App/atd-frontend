@@ -120,13 +120,13 @@ function EmployeesPageDesktop() {
       )}
 
       {e.employees.length > 0 && (
-        <div className="emp-search-bar mobile-only">
+        <div className="emp-search-bar web-emp-search">
           <Search size={16} aria-hidden style={{ alignSelf: 'center', opacity: 0.45 }} />
           <input
             type="search"
             value={e.search}
             onChange={ev => e.setSearch(ev.target.value)}
-            placeholder="Search name or code"
+            placeholder="Search name, code or phone"
             aria-label="Search employees"
             autoComplete="off"
           />
@@ -134,7 +134,7 @@ function EmployeesPageDesktop() {
       )}
 
       {e.employees.length > 0 && (
-        <div className="panel desktop-only" style={{ overflow: 'auto', padding: 0 }}>
+        <div className="panel desktop-only web-emp-table" style={{ overflow: 'auto', padding: 0 }}>
           <table className="data-table emp-table">
             <thead>
               <tr>
@@ -147,7 +147,7 @@ function EmployeesPageDesktop() {
               </tr>
             </thead>
             <tbody>
-              {e.employees.map(emp => (
+              {e.filteredEmployees.map(emp => (
                 <tr key={emp.id}>
                   <td><span className="emp-code">{emp.emp_code}</span></td>
                   <td>
@@ -170,6 +170,9 @@ function EmployeesPageDesktop() {
               ))}
             </tbody>
           </table>
+          {e.filteredEmployees.length === 0 && e.search.trim() && (
+            <div className="empty" style={{ padding: 16 }}>No match for “{e.search.trim()}”</div>
+          )}
         </div>
       )}
 

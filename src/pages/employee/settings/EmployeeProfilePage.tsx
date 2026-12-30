@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, LogOut, Pencil } from 'lucide-react'
+import { ArrowLeft, Hash, KeyRound, LogOut, Pencil, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
 import { PageHeader, PageStack, PageSticky, Spinner } from '../../../components/ui'
@@ -20,6 +20,7 @@ function EmployeeProfilePageDesktop() {
   const [name, setName] = useState(employee?.name ?? '')
   const [saveError, setSaveError] = useState('')
   const [saveBusy, setSaveBusy] = useState(false)
+  const [saveOk, setSaveOk] = useState('')
 
   async function onSignOut() {
     if (!window.confirm('Sign out of Attivro on this device?')) return
@@ -29,6 +30,7 @@ function EmployeeProfilePageDesktop() {
 
   async function onSave() {
     setSaveError('')
+    setSaveOk('')
     const trimmed = name.trim()
     if (!trimmed) {
       setSaveError('Name is required')
@@ -38,6 +40,7 @@ function EmployeeProfilePageDesktop() {
     try {
       await updateEmployeeProfile(trimmed)
       setEditing(false)
+      setSaveOk('Name updated')
     } catch (e) {
       setSaveError(humanizeApiError(e instanceof Error ? e.message : 'Save failed'))
     } finally {
@@ -48,10 +51,11 @@ function EmployeeProfilePageDesktop() {
   const initials = (employee?.name || 'E').split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase()
 
   return (
-    <PageStack>
+    <PageStack className="web-profile">
       <PageSticky>
         <PageHeader
           title="My profile"
+          subtitle="Photo and display name"
           actions={
             <Link to="/employee/settings" className="btn btn--ghost btn--sm">
               <ArrowLeft size={16} /> Settings
@@ -60,7 +64,11 @@ function EmployeeProfilePageDesktop() {
         />
       </PageSticky>
 
-      <div className="panel glass-card profile-card">
+      {saveOk && (
+        <p className="web-flash web-flash--ok" role="status">{saveOk}</p>
+      )}
+
+      <section className="web-profile-hero panel glass-card">
         {empToken ? (
           <DesktopProfilePhoto
             token={empToken}
@@ -71,49 +79,82 @@ function EmployeeProfilePageDesktop() {
             onDone={refreshEmployeeProfile}
           />
         ) : (
-          <div className="profile-card__avatar" aria-hidden>{initials}</div>
+          <div className="web-profile-photo">
+            <div className="web-profile-photo__ring">
+              <span className="web-profile-photo__initials" aria-hidden>{initials}</span>
+            </div>
+          </div>
         )}
-        <div className="profile-card__main">
+        <div className="web-profile-hero__main">
           {editing ? (
-            <>
-              <label className="sr-only" htmlFor="emp-profile-name">Display name</label>
+            <div className="web-profile-edit">
+              <label htmlFor="emp-profile-name">Display name</label>
               <input
                 id="emp-profile-name"
-                className="profile-card__name-input"
+                className="web-profile-edit__input"
                 value={name}
                 onChange={e => setName(e.target.value)}
                 autoFocus
               />
               {saveError && <p className="field-error" role="alert">{saveError}</p>}
-              <div className="profile-card__edit-actions">
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setEditing(false); setName(employee?.name ?? '') }}>
+              <div className="web-profile-edit__actions">
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setEditing(false); setName(employee?.name ?? ''); setSaveError('') }}>
                   Cancel
                 </button>
                 <button type="button" className="btn btn--primary btn--sm" disabled={saveBusy} onClick={() => void onSave()}>
                   {saveBusy && <Spinner size={14} />}
-                  Save
+                  Save name
                 </button>
               </div>
-            </>
+            </div>
           ) : (
             <>
-              <p className="profile-card__name">{employee?.name}</p>
-              <button type="button" className="btn btn--ghost btn--sm profile-card__edit" onClick={() => setEditing(true)}>
-                <Pencil size={14} /> Edit name
-              </button>
+              <div className="web-profile-hero__name-row">
+                <h2 className="web-profile-hero__name">{employee?.name}</h2>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setEditing(true); setSaveOk('') }}>
+                  <Pencil size={14} /> Edit name
+                </button>
+              </div>
+              <p className="web-profile-hero__role">Employee</p>
             </>
           )}
-          <p className="text-muted">{employee?.emp_code}</p>
-          <p className="text-muted" style={{ fontSize: '0.8125rem' }}>Employee · PIN login</p>
-          <p className="text-muted" style={{ fontSize: '0.8125rem', marginTop: 8 }}>
-            Employee code and PIN are managed by your site administrator.
-          </p>
+          <dl className="web-profile-meta">
+            <div>
+              <dt><Hash size={14} /> Employee code</dt>
+              <dd>{employee?.emp_code || '—'}</dd>
+            </div>
+            <div>
+              <dt><UserRound size={14} /> Sign-in</dt>
+              <dd>PIN login</dd>
+            </div>
+          </dl>
         </div>
-      </div>
+      </section>
 
-      <button type="button" className="btn btn--danger" onClick={() => void onSignOut()}>
-        <LogOut size={16} /> Sign out
-      </button>
+      <section className="web-profile-card panel glass-card">
+        <div className="web-profile-card__head">
+          <span className="web-profile-card__icon" aria-hidden><KeyRound size={18} /></span>
+          <div>
+            <h3>Login PIN</h3>
+            <p>Employee code and PIN are managed by your site administrator.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="web-profile-card web-profile-card--danger panel">
+        <div className="web-profile-card__head">
+          <span className="web-profile-card__icon web-profile-card__icon--danger" aria-hidden>
+            <LogOut size={18} />
+          </span>
+          <div>
+            <h3>Sign out</h3>
+            <p>Ends this session on the current device only</p>
+          </div>
+        </div>
+        <button type="button" className="btn btn--danger" onClick={() => void onSignOut()}>
+          <LogOut size={16} /> Sign out
+        </button>
+      </section>
     </PageStack>
   )
 }

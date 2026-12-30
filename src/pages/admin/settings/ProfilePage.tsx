@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, LogOut, Pencil } from 'lucide-react'
+import { ArrowLeft, Building2, KeyRound, LogOut, Mail, Pencil, Shield, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
 import { PageHeader, PageStack, PageSticky, Spinner } from '../../../components/ui'
@@ -27,6 +27,9 @@ function AdminProfilePageDesktop() {
   const [displayName, setDisplayName] = useState(admin?.display_name ?? '')
   const [saveError, setSaveError] = useState('')
   const [saveBusy, setSaveBusy] = useState(false)
+  const [saveOk, setSaveOk] = useState('')
+  const googleOn = Boolean(admin?.auth_providers?.includes('google'))
+  const role = admin?.company_role || admin?.role || 'admin'
 
   async function onSignOut() {
     if (!window.confirm('Sign out of Attivro on this device?')) return
@@ -36,6 +39,7 @@ function AdminProfilePageDesktop() {
 
   async function onSaveName() {
     setSaveError('')
+    setSaveOk('')
     const trimmed = displayName.trim()
     if (!trimmed) {
       setSaveError('Display name is required')
@@ -50,6 +54,7 @@ function AdminProfilePageDesktop() {
       )
       await refreshAdminProfile()
       setEditing(false)
+      setSaveOk('Display name updated')
     } catch (e) {
       setSaveError(humanizeApiError(e instanceof Error ? e.message : 'Save failed'))
     } finally {
@@ -58,10 +63,11 @@ function AdminProfilePageDesktop() {
   }
 
   return (
-    <PageStack>
+    <PageStack className="web-profile">
       <PageSticky>
         <PageHeader
           title="My profile"
+          subtitle="Photo, display name, and account security"
           actions={
             <Link to="/admin/settings" className="btn btn--ghost btn--sm">
               <ArrowLeft size={16} /> Settings
@@ -70,7 +76,11 @@ function AdminProfilePageDesktop() {
         />
       </PageSticky>
 
-      <div className="panel glass-card profile-card">
+      {saveOk && (
+        <p className="web-flash web-flash--ok" role="status">{saveOk}</p>
+      )}
+
+      <section className="web-profile-hero panel glass-card">
         {adminToken ? (
           <DesktopProfilePhoto
             token={adminToken}
@@ -81,78 +91,126 @@ function AdminProfilePageDesktop() {
             onDone={refreshAdminProfile}
           />
         ) : (
-          <div className="profile-card__avatar" aria-hidden>
-            {initials(admin?.display_name, admin?.email)}
+          <div className="web-profile-photo">
+            <div className="web-profile-photo__ring">
+              <span className="web-profile-photo__initials" aria-hidden>
+                {initials(admin?.display_name, admin?.email)}
+              </span>
+            </div>
           </div>
         )}
-        <div className="profile-card__main">
+
+        <div className="web-profile-hero__main">
           {editing ? (
-            <>
-              <label className="sr-only" htmlFor="profile-name">Display name</label>
+            <div className="web-profile-edit">
+              <label htmlFor="profile-name">Display name</label>
               <input
                 id="profile-name"
-                className="profile-card__name-input"
+                className="web-profile-edit__input"
                 value={displayName}
                 onChange={e => setDisplayName(e.target.value)}
                 autoFocus
               />
               {saveError && <p className="field-error" role="alert">{saveError}</p>}
-              <div className="profile-card__edit-actions">
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setEditing(false); setDisplayName(admin?.display_name ?? '') }}>
+              <div className="web-profile-edit__actions">
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => {
+                    setEditing(false)
+                    setDisplayName(admin?.display_name ?? '')
+                    setSaveError('')
+                  }}
+                >
                   Cancel
                 </button>
                 <button type="button" className="btn btn--primary btn--sm" disabled={saveBusy} onClick={() => void onSaveName()}>
                   {saveBusy && <Spinner size={14} />}
-                  Save
+                  Save name
                 </button>
               </div>
-            </>
+            </div>
           ) : (
             <>
-              <p className="profile-card__name">{admin?.display_name || 'Admin'}</p>
-              <button type="button" className="btn btn--ghost btn--sm profile-card__edit" onClick={() => setEditing(true)}>
-                <Pencil size={14} /> Edit name
-              </button>
+              <div className="web-profile-hero__name-row">
+                <h2 className="web-profile-hero__name">{admin?.display_name || 'Admin'}</h2>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setEditing(true); setSaveOk('') }}>
+                  <Pencil size={14} /> Edit name
+                </button>
+              </div>
+              <p className="web-profile-hero__role">{role}</p>
             </>
           )}
-          <p className="text-muted">{admin?.email || '—'}</p>
-          <p className="text-muted" style={{ fontSize: '0.8125rem' }}>
-            Role: {admin?.company_role || admin?.role || 'admin'}
-          </p>
-          {admin?.company_name && (
-            <p className="text-muted" style={{ fontSize: '0.8125rem' }}>
-              Workspace: {admin.company_name}
-            </p>
+
+          <dl className="web-profile-meta">
+            <div>
+              <dt><Mail size={14} /> Email</dt>
+              <dd>{admin?.email || '—'}</dd>
+            </div>
+            <div>
+              <dt><UserRound size={14} /> Role</dt>
+              <dd>{role}</dd>
+            </div>
+            {admin?.company_name && (
+              <div>
+                <dt><Building2 size={14} /> Workspace</dt>
+                <dd>{admin.company_name}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      </section>
+
+      <section className="web-profile-card panel glass-card">
+        <div className="web-profile-card__head">
+          <span className="web-profile-card__icon" aria-hidden><Shield size={18} /></span>
+          <div>
+            <h3>Account security</h3>
+            <p>How you sign in to this workspace</p>
+          </div>
+        </div>
+        <div className="web-profile-sec">
+          <div className="web-profile-sec__row">
+            <div>
+              <strong>Google sign-in</strong>
+              <p>{googleOn ? 'Enabled for this account. Manage devices from your Google account.' : 'Not connected. You sign in with email.'}</p>
+            </div>
+            <span className={`web-pill ${googleOn ? 'web-pill--ok' : 'web-pill--muted'}`}>
+              {googleOn ? 'Enabled' : 'Off'}
+            </span>
+          </div>
+          {admin?.email && (
+            <div className="web-profile-sec__row">
+              <div>
+                <strong>Email password</strong>
+                <p>
+                  {googleOn
+                    ? 'You can also set or reset a password for the same email address.'
+                    : 'Send a reset link to update your password.'}
+                </p>
+              </div>
+              <Link to="/auth/forgot-password" className="btn btn--secondary btn--sm">
+                <KeyRound size={14} /> Send reset email
+              </Link>
+            </div>
           )}
         </div>
-      </div>
+      </section>
 
-      <div className="panel">
-        <div className="panel__body">
-          <h3 className="panel__title" style={{ marginTop: 0 }}>Account security</h3>
-          {admin?.auth_providers?.includes('google') && (
-            <p className="text-muted" style={{ marginBottom: 12 }}>
-              Google sign-in is enabled for this account. Use Google account security settings to manage access.
-            </p>
-          )}
-          {admin?.email && (
-            <p className="text-muted" style={{ marginBottom: 12 }}>
-              {admin.auth_providers?.includes('google')
-                ? 'You can also set or reset an email password for the same address.'
-                : 'Update your password via email.'}
-            </p>
-          )}
-          {admin?.email && (
-            <Link to="/auth/forgot-password" className="btn btn--secondary btn--sm">
-              Send password reset email
-            </Link>
-          )}
+      <section className="web-profile-card web-profile-card--danger panel">
+        <div className="web-profile-card__head">
+          <span className="web-profile-card__icon web-profile-card__icon--danger" aria-hidden>
+            <LogOut size={18} />
+          </span>
+          <div>
+            <h3>Sign out</h3>
+            <p>Ends this session on the current device only</p>
+          </div>
         </div>
-      </div>
-
-      <button type="button" className="btn btn--danger" onClick={() => void onSignOut()}>
-        <LogOut size={16} /> Sign out
-      </button>
+        <button type="button" className="btn btn--danger" onClick={() => void onSignOut()}>
+          <LogOut size={16} /> Sign out
+        </button>
+      </section>
     </PageStack>
   )
 }

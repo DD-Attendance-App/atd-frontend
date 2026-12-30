@@ -29,17 +29,19 @@ export function EmployeesAdminSheets({ e }: { e: EmpPage }) {
     const live = sanitizeEmployeePinDigits(String(fd.get('atd-employee-login-pin') ?? e.form.pin))
     const confirm = sanitizeEmployeePinDigits(String(fd.get('atd-employee-login-pin-confirm') ?? pinConfirm))
     if (live !== e.form.pin) e.setForm(f => ({ ...f, pin: live }))
-    if (native) {
-      const pinRequired = !e.editingId || changingPin
-      if (!pinRequired) {
-        e.saveMut.mutate('')
+    const pinRequired = !e.editingId || changingPin
+    if (!pinRequired) {
+      e.saveMut.mutate('')
+      return
+    }
+    if (!native && e.editingId && changingPin && !live) {
+      e.setMsg('Enter a new 4–6 digit PIN, or keep the current PIN')
+      return
+    }
+    if (live || confirm) {
+      if (live !== confirm) {
+        e.setMsg('PIN and confirmation do not match')
         return
-      }
-      if (live || confirm) {
-        if (live !== confirm) {
-          e.setMsg('PIN and confirmation do not match')
-          return
-        }
       }
     }
     e.saveMut.mutate(live)
@@ -249,14 +251,79 @@ function EmployeeFormFields({
           setPinConfirm={setPinConfirm}
         />
       ) : (
-        <PinField
-          name="atd-employee-login-pin"
-          label={`PIN (4–6 digits)${e.editingId ? ' · leave blank to keep' : ''}`}
-          value={e.form.pin}
-          onChange={v => e.setForm(f => ({ ...f, pin: v }))}
+        <DesktopPinSection
+          e={e}
+          changingPin={changingPin}
+          setChangingPin={setChangingPin}
+          pinConfirm={pinConfirm}
+          setPinConfirm={setPinConfirm}
         />
       )}
     </>
+  )
+}
+
+function DesktopPinSection({
+  e, changingPin, setChangingPin, pinConfirm, setPinConfirm,
+}: {
+  e: EmpPage
+  changingPin: boolean
+  setChangingPin: (v: boolean) => void
+  pinConfirm: string
+  setPinConfirm: (v: string) => void
+}) {
+  const emp = e.editingId ? e.employees.find(x => x.id === e.editingId) : null
+  const hasPin = Boolean(emp?.has_pin)
+  const showFields = !e.editingId || changingPin
+
+  return (
+    <div className="emp-pin-card">
+      {e.editingId && (
+        <div className="emp-pin-card__status">
+          <div>
+            <div className="emp-pin-card__title">Login PIN</div>
+            <p className="emp-pin-card__hint">
+              {hasPin
+                ? 'A PIN is already set. It is never shown here — change it only if needed.'
+                : 'No login PIN yet. Set one so this employee can sign in.'}
+            </p>
+          </div>
+          <span className={`emp-pin ${hasPin ? 'emp-pin--set' : ''}`}>
+            {hasPin ? 'PIN set' : 'Not set'}
+          </span>
+        </div>
+      )}
+      {e.editingId && (
+        <button
+          type="button"
+          className="btn btn--secondary btn--sm"
+          onClick={() => {
+            setChangingPin(!changingPin)
+            e.setForm(f => ({ ...f, pin: '' }))
+            setPinConfirm('')
+            e.setMsg('')
+          }}
+        >
+          {changingPin ? 'Keep current PIN' : hasPin ? 'Change PIN' : 'Set PIN'}
+        </button>
+      )}
+      {showFields && (
+        <div className="emp-pin-card__fields">
+          <PinField
+            name="atd-employee-login-pin"
+            label={e.editingId ? 'New PIN (4–6 digits)' : 'PIN (4–6 digits)'}
+            value={e.form.pin}
+            onChange={v => e.setForm(f => ({ ...f, pin: v }))}
+          />
+          <PinField
+            name="atd-employee-login-pin-confirm"
+            label="Confirm PIN"
+            value={pinConfirm}
+            onChange={setPinConfirm}
+          />
+        </div>
+      )}
+    </div>
   )
 }
 
