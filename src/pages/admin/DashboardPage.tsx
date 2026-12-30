@@ -145,9 +145,7 @@ function DashboardPageDesktop() {
 
       <div className="dash-grid">
         <div>
-          <div style={{ fontWeight: 800, fontSize: 12, color: 'var(--text-muted)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Quick Actions
-          </div>
+          <p className="dash-section-title">Quick Actions</p>
           <div className="dash-actions stagger-children">
             {actions.map(a => (
               <Link key={a.to} to={a.to} className="dash-action">
@@ -159,13 +157,13 @@ function DashboardPageDesktop() {
               </Link>
             ))}
           </div>
-          <Link to="/admin/settings" className="panel glass-card dash-settings-tile" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, marginTop: 12, textDecoration: 'none' }}>
+          <Link to="/admin/settings" className="panel glass-card dash-settings-tile">
             <Settings size={18} color="var(--text-muted)" />
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 800, fontSize: 14 }}>Attendance Settings</div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Custom types, OT rules, salary rules</div>
             </div>
-            <span style={{ color: 'var(--gray-400)' }}>›</span>
+            <span className="dash-settings-tile__chev" aria-hidden>›</span>
           </Link>
         </div>
 

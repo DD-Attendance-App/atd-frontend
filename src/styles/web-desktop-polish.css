@@ -728,6 +728,32 @@ html:not([data-native="true"]) .page-stack {
   }
 }
 
+html:not([data-native="true"]) .dash-section-title {
+  font-weight: 800;
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  margin: 0 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+html:not([data-native="true"]) .dash-settings-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+html:not([data-native="true"]) .dash-settings-tile__chev {
+  color: var(--gray-400);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
 html:not([data-native="true"]) .dash-kpi {
   transition: border-color 0.18s ease, transform 0.18s ease;
 }
