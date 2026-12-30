@@ -6,6 +6,7 @@ import { DateField } from '../../components/DateField'
 import { formatCurrency, formatDateLong, monthLabel } from '../../lib/format'
 import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
 import { SalaryDetailMobileContent } from '../../mobile/app/admin/SalaryDetailMobileContent'
+import { AdvanceRecovery } from './salary/AdvanceRecovery'
 import { useAdminSalaryDetail } from './salary/useAdminSalaryDetail'
 
 export function SalaryDetailPage() {
@@ -27,7 +28,8 @@ function SalaryDetailPageDesktop() {
     msg, setMsg, saveMut, finalizeMut, unfinalizeMut, delAdvMut, downloadPayslip,
   } = d
   const {
-    monthAdvances, advForm, setAdvForm, showAdv, setShowAdv, addAdvMut,
+    monthAdvances, advForm, setAdvForm, showAdv, setShowAdv,
+    addAdvMut,
   } = d
 
   if (isLoading) return <LoadingState label="Loading salary…" rows={4} />
@@ -157,11 +159,12 @@ function SalaryDetailPageDesktop() {
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <Wallet size={12} /> Advances · {monthLabel(month, year)}
           </span>
-          <button type="button" className="btn btn--primary btn--sm" disabled={locked} onClick={() => setShowAdv(v => !v)}>
+          <button type="button" className="btn btn--primary btn--sm" disabled={locked || addAdvMut.isPending} onClick={() => setShowAdv(v => !v)}>
             <Plus size={14} /> {showAdv ? 'Close' : 'Add advance'}
           </button>
         </div>
         <div className="panel__body" style={{ display: 'grid', gap: 12 }}>
+          <AdvanceRecovery sheet={d} />
           {showAdv && (
             <form
               style={{ display: 'grid', gap: 10 }}
@@ -174,32 +177,35 @@ function SalaryDetailPageDesktop() {
                 addAdvMut.mutate()
               }}
             >
-              <div className="field">
-                <label>Amount (₹)</label>
-                <input
+              <fieldset disabled={addAdvMut.isPending || d.advanceState === 'outcome-unknown'}
+                style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+                <div className="field">
+                  <label>Amount (₹)</label>
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    step="0.01"
+                    value={advForm.amount}
+                    onChange={e => setAdvForm(f => ({ ...f, amount: e.target.value }))}
+                  />
+                </div>
+                <DateField
+                  label="Date"
+                  value={advForm.date}
+                  onChange={iso => setAdvForm(f => ({ ...f, date: iso }))}
                   required
-                  type="number"
-                  min={1}
-                  step="0.01"
-                  value={advForm.amount}
-                  onChange={e => setAdvForm(f => ({ ...f, amount: e.target.value }))}
                 />
-              </div>
-              <DateField
-                label="Date"
-                value={advForm.date}
-                onChange={iso => setAdvForm(f => ({ ...f, date: iso }))}
-                required
-              />
-              <div className="field">
-                <label>Note</label>
-                <input
-                  placeholder="Optional note"
-                  value={advForm.description}
-                  onChange={e => setAdvForm(f => ({ ...f, description: e.target.value }))}
-                />
-              </div>
-              <button type="submit" className="btn btn--primary" disabled={addAdvMut.isPending}>
+                <div className="field">
+                  <label>Note</label>
+                  <input
+                    placeholder="Optional note"
+                    value={advForm.description}
+                    onChange={e => setAdvForm(f => ({ ...f, description: e.target.value }))}
+                  />
+                </div>
+              </fieldset>
+              <button type="submit" className="btn btn--primary" disabled={addAdvMut.isPending || !d.operations.isSuccess || locked}>
                 {addAdvMut.isPending ? 'Adding…' : 'Save advance'}
               </button>
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>

@@ -1,9 +1,10 @@
 import { CalendarCheck, ChevronRight, Smartphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AppUpdateSettingsPanel } from '../updates/AppUpdateSettingsPanel'
+import { rememberDownloadPortal, type DownloadPortal } from '../../lib/download-portal'
 import { isNativeApp } from '../../lib/platform'
 
-export function AboutSettingsDesktop() {
+export function AboutSettingsDesktop({ downloadPortal = 'company' }: { downloadPortal?: DownloadPortal }) {
   const native = isNativeApp()
 
   return (
@@ -24,7 +25,11 @@ export function AboutSettingsDesktop() {
         <AppUpdateSettingsPanel />
 
         {!native && (
-          <Link to="/download" className="pref-android-link panel glass-card">
+          <Link
+            to="/download"
+            className="pref-android-link panel glass-card"
+            onClick={() => rememberDownloadPortal(downloadPortal)}
+          >
             <span className="pref-android-link__icon" aria-hidden>
               <Smartphone size={20} />
             </span>

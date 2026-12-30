@@ -21,11 +21,11 @@ export function SalaryMobileContent() {
   const [downloadError, setDownloadError] = useState('')
   useMobileChrome({ title: 'Salary', subtitle: s.warehouseLabel })
 
-  if (s.isLoading) return <MobileListSkeleton />
+  if (s.scopeLoading) return <MobileListSkeleton />
   if (s.error && (!androidUi() || !s.data)) return <MobileErrorBlock message={(s.error as Error).message} onRetry={() => void s.refetch()} />
 
-  const totals = s.data?.totals
-  const rows = s.data?.summaries ?? []
+  const totals = s.scopeReady ? s.data?.totals : undefined
+  const rows = s.scopeReady ? (s.data?.summaries ?? []) : []
 
   async function download() {
     if (!adminToken || downloading) return

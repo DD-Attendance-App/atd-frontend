@@ -5,7 +5,9 @@ import { apiGet } from '../../../lib/api'
 import { adminQueryKey } from '../../../lib/android-ui'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { Card, Choice, Notice, Section } from '../../ui/Android'
+import { auditCategoryLabel, auditSummary } from '../../../lib/audit-labels'
 import { MobileErrorBlock, MobileLoadingBlock } from '../shared/mobile-states'
+import { SettingsSubpageBack } from '../shared/SettingsSubpageBack'
 
 type Entry = {
   id: string
@@ -13,6 +15,8 @@ type Entry = {
   action: string
   actor_label: string | null
   created_at: string
+  old_values?: Record<string, unknown> | null
+  new_values?: Record<string, unknown> | null
 }
 
 const CATEGORIES = ['', 'attendance', 'payroll', 'employee', 'company_settings', 'bulk_import', 'salary_payment']
@@ -20,7 +24,7 @@ const CATEGORIES = ['', 'attendance', 'payroll', 'employee', 'company_settings',
 export function AuditLogMobileContent() {
   const { adminToken, admin } = useAuth()
   const [category, setCategory] = useState('')
-  useMobileChrome({ title: 'Audit history', subtitle: 'Tenant change log' })
+  useMobileChrome({ title: 'Audit history', subtitle: 'Attendance, payroll and settings' })
   const q = useQuery({
     queryKey: adminQueryKey(admin, 'audit', category),
     queryFn: () => apiGet<{ entries: Entry[]; total: number }>(
@@ -35,21 +39,22 @@ export function AuditLogMobileContent() {
 
   return (
     <>
-      <Section title="Category">
+      <SettingsSubpageBack />
+      <Section title="Area">
         {CATEGORIES.map(value => (
           <Choice key={value || 'all'} active={category === value} onClick={() => setCategory(value)}>
-            {value || 'All categories'}
+            {value ? auditCategoryLabel(value) : 'All areas'}
           </Choice>
         ))}
       </Section>
       <Section title="Recent changes">
         {(q.data?.entries ?? []).map(entry => (
           <Card key={entry.id}>
-            <strong>{entry.category} · {entry.action}</strong>
-            <div>{new Date(entry.created_at).toLocaleString()} · {entry.actor_label ?? 'system'}</div>
+            <strong>{auditSummary(entry)}</strong>
+            <div>{new Date(entry.created_at).toLocaleString()} · {entry.actor_label ?? 'System'}</div>
           </Card>
         ))}
-        {!q.data?.entries?.length && <Notice message="No audit entries yet." />}
+        {!q.data?.entries?.length && <Notice message="No activity recorded for this filter yet." />}
       </Section>
     </>
   )

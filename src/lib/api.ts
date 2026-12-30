@@ -45,23 +45,31 @@ function resolveApiUrl(path: string): string {
   )
 }
 
-async function parseError(res: Response): Promise<string> {
+async function parseError(res: Response): Promise<{ message: string; code?: string; update?: { android_min_version_name?: string; android_min_version_code?: number; web?: string } }> {
   try {
     const body = await res.json()
-    if (typeof body.error === 'string') return body.error
-    if (body.error) return JSON.stringify(body.error)
-    return `Request failed (${res.status})`
+    const message = typeof body.error === 'string'
+      ? body.error
+      : body.error
+        ? JSON.stringify(body.error)
+        : `Request failed (${res.status})`
+    return { message, code: typeof body.code === 'string' ? body.code : undefined, update: body.update }
   } catch {
-    return `Request failed (${res.status})`
+    return { message: `Request failed (${res.status})` }
   }
 }
 
-function isBrowserNetworkFailure(e: unknown): boolean {
+export function isBrowserNetworkFailure(e: unknown): boolean {
   return e instanceof TypeError && e.message === 'Failed to fetch'
 }
 
 function networkApiError(message: string): ApiError {
   return new ApiError(humanizeApiError(message), 0)
+}
+
+function isSafeMethod(init: RequestInit) {
+  const method = (init.method ?? 'GET').toUpperCase()
+  return method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
 }
 
 async function safeFetch(url: string, init: RequestInit): Promise<Response> {
@@ -70,6 +78,9 @@ async function safeFetch(url: string, init: RequestInit): Promise<Response> {
     return await request()
   } catch (e) {
     if (!isBrowserNetworkFailure(e)) {
+      throw networkApiError(e instanceof Error ? e.message : 'Network error')
+    }
+    if (!isSafeMethod(init)) {
       throw networkApiError(e instanceof Error ? e.message : 'Network error')
     }
     const probe = await probeBackendConnection({ force: true })
@@ -106,13 +117,18 @@ export async function apiFetch<T>(
     },
   }
   let res = await safeFetch(resolveApiUrl(path), fetchOpts)
-  if (GATEWAY_RETRY_STATUSES.has(res.status)) {
+  const method = (fetchOpts.method ?? 'GET').toUpperCase()
+  const safeGatewayRetry = method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
+  if (safeGatewayRetry && GATEWAY_RETRY_STATUSES.has(res.status)) {
     const probe = await probeBackendConnection({ force: true })
     if (probe.state === 'ready') {
       res = await safeFetch(resolveApiUrl(path), fetchOpts)
     }
   }
-  if (!res.ok) throw new ApiError(humanizeApiError(await parseError(res)), res.status)
+  if (!res.ok) {
+    const err = await parseError(res)
+    throw new ApiError(humanizeApiError(err.message), res.status, { code: err.code, update: err.update })
+  }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
 }
@@ -280,7 +296,10 @@ export async function apiDownload(
       ...tenantHeaders(),
     },
   })
-  if (!res.ok) throw new ApiError(await parseError(res), res.status)
+  if (!res.ok) {
+    const err = await parseError(res)
+    throw new ApiError(humanizeApiError(err.message), res.status, { code: err.code, update: err.update })
+  }
   const blob = await res.blob()
   const cd = res.headers.get('Content-Disposition') || ''
   const filename = parseFilename(cd, fallbackName)

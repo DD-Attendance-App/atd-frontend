@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
+import { AVATAR_ACCEPT, formatAvatarMaxSize, validateAvatarFile } from '../lib/avatar-upload'
 import { apiDelete, apiUpload } from '../lib/api'
 import { humanizeApiError } from '../lib/humanize-api-error'
+import { compressImageFile } from '../mobile/ui/compress-image'
 import { Spinner } from './ui'
 
 export function DesktopProfilePhoto({
@@ -24,11 +26,17 @@ export function DesktopProfilePhoto({
 
   async function onFile(file: File | undefined) {
     if (!file) return
+    const validation = validateAvatarFile(file)
+    if (validation) {
+      setErr(validation)
+      return
+    }
     setErr('')
     setBusy(true)
     try {
+      const blob = await compressImageFile(file)
       const fd = new FormData()
-      fd.append('file', file)
+      fd.append('file', blob, 'avatar.jpg')
       await apiUpload(uploadPath, fd, token)
       await onDone()
     } catch (e) {
@@ -56,8 +64,11 @@ export function DesktopProfilePhoto({
       {photoUrl
         ? <img src={photoUrl} alt="" width={72} height={72} style={{ borderRadius: '50%', objectFit: 'cover' }} />
         : <span aria-hidden>{initials}</span>}
-      <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
+      <input ref={fileRef} type="file" accept={AVATAR_ACCEPT} hidden
         onChange={e => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
+      <p className="text-muted" style={{ fontSize: '0.75rem', textAlign: 'center', margin: 0 }}>
+        PNG, JPEG or WebP · max {formatAvatarMaxSize()}
+      </p>
       <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => fileRef.current?.click()}>
         {busy ? <Spinner size={14} /> : photoUrl ? 'Replace photo' : 'Upload photo'}
       </button>

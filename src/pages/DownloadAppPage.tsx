@@ -1,10 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CalendarCheck, Download, Smartphone } from 'lucide-react'
+import { useAuth } from '../auth/AuthContext'
+import { downloadAppBackHref, downloadAppBackLabel } from '../lib/download-app-back'
+import { readDownloadPortal } from '../lib/download-portal'
 import { isNativeApp } from '../lib/platform'
 import { fetchReleaseManifest, type ReleaseManifest } from '../lib/releases/manifest'
 
 export function DownloadAppPage() {
+  const { admin, employee } = useAuth()
+  const portalHint = readDownloadPortal()
+  const backHref = downloadAppBackHref(admin, employee, portalHint)
+  const backLabel = downloadAppBackLabel(admin, employee, portalHint)
   const [manifest, setManifest] = useState<ReleaseManifest | null>(null)
   const [error, setError] = useState('')
   const native = isNativeApp()
@@ -55,9 +62,9 @@ export function DownloadAppPage() {
       <div className="download-fexo__grid" aria-hidden />
 
       <div className="download-fexo__shell">
-        <Link to="/" className="download-fexo__back">
+        <Link to={backHref} className="download-fexo__back">
           <ArrowLeft size={18} aria-hidden />
-          Back to sign in
+          {backLabel}
         </Link>
 
         <div className="download-fexo__mark" aria-hidden>

@@ -11,6 +11,7 @@ import {
   type UpdateCheckResult,
 } from '../../../lib/releases/update-service'
 import { EXPECTED_PACKAGE_NAME } from '../../../lib/releases/manifest'
+import { rememberDownloadPortal, type DownloadPortal } from '../../../lib/download-portal'
 import { isNativeApp } from '../../../lib/platform'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Div, M3Muted } from '../../components/ui-helpers'
@@ -19,9 +20,10 @@ const WEB_VERSION = import.meta.env.VITE_APP_VERSION ?? import.meta.env.PACKAGE_
 
 type Props = {
   settingsBackTo: string
+  downloadPortal?: DownloadPortal
 }
 
-export function AboutAndUpdatesMobileContent({ settingsBackTo }: Props) {
+export function AboutAndUpdatesMobileContent({ settingsBackTo, downloadPortal = 'company' }: Props) {
   const [versionName, setVersionName] = useState('…')
   const [versionCode, setVersionCode] = useState<number | null>(null)
   const [packageName, setPackageName] = useState<string | null>(null)
@@ -170,7 +172,12 @@ export function AboutAndUpdatesMobileContent({ settingsBackTo }: Props) {
         © {new Date().getFullYear()} Attivro. All rights reserved.
       </M3Muted>
       {!native && (
-        <Link to="/download" className="m3-btn m3-btn--ghost" style={{ marginTop: 12, textDecoration: 'none' }}>
+        <Link
+          to="/download"
+          className="m3-btn m3-btn--ghost"
+          style={{ marginTop: 12, textDecoration: 'none' }}
+          onClick={() => rememberDownloadPortal(downloadPortal)}
+        >
           Android download page
         </Link>
       )}

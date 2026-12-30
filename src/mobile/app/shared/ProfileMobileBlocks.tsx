@@ -7,6 +7,7 @@ import { humanizeApiError } from '../../../lib/humanize-api-error'
 import { M3Block, M3Div, M3Muted, M3Row } from '../../components/ui-helpers'
 import { M3Avatar } from '../../ui/M3Avatar'
 import { M3BottomSheet } from '../../ui/M3BottomSheet'
+import { formatAvatarMaxSize, validateAvatarFile } from '../../../lib/avatar-upload'
 import { compressImageFile } from '../../ui/compress-image'
 
 export function ProfileHero({
@@ -114,6 +115,11 @@ export function ProfilePhotoSheet({
 
   async function onFile(file: File | undefined) {
     if (!file) return
+    const validation = validateAvatarFile(file)
+    if (validation) {
+      setErr(validation)
+      return
+    }
     setErr('')
     setBusy(true)
     try {
@@ -148,7 +154,11 @@ export function ProfilePhotoSheet({
 
   if (!open) return null
   return (
-    <M3BottomSheet title="Profile photo" subtitle="Gallery or camera. Photos are compressed before upload." onClose={onClose}>
+    <M3BottomSheet
+      title="Profile photo"
+      subtitle={`PNG, JPEG or WebP · max ${formatAvatarMaxSize()}. Photos are compressed before upload.`}
+      onClose={onClose}
+    >
       {preview && <img src={preview} alt="" style={{ width: 96, height: 96, borderRadius: '50%', objectFit: 'cover', margin: '0 auto 12px', display: 'block' }} />}
       {err && <p className="m3-field-hint m3-field-hint--error">{err}</p>}
       <input

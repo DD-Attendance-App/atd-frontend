@@ -71,7 +71,13 @@ function EmployeesPageDesktop() {
       <PageSticky>
         <PageHeader
           title="Employees"
-          subtitle={<>{e.warehouseLabel} · {e.employees.length} active</>}
+          subtitle={
+            <>
+              {e.warehouseLabel}
+              {' · '}
+              {e.listReady ? `${e.employees.length} active` : 'Loading…'}
+            </>
+          }
           actions={
             <>
               <button
@@ -103,7 +109,7 @@ function EmployeesPageDesktop() {
       )}
       {e.error && <Alert variant="danger">{(e.error as Error).message}</Alert>}
 
-      {e.isLoading && <LoadingState label="Loading employees…" rows={5} />}
+      {e.isLoading && !e.listReady && <LoadingState label="Loading employees…" rows={5} />}
 
       {!e.isLoading && e.employees.length === 0 && (
         <div className="panel empty">
@@ -157,7 +163,7 @@ function EmployeesPageDesktop() {
                   </td>
                   <td>
                     <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                      <ActionButtons emp={emp} />
+                      <ActionButtons emp={emp} labeled />
                     </div>
                   </td>
                 </tr>

@@ -6,6 +6,7 @@ import { Spinner } from '../../../components/ui'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3List, M3Muted, M3Row, M3Small } from '../../components/ui-helpers'
 import { MobileErrorBlock, MobileSettingsSkeleton } from '../shared/mobile-states'
+import { SettingsSubpageBack } from '../shared/SettingsSubpageBack'
 
 export function SettingsAttendanceMobileContent() {
   const a = useAttendanceSettingsAdmin()
@@ -17,6 +18,7 @@ export function SettingsAttendanceMobileContent() {
 
   return (
     <>
+      <SettingsSubpageBack />
       <M3Small style={{ marginBottom: 8 }}>Payroll divisor (days per month)</M3Small>
       <M3Row gap={8} style={{ marginBottom: 16, flexWrap: 'wrap' }}>
         <input

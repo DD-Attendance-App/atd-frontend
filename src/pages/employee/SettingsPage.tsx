@@ -33,11 +33,7 @@ function EmployeeSettingsPageDesktop() {
         <PageHeader title="Settings" subtitle="Account, preferences, and app updates" />
       </PageSticky>
 
-      <SettingsUserCard
-        name={employee?.name}
-        subtitle={subtitle}
-        profileHref="/employee/settings/profile"
-      />
+      <SettingsUserCard name={employee?.name} subtitle={subtitle} />
 
       <section className="settings-hub-section">
         <h2 className="settings-hub-section__title">Account</h2>

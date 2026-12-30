@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { Spinner } from '../../../components/ui'
 import { DateField } from '../../../components/DateField'
 import { formatCurrency, formatDateLong, monthLabel } from '../../../lib/format'
+import { AdvanceRecovery } from '../../../pages/admin/salary/AdvanceRecovery'
 import { useAdminSalaryDetail } from '../../../pages/admin/salary/useAdminSalaryDetail'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Block, M3Div, M3Muted, M3Row, fmtInr } from '../../components/ui-helpers'
@@ -117,27 +118,31 @@ export function SalaryDetailMobileContent() {
 
       <M3Row justify="space-between" style={{ marginTop: 16, marginBottom: 8 }}>
         <M3Muted>Advances · {monthLabel(month, year)}</M3Muted>
-        <button type="button" className="m3-btn m3-btn--ghost" style={{ width: 'auto', minHeight: 36 }} disabled={locked}
+        <button type="button" className="m3-btn m3-btn--ghost" style={{ width: 'auto', minHeight: 36 }} disabled={locked || addAdvMut.isPending}
           onClick={() => setShowAdv(v => !v)}>
           <Plus size={16} /> {showAdv ? 'Close' : 'Add'}
         </button>
       </M3Row>
+      <AdvanceRecovery sheet={d} />
       {showAdv && !locked && (
         <form className="m3-form-stack" style={{ marginBottom: 12 }} onSubmit={(e: FormEvent) => {
           e.preventDefault()
           if (!Number(advForm.amount)) { setMsg('Enter advance amount'); return }
           addAdvMut.mutate()
         }}>
-          <div className="m3-field">
-            <label>Amount (₹)</label>
-            <div className="m3-input-row"><input inputMode="decimal" required value={advForm.amount} onChange={e => setAdvForm(f => ({ ...f, amount: e.target.value }))} /></div>
-          </div>
-          <DateField label="Date" value={advForm.date} onChange={iso => setAdvForm(f => ({ ...f, date: iso }))} required />
-          <div className="m3-field">
-            <label>Note</label>
-            <div className="m3-input-row"><input value={advForm.description} onChange={e => setAdvForm(f => ({ ...f, description: e.target.value }))} /></div>
-          </div>
-          <button type="submit" className="m3-btn m3-btn--primary" disabled={addAdvMut.isPending}>
+          <fieldset disabled={addAdvMut.isPending || d.advanceState === 'outcome-unknown'}
+            style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+            <div className="m3-field">
+              <label>Amount (₹)</label>
+              <div className="m3-input-row"><input inputMode="decimal" required value={advForm.amount} onChange={e => setAdvForm(f => ({ ...f, amount: e.target.value }))} /></div>
+            </div>
+            <DateField label="Date" value={advForm.date} onChange={iso => setAdvForm(f => ({ ...f, date: iso }))} required />
+            <div className="m3-field">
+              <label>Note</label>
+              <div className="m3-input-row"><input value={advForm.description} onChange={e => setAdvForm(f => ({ ...f, description: e.target.value }))} /></div>
+            </div>
+          </fieldset>
+          <button type="submit" className="m3-btn m3-btn--primary" disabled={addAdvMut.isPending || !d.operations.isSuccess || locked}>
             {addAdvMut.isPending ? 'Adding…' : 'Save advance'}
           </button>
         </form>

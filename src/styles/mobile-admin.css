@@ -438,6 +438,10 @@
   color: inherit;
 }
 
+.settings-user-card--static {
+  cursor: default;
+}
+
 .settings-user-card__name {
   display: block;
   font-weight: 900;

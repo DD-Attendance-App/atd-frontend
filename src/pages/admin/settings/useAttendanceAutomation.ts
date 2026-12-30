@@ -161,13 +161,42 @@ export function useAttendanceAutomation(year = new Date().getFullYear()) {
     const latest = await qc.fetchQuery({ queryKey: key, queryFn, staleTime: 0, retry: false }).catch(error => {
       throw rejection ?? error
     })
-    if (rejection) throw rejection
+    if (rejection) {
+      if (matches(latest)) return latest
+      throw rejection
+    }
     if (!matches(latest)) throw new Error('Could not confirm your changes. Reload and review before retrying.')
     return latest
   }
 
   const savePolicy = useMutation({
     ...mutation,
+    onMutate: async (patch) => {
+      const changes = Object.fromEntries(Object.entries(patch).filter(([key]) => key !== 'expected'))
+      await qc.cancelQueries({ queryKey: policyKey })
+      const prev = qc.getQueryData<PolicyRes>(policyKey)
+      if (prev?.policy) {
+        qc.setQueryData<PolicyRes>(policyKey, {
+          ...prev,
+          policy: { ...prev.policy, ...changes } as AttendancePolicy,
+        })
+      }
+      return { prev }
+    },
+    onSuccess: result => {
+      qc.setQueryData(policyKey, result)
+    },
+    onError: (error, _patch, ctx) => {
+      if (error instanceof ApiError && error.status === 409) {
+        void qc.invalidateQueries({ queryKey: policyKey })
+        return
+      }
+      if (error instanceof Error && /could not confirm your changes/i.test(error.message)) {
+        void qc.invalidateQueries({ queryKey: policyKey })
+        return
+      }
+      if (ctx?.prev) qc.setQueryData(policyKey, ctx.prev)
+    },
     mutationFn: async (patch: Partial<AttendancePolicy> & { expected?: Partial<AttendancePolicy> }) => {
       const changes = Object.entries(patch).filter(([key]) => key !== 'expected')
       const paired = policyQ.data?.supports_expected_policy === true

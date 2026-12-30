@@ -55,8 +55,9 @@ function AttendancePageDesktop() {
   const register = useAttendanceRegister(date)
   const {
     employees: activeEmps, settings: activeSettings, warehouseLabel, statusFor, dirtyCount, draft,
-    marked, markAll, clearDraft, pending, canEdit, save, loading, applyDateRange, calendarHint,
+    marked, markAll, clearDraft, pending, canEdit, save, loading, registerReady, fetching, applyDateRange, calendarHint,
   } = register
+  const countLabel = registerReady ? `${marked}/${activeEmps.length} marked` : 'Loading…'
   const cycleCodes = useMemo(() => buildCycle(activeSettings), [activeSettings])
 
   const legendSettings = useMemo(() => {
@@ -100,7 +101,7 @@ function AttendancePageDesktop() {
               <span className="att-head__dot" aria-hidden />
               <span>Tap a name to cycle · first tap = Present</span>
               <span className="att-head__dot" aria-hidden />
-              <span className="att-head__count">{marked}/{activeEmps.length} marked</span>
+              <span className="att-head__count" aria-busy={fetching}>{countLabel}</span>
             </p>
           </div>
           <div className="date-input-wrap page-head__actions att-head__date">
@@ -167,7 +168,7 @@ function AttendancePageDesktop() {
         </div>
 
         <div className="att-toolbar mobile-only">
-          <span className="att-toolbar__stat">{marked}/{activeEmps.length} marked</span>
+          <span className="att-toolbar__stat" aria-busy={fetching}>{countLabel}</span>
           <label className="visually-hidden" htmlFor="att-bulk-mark">Bulk mark all employees</label>
           <select
             id="att-bulk-mark"
@@ -228,7 +229,7 @@ function AttendancePageDesktop() {
       <AttendanceFeedback register={register} />
       {loading && <LoadingState label="Loading attendance." rows={5} />}
 
-      <div className="attendance-list">
+      <div className="attendance-list" aria-busy={fetching && !!activeEmps.length}>
         {activeEmps.map(emp => {
           const status = statusFor(emp.id)
           const dirty = draft[emp.id] !== undefined

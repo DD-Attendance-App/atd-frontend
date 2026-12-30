@@ -55,9 +55,10 @@ export function AttendanceMobileContent() {
 
   const {
     employees: activeEmps, settings: activeSettings, warehouseLabel, statusFor, dirtyCount,
-    marked, pending, canEdit, refreshing, save, loading, applyDateRange, error, reload, cycle,
+    marked, pending, canEdit, refreshing, save, loading, registerReady, applyDateRange, error, reload, cycle,
     calendarHint, pendingMark,
   } = register
+  const countLabel = registerReady ? `${marked} of ${activeEmps.length} marked` : 'Loading…'
 
   const legendSettings = useMemo(() => {
     const map = new Map(activeSettings.map(s => [s.code, s]))
@@ -182,7 +183,7 @@ export function AttendanceMobileContent() {
           <AttendanceFeedback register={register} mobile />
           {loading && <M3Div className="m3-skeleton" style={{ height: 160, borderRadius: 12 }} aria-busy="true" aria-label="Loading attendance" />}
           <Section title={filter === 'all' ? 'Employees' : filter === 'protected' ? 'Protected' : 'Pending'}
-            aside={<span className="at-caption">{marked} of {activeEmps.length} marked</span>}>
+            aside={<span className="at-caption">{countLabel}</span>}>
             <Card className="at-list">
               <Rows key={date} items={visible} render={emp => (
                 <RegisterRow key={emp.id} employee={emp} status={statusFor(emp.id)} hint={calendarHint(emp.id)}
@@ -263,7 +264,7 @@ export function AttendanceMobileContent() {
 
       <M3Row justify="space-between" style={{ marginBottom: 8 }}>
         <M3Small style={{ margin: 0 }}>Employees</M3Small>
-        <M3Muted>{marked} of {activeEmps.length} marked</M3Muted>
+        <M3Muted>{countLabel}</M3Muted>
       </M3Row>
 
       <M3Div className="m3-collapse" style={{ marginBottom: 10 }}>

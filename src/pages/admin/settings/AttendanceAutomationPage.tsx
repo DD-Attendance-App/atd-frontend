@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { SettingsBackLink } from '../../../components/settings/SettingsBackLink'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky, Spinner } from '../../../components/ui'
 import { DateField } from '../../../components/DateField'
 import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
@@ -30,7 +31,11 @@ function AttendanceAutomationDesktop() {
   return (
     <PageStack>
       <PageSticky>
-        <PageHeader title="Attendance automation" subtitle="Self-mark · calendar · missing · reminders" />
+        <PageHeader
+          title="Attendance automation"
+          subtitle="Self-mark · calendar · missing · reminders"
+          actions={<SettingsBackLink to="/admin/settings" />}
+        />
       </PageSticky>
       {msg && (
         <Alert variant={/fail|error/i.test(msg) ? 'danger' : 'ok'}>

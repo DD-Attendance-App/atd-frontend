@@ -97,13 +97,20 @@ export function useAttendanceRegister(date: string, enabled = true, restoreDraft
     if (!validDay(data, company!, warehouse, date)) throw new Error(incomplete)
     return data
   }
-  const query = useQuery({ queryKey: key, queryFn, enabled: canRead, retry: false })
-  const showCached = androidUi() && !(query.error instanceof ApiError && [401, 403].includes(query.error.status))
-  const day = canRead && (query.isSuccess || showCached) && !query.isPlaceholderData ? query.data : undefined
+  const query = useQuery({
+    queryKey: key,
+    queryFn,
+    enabled: canRead,
+    retry: false,
+  })
+  const scopeMatches = !!query.data && validDay(query.data, company!, warehouse, date)
+  const day = canRead && scopeMatches ? query.data : undefined
   const employees = day?.employees ?? []
   const settings = day?.settings ?? []
   const byId = useMemo(() => new Map(employees.map(row => [row.id, row])), [employees])
-  const writable = !!day && query.isSuccess && !!admin?.permissions?.includes('attendance:edit') && !pending
+  const registerReady = canRead && scopeMatches && query.isSuccess
+  const scopeLoading = canRead && !registerReady && (query.isLoading || query.isFetching)
+  const writable = registerReady && !!admin?.permissions?.includes('attendance:edit') && !pending
   const edits = Object.values(draft)
   const blocked = edits.some(({ original, value }) => {
     const row = byId.get(original.id)
@@ -237,8 +244,14 @@ export function useAttendanceRegister(date: string, enabled = true, restoreDraft
   return {
     employees, settings, warehouseLabel, draft, dirtyCount: edits.length, statusFor, calendarHint, pendingMark,
     marked: employees.filter(e => statusFor(e.id)).length,
-    pending, loading: canRead && query.isLoading, canEdit: writable && !review,
-    refreshing: androidUi() && query.isFetching && !!day,
+    pending,
+    registerReady,
+    scopeLoading,
+    scopeEmpty: registerReady && employees.length === 0,
+    loading: scopeLoading,
+    fetching: query.isFetching,
+    canEdit: writable && !review,
+    refreshing: androidUi() && query.isFetching && registerReady,
     error: !canRead || query.isError ? incomplete : '',
     reload: () => query.refetch(), cycle, markAll, markSelected, clearDraft, save, applyDateRange,
     msg: state.msg, ok: state.ok, holidays, acceptLatest, blocked,

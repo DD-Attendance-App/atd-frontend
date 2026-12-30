@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Pencil, Plus, Power, Trash2, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Pencil, Plus, Power, Trash2, X } from 'lucide-react'
+import { SettingsBackLink } from '../../components/settings/SettingsBackLink'
 import { useAuth } from '../../auth/AuthContext'
 import { ModalPortal } from '../../components/ModalPortal'
 import { useModalNativeBack } from '../../hooks/useModalNativeBack'
@@ -202,9 +202,7 @@ function SettingsPageDesktop() {
           subtitle="Attendance types · leave bonus thresholds · salary rules"
           actions={
             <>
-              <Link to="/admin/settings" className="btn btn--ghost btn--sm">
-                <ArrowLeft size={16} /> Settings
-              </Link>
+              <SettingsBackLink to="/admin/settings" />
               <button type="button" className="btn btn--primary" onClick={openCreate}>
                 <Plus size={16} /> Add type
               </button>
@@ -215,6 +213,11 @@ function SettingsPageDesktop() {
 
       {error && <Alert variant="danger">{(error as Error).message}</Alert>}
       {msg && <Alert variant={/fail|error|cannot|Cannot/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>}
+
+      <p className="text-muted" style={{ fontSize: '0.875rem', margin: '0 0 12px', maxWidth: 640 }}>
+        Attendance types control how each mark affects salary (present, absent, half day, overtime, and weekly off).
+        Changes apply to new marks and payroll calculations — they do not rewrite finalized months.
+      </p>
 
       {isLoading && <LoadingState label="Loading settings…" rows={4} />}
 

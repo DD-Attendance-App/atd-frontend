@@ -5328,9 +5328,11 @@ html[data-theme="dark"] .glass-card {
 }
 .profile-card {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 18px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 20px 22px;
+  max-width: 720px;
 }
 .profile-card__avatar {
   width: 56px;

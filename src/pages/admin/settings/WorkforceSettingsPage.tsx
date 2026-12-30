@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SettingsBackLink } from '../../../components/settings/SettingsBackLink'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../../components/ui'
 import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
 import { useWorkforce } from './useWorkforce'
@@ -28,6 +29,7 @@ export function WorkforceSettingsDesktop() {
         <PageHeader
           title="Workforce management"
           subtitle="Optional shifts, hours, leave balances and overtime — off by default"
+          actions={<SettingsBackLink to="/admin/settings" />}
         />
       </PageSticky>
       {msg && <Alert variant={/fail|error/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>}

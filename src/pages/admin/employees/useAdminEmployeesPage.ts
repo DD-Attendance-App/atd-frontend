@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { scopeQueryStatus } from '../../../lib/query-scope'
 import { useAuth } from '../../../auth/AuthContext'
 import { useModalNativeBack } from '../../../hooks/useModalNativeBack'
 import { apiGet, apiPatch, apiPost } from '../../../lib/api'
@@ -63,7 +64,7 @@ export function useAdminEmployeesPage() {
     warehouse_id: activeWarehouseId ?? warehouses[0]?.id ?? '',
   }), [activeWarehouseId, warehouses])
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const employeeQuery = useQuery({
     queryKey: adminQueryKey(admin, 'employees', activeWarehouseId, 'active'),
     queryFn: () => apiGet<{ employees: Employee[] }>(
       `/api/admin/employees${qs(activeWarehouseId)}`,
@@ -72,6 +73,8 @@ export function useAdminEmployeesPage() {
     enabled: !!adminToken,
     ...(androidUi() ? { staleTime: 45_000 } : {}),
   })
+  const { data, error, refetch, isSuccess } = employeeQuery
+  const employeeScope = scopeQueryStatus(employeeQuery, isSuccess, !!adminToken)
 
   const archivedQ = useQuery({
     queryKey: adminQueryKey(admin, 'employees', activeWarehouseId, 'inactive'),
@@ -83,7 +86,7 @@ export function useAdminEmployeesPage() {
   })
 
   const formOpen = creating || !!editingId
-  const employees = data?.employees ?? []
+  const employees = employeeScope.scopeReady ? (data?.employees ?? []) : []
   const filteredEmployees = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return employees
@@ -211,7 +214,10 @@ export function useAdminEmployeesPage() {
     year,
     employees,
     filteredEmployees,
-    isLoading,
+    isLoading: employeeScope.scopeLoading,
+    scopeLoading: employeeScope.scopeLoading,
+    scopeRefreshing: employeeScope.scopeRefreshing,
+    listReady: employeeScope.scopeReady,
     error,
     refetch,
     refreshAfterImport: () => invalidateAfterEmployee(qc, admin?.company_id),

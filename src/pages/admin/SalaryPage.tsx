@@ -15,8 +15,9 @@ export function SalaryPage() {
 function SalaryPageDesktop() {
   const { adminToken } = useAuth()
   const {
-    month, year, shift, warehouseLabel, data, isLoading, error, statusOf,
+    month, year, shift, warehouseLabel, data, scopeLoading, scopeRefreshing, scopeReady, error, statusOf,
   } = useAdminSalaryList()
+  const showInitialLoad = scopeLoading
 
   return (
     <PageStack>
@@ -26,8 +27,8 @@ function SalaryPageDesktop() {
           subtitle={<>{warehouseLabel} · open a row for pay sheet, extras & advances</>}
           actions={
             <div className="page-head__actions salary-month-nav" style={{ flexWrap: 'wrap', gap: 8 }}>
-              <button type="button" className="btn btn--secondary btn--sm" disabled={!adminToken}
-                onClick={() => adminToken && void apiDownload(`/api/admin/payslips/bulk.zip?month=${month}&year=${year}`, adminToken, `payslips_${year}-${month}.zip`)}>
+              <button type="button" className="btn btn--secondary btn--sm" disabled={!adminToken || !scopeReady}
+                onClick={() => adminToken && scopeReady && void apiDownload(`/api/admin/payslips/bulk.zip?month=${month}&year=${year}`, adminToken, `payslips_${year}-${month}.zip`)}>
                 Bulk payslips (ZIP)
               </button>
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => shift(-1)} aria-label="Previous month">
@@ -104,10 +105,16 @@ function SalaryPageDesktop() {
         </>
       )}
 
-      {isLoading && <LoadingState label="Calculating salaries…" rows={5} />}
+      {showInitialLoad && <LoadingState label="Calculating salaries…" rows={5} />}
+      {scopeRefreshing && data && (
+        <p className="text-muted" style={{ fontSize: '0.8125rem', margin: 0 }} role="status">
+          Updating salary figures…
+        </p>
+      )}
       {error && <Alert variant="danger">{(error as Error).message}</Alert>}
 
-      <div className="panel desktop-only" style={{ overflow: 'auto' }}>
+      {!showInitialLoad && (
+      <div className="panel desktop-only" style={{ overflow: 'auto' }} aria-busy={scopeRefreshing}>
         <table className="data-table">
           <thead>
             <tr>
@@ -147,7 +154,9 @@ function SalaryPageDesktop() {
           </tbody>
         </table>
       </div>
+      )}
 
+      {!showInitialLoad && (
       <div className="mobile-only salary-card-grid">
         {(data?.summaries ?? []).map(s => {
           const st = statusOf(s)
@@ -179,6 +188,7 @@ function SalaryPageDesktop() {
           )
         })}
       </div>
+      )}
     </PageStack>
   )
 }

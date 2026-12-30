@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
+import { readAdvanceOperation } from '../../../lib/advance-operation'
+import {
+  clientUpdateRequiredMessage,
+  listRecoverableAdvanceOperations,
+  reconcileAdvanceSubmission,
+  recoveryDetails,
+  startNewAdvanceOperation,
+  type RecoverableAdvanceOperation,
+} from '../../../lib/advance-workflow'
 import { ApiError, apiDelete, apiDownload, apiGet, apiPost } from '../../../lib/api'
 import { invalidateAfterSalary } from '../../../lib/invalidate'
 import { todayISO } from '../../../lib/format'
@@ -52,6 +61,32 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
     ),
     enabled: !!adminToken && !!empId,
   })
+
+  const operations = useQuery({
+    queryKey: adminQueryKey(admin, 'advance-operations', empId),
+    queryFn: () => listRecoverableAdvanceOperations(adminToken!, empId),
+    enabled: !!adminToken && !!empId,
+    retry: false,
+  })
+  const stored = readAdvanceOperation(admin?.company_id, empId)
+  const previousPayments = (operations.data ?? []).filter(operation => {
+    const details = recoveryDetails(operation)
+    return details.employee_id === empId && details.deduct_month === month && details.deduct_year === year
+  })
+
+  useEffect(() => {
+    const current = readAdvanceOperation(admin?.company_id, empId)
+    setShowAdv(false)
+    if (current?.fingerprint) {
+      const details = JSON.parse(current.fingerprint)
+      if (details.deduct_month === month && details.deduct_year === year) {
+        setAdvForm({ amount: String(details.amount), description: details.description ?? '', date: details.date })
+        setShowAdv(true)
+        return
+      }
+    }
+    setAdvForm({ amount: '', description: '', date: todayISO() })
+  }, [scope, empId, month, year, admin?.company_id])
 
   const salary = data?.salary
   const locked = !!salary?.isFinalized
@@ -213,27 +248,58 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
   })
 
   const addAdvMut = useMutation({
-    mutationFn: () => apiPost('/api/admin/advances', {
-      employee_id: empId,
-      amount: Number(advForm.amount),
-      description: advForm.description || null,
-      date: advForm.date || todayISO(),
-      deduct_month: month,
-      deduct_year: year,
-    }, adminToken!),
-    onSuccess: () => {
+    retry: false,
+    mutationFn: async (selected?: RecoverableAdvanceOperation) => {
+      if (locked || !salary || !adminToken || !operations.isSuccess) {
+        throw new Error('Refresh the pay sheet and previous payments before saving.')
+      }
+      const details = selected ? recoveryDetails(selected) : {
+        employee_id: empId,
+        amount: Number(advForm.amount),
+        date: advForm.date || todayISO(),
+        description: advForm.description || null,
+        deduct_month: month,
+        deduct_year: year,
+      }
+      if (details.employee_id !== empId || details.deduct_month !== month || details.deduct_year !== year) {
+        throw new Error('The selected payment belongs to another pay sheet.')
+      }
+      if (!Number.isFinite(details.amount) || details.amount <= 0) throw new Error('Enter advance amount')
+      return reconcileAdvanceSubmission({ ...details, adminToken, companyId: admin?.company_id }, selected)
+    },
+    onSuccess: result => {
+      setMsg(result.alreadyRecorded ? 'This advance is already recorded on the pay sheet.' : 'Advance added')
       setAdvForm({ amount: '', description: '', date: todayISO() })
       setShowAdv(false)
-      setMsg('Advance added')
       refresh()
     },
-    onError: (e: Error) => setMsg(e.message),
+    onError: (e: Error) => setMsg(clientUpdateRequiredMessage(e) ?? e.message),
+    onSettled: () => { void operations.refetch() },
   })
+
+  const separate = stored?.step === 'separate'
+  const outstanding = stored && stored.step !== 'separate'
+  const advanceState = addAdvMut.isPending ? 'submitting'
+    : outstanding ? 'outcome-unknown'
+    : separate ? 'separate'
+    : addAdvMut.isSuccess && !showAdv ? 'completed'
+    : previousPayments.length || operations.isError ? 'recovery-required'
+    : 'new'
+
+  function startNewAdvancePayment() {
+    if (addAdvMut.isPending || locked || !operations.isSuccess) return
+    if (outstanding && !window.confirm('The previous payment may already be recorded. Start a separate payment?')) return
+    startNewAdvanceOperation(admin?.company_id, empId)
+    addAdvMut.reset()
+    setShowAdv(true)
+    setMsg('Separate payment selected. Save only if this is a new advance.')
+  }
 
   const delAdvMut = useMutation({
     mutationFn: (id: string) => apiDelete(`/api/admin/advances/${id}`, adminToken!),
     onSuccess: () => {
       setMsg('Advance removed')
+      void operations.refetch()
       refresh()
     },
     onError: (e: Error) => setMsg(e.message),
@@ -247,6 +313,11 @@ export function useAdminSalaryDetail(empId: string, month: number, year: number)
     setAdvForm,
     showAdv,
     setShowAdv,
+    advanceState,
+    previousPayments,
+    stored,
+    operations,
+    startNewAdvancePayment,
     addAdvMut,
     isLoading,
     error,

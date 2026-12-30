@@ -5,6 +5,7 @@ import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Div, M3Muted } from '../../components/ui-helpers'
 import { M3Switch } from '../../ui/M3Switch'
 import { MobileSettingsSkeleton } from '../shared/mobile-states'
+import { SettingsSubpageBack } from '../shared/SettingsSubpageBack'
 
 export function WorkforceSettingsMobileContent() {
   const w = useWorkforce()
@@ -23,6 +24,7 @@ export function WorkforceSettingsMobileContent() {
 
   return (
     <>
+      <SettingsSubpageBack />
       {msg && (
         <p className={`m3-field-hint${/fail|error/i.test(msg) ? ' m3-field-hint--error' : ' m3-field-hint--ok'}`} style={{ marginBottom: 12 }}>{msg}</p>
       )}

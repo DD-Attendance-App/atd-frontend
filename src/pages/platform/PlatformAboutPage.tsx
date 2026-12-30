@@ -6,7 +6,7 @@ import { NativePageSwitch } from '../../mobile/integration/NativePageSwitch'
 import { AboutAndUpdatesMobileContent } from '../../mobile/app/shared/AboutAndUpdatesMobileContent'
 
 function PlatformAboutMobile() {
-  return <AboutAndUpdatesMobileContent settingsBackTo="/platform/settings" />
+  return <AboutAndUpdatesMobileContent settingsBackTo="/platform/settings" downloadPortal="platform" />
 }
 
 export function PlatformAboutPage() {
@@ -27,7 +27,7 @@ function PlatformAboutDesktop() {
           }
         />
       </PageSticky>
-      <AboutSettingsDesktop />
+      <AboutSettingsDesktop downloadPortal="platform" />
     </PageStack>
   )
 }

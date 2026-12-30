@@ -8,6 +8,7 @@ import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Div, M3Muted, M3Small } from '../../components/ui-helpers'
 import { M3Switch } from '../../ui/M3Switch'
 import { M3WeekdayStrip } from '../../ui/M3WeekdayStrip'
+import { SettingsSubpageBack } from '../shared/SettingsSubpageBack'
 import { Spinner } from '../../../components/ui'
 import { parseHolidayCsv } from '../../../lib/csv'
 
@@ -183,6 +184,7 @@ function AutomationSettings() {
 
   return (
     <>
+      <SettingsSubpageBack />
       {(msg || err) && <div role={err ? 'alert' : 'status'} className="m3-toast"
         style={{ display: 'flex', alignItems: 'center', gap: 12, zIndex: 20 }}>
         <span>{err || msg}</span>

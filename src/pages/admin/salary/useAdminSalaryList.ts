@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet } from '../../../lib/api'
 import { formatCurrency } from '../../../lib/format'
+import { salaryListScopeMatches, scopeQueryStatus } from '../../../lib/query-scope'
 import { useWarehouse } from '../../../lib/warehouse'
 import type { SalaryCalculation, WarehouseRef } from '../../../types'
 import { adminQueryKey } from '../../../lib/android-ui'
@@ -22,10 +23,12 @@ export function useAdminSalaryList() {
 
   const query = useQuery({
     queryKey: adminQueryKey(admin, 'salary-list', month, year, activeWarehouseId),
-    queryFn: () => {
+    queryFn: async () => {
       const qs = new URLSearchParams({ month: String(month), year: String(year) })
       if (activeWarehouseId) qs.set('warehouse_id', activeWarehouseId)
-      return apiGet<{
+      const res = await apiGet<{
+        month: number
+        year: number
         summaries: SalaryRow[]
         totals: {
           payable: number
@@ -35,9 +38,17 @@ export function useAdminSalaryList() {
           netUnsettled: number
         }
       }>(`/api/admin/salary?${qs}`, adminToken!)
+      if (res.month !== month || res.year !== year) {
+        throw new Error('Payroll response did not match the selected month.')
+      }
+      return res
     },
     enabled: !!adminToken,
   })
+
+  const scopeReady = salaryListScopeMatches(query.data, month, year)
+  const scope = scopeQueryStatus(query, scopeReady, !!adminToken)
+  const data = scopeReady ? query.data : undefined
 
   function shift(delta: number) {
     const d = new Date(year, month - 1 + delta, 1)
@@ -55,13 +66,14 @@ export function useAdminSalaryList() {
     return { label: 'Unpaid', cls: 'badge--warn', tone: 'warn' as const }
   }
 
-  const paidPct = query.data
-    ? query.data.totals.payable > 0
-      ? Math.min(100, Math.round((query.data.totals.paid / query.data.totals.payable) * 100))
-      : query.data.totals.paid > 0 ? 100 : 0
+  const paidPct = data
+    ? data.totals.payable > 0
+      ? Math.min(100, Math.round((data.totals.paid / data.totals.payable) * 100))
+      : data.totals.paid > 0 ? 100 : 0
     : 0
 
   return {
+    ...query,
     month,
     year,
     shift,
@@ -69,6 +81,9 @@ export function useAdminSalaryList() {
     paidPct,
     statusOf,
     formatCurrency,
-    ...query,
+    data,
+    scopeReady: scope.scopeReady,
+    scopeLoading: scope.scopeLoading,
+    scopeRefreshing: scope.scopeRefreshing,
   }
 }

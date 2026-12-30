@@ -46,7 +46,7 @@ export function DashboardPage() {
 function DashboardPageDesktop() {
   const { admin, adminToken } = useAuth()
   const { activeWarehouseId, warehouseLabel } = useWarehouse()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, isFetching, isSuccess, error } = useQuery({
     queryKey: tenantQueryKey(admin?.company_id, 'dashboard', activeWarehouseId),
     queryFn: () => {
       const qs = activeWarehouseId ? `?warehouse_id=${activeWarehouseId}` : ''
@@ -54,6 +54,7 @@ function DashboardPageDesktop() {
     },
     enabled: !!adminToken,
   })
+  const showInitialLoad = isLoading && !isSuccess
 
   const [now] = useState(() => new Date())
   const hour = now.getHours()
@@ -72,8 +73,8 @@ function DashboardPageDesktop() {
   const actions = [
     { to: '/admin/attendance', icon: CalendarCheck, label: attendanceDone ? 'Attendance' : 'Mark Attendance', sub: attendanceSub, tint: 'var(--tint-success)', fg: 'var(--tint-success-fg)' },
     { to: '/admin/salary', icon: IndianRupee, label: 'Salary Sheet', sub: data ? monthLabel(data.month, data.year) : 'This month', tint: 'var(--tint-info)', fg: 'var(--tint-info-fg)' },
-    { to: '/admin/employees', icon: Users, label: 'Employees', sub: `${k?.totalEmp ?? '—'} active`, tint: 'var(--tint-purple)', fg: 'var(--tint-purple-fg)' },
-    { to: '/admin/requests', icon: ClipboardList, label: 'Requests', sub: `${k?.pendingReq ?? 0} pending`, tint: 'var(--tint-warn)', fg: 'var(--tint-warn-fg)' },
+    { to: '/admin/employees', icon: Users, label: 'Employees', sub: k ? `${k.totalEmp} active` : '…', tint: 'var(--tint-purple)', fg: 'var(--tint-purple-fg)' },
+    { to: '/admin/requests', icon: ClipboardList, label: 'Requests', sub: k ? `${k.pendingReq} pending` : '…', tint: 'var(--tint-warn)', fg: 'var(--tint-warn-fg)' },
   ]
 
   const dateEyebrow = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -105,7 +106,10 @@ function DashboardPageDesktop() {
       </PageSticky>
 
       {error && <Alert variant="danger">{(error as Error).message}</Alert>}
-      {isLoading && <LoadingState label="Loading dashboard…" rows={3} />}
+      {showInitialLoad && <LoadingState label="Loading dashboard…" rows={3} />}
+      {isFetching && data && (
+        <p className="text-muted" style={{ fontSize: '0.8125rem', margin: 0 }} role="status">Refreshing overview…</p>
+      )}
 
       {k && (
         <div className="dash-kpi-grid">

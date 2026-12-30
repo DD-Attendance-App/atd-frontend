@@ -7,6 +7,7 @@ import { adminQueryKey } from '../../../lib/android-ui'
 import { useMobileChrome } from '../../integration/MobileChromeContext'
 import { M3Div, M3Muted } from '../../components/ui-helpers'
 import { MobileSettingsSkeleton, MobileErrorBlock } from '../shared/mobile-states'
+import { SettingsSubpageBack } from '../shared/SettingsSubpageBack'
 
 type Branding = {
   name: string
@@ -61,6 +62,7 @@ export function CompanyBrandingMobileContent() {
 
   return (
     <>
+      <SettingsSubpageBack />
       {msg && <p className={`m3-field-hint${/fail|error/i.test(msg) ? ' m3-field-hint--error' : ' m3-field-hint--ok'}`}>{msg}</p>}
       {b?.logo_signed_url && (
         <img src={b.logo_signed_url} alt="Company logo" style={{ maxHeight: 56, objectFit: 'contain', marginBottom: 12 }} />

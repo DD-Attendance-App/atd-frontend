@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { apiGet, apiPatch } from '../../../lib/api'
 import { tenantQueryKey } from '../../../lib/tenant-query'
+import { SettingsBackLink } from '../../../components/settings/SettingsBackLink'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../../components/ui'
 import { NativePageSwitch } from '../../../mobile/integration/NativePageSwitch'
 import { CompanyBrandingMobileContent } from '../../../mobile/app/admin/CompanyBrandingMobileContent'
@@ -63,10 +64,16 @@ function CompanyBrandingDesktop() {
 
   return (
     <PageStack>
-      <PageSticky><PageHeader title="Company & payslips" subtitle="Branding on PDF payslips" /></PageSticky>
+      <PageSticky>
+        <PageHeader
+          title="Company & payslips"
+          subtitle="Branding on PDF payslips"
+          actions={<SettingsBackLink to="/admin/settings" />}
+        />
+      </PageSticky>
       {msg && <Alert variant={/fail|error/i.test(msg) ? 'danger' : 'ok'}>{msg}</Alert>}
       {b?.logo_signed_url && <img src={b.logo_signed_url} alt="Logo" style={{ maxHeight: 64, objectFit: 'contain' }} />}
-      <div className="panel panel__body" style={{ display: 'grid', gap: 12, maxWidth: 520 }}>
+      <div className="panel glass-card panel__body settings-form-panel" style={{ display: 'grid', gap: 12, maxWidth: 640 }}>
         <label className="field"><span>Legal name</span>
           <input value={f.legal_name ?? ''} onChange={e => setForm(p => ({ ...p, legal_name: e.target.value }))} /></label>
         <label className="field"><span>Business address</span>
