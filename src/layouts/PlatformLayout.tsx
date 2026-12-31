@@ -3,7 +3,7 @@ import {
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { isNativeMobileV3 } from '../mobile/integration/useNativeMobileV3'
+import { useMobileShellUi } from '../mobile/integration/mobile-shell-ui'
 import { PlatformMobileLayout } from '../mobile/layouts/PlatformMobileLayout'
 import { PlatformMfaGate } from '../pages/platform/PlatformMfaGate'
 
@@ -18,7 +18,8 @@ const NAV = [
 ]
 
 export function PlatformLayout() {
-  if (isNativeMobileV3()) return <PlatformMobileLayout />
+  const mobileShell = useMobileShellUi()
+  if (mobileShell) return <PlatformMobileLayout />
   return <PlatformLayoutDesktop />
 }
 

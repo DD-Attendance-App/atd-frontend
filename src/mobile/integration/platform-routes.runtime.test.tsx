@@ -5,9 +5,10 @@ import { MobileChromeProvider, useMobileChrome, useMobileChromeState } from './M
 import { MobileRouteErrorBoundary } from './MobileRouteErrorBoundary'
 import { NativePageSwitch } from './NativePageSwitch'
 
-vi.mock('./useNativeMobileV3', () => ({
-  useNativeMobileV3: () => true,
-  isNativeMobileV3: () => true,
+vi.mock('./mobile-shell-ui', () => ({
+  useMobileShellUi: () => true,
+  getMobileShellUi: () => true,
+  MOBILE_SHELL_MAX_WIDTH_PX: 767,
 }))
 
 function Shell({ nav }: { nav: { to: string; label: string }[] }) {

@@ -15,7 +15,7 @@ import { WarehouseProvider, useWarehouse } from '../lib/warehouse'
 import { tenantQueryKey } from '../lib/tenant-query'
 import { isNativeApp } from '../lib/platform'
 import { adminScope, androidUi } from '../lib/android-ui'
-import { isNativeMobileV3 } from '../mobile/integration/useNativeMobileV3'
+import { useMobileShellUi } from '../mobile/integration/mobile-shell-ui'
 import { AdminMobileLayout } from '../mobile/layouts/AdminMobileLayout'
 import { CompanySwitcher } from '../components/CompanySwitcher'
 import { AdminNotificationBell } from '../components/NotificationCenter'
@@ -50,7 +50,8 @@ const MORE: NavItem[] = [
 
 export function AdminLayout() {
   const { admin } = useAuth()
-  if (isNativeMobileV3()) {
+  const mobileShell = useMobileShellUi()
+  if (mobileShell) {
     return (
       <WarehouseProvider key={androidUi() ? adminScope(admin) : undefined}>
         <AdminMobileLayout />

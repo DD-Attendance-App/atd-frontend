@@ -1,13 +1,13 @@
 import type { ComponentType } from 'react'
-import { useNativeMobileV3 } from './useNativeMobileV3'
+import { useMobileShellUi } from './mobile-shell-ui'
 
 type Props = {
   mobile: ComponentType
   desktop: ComponentType
 }
 
-/** Renders mobile V3 content in Capacitor; desktop component in browser. */
+/** Renders mobile V3 content in Capacitor and mobile browser; desktop on wide web. */
 export function NativePageSwitch({ mobile: Mobile, desktop: Desktop }: Props) {
-  if (useNativeMobileV3()) return <Mobile />
+  if (useMobileShellUi()) return <Mobile />
   return <Desktop />
 }

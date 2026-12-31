@@ -33,7 +33,7 @@ function AdminMobileLayoutInner() {
   const android = androidUi()
 
   useEffect(() => {
-    if (!android || !adminToken || location.pathname !== '/admin') return
+    if (!adminToken || location.pathname !== '/admin') return
     const preload = () => {
       void Promise.allSettled([
         import('../../pages/admin/settings/ProfilePage'),
@@ -43,7 +43,7 @@ function AdminMobileLayoutInner() {
     }
     const id = window.requestIdleCallback?.(preload, { timeout: 1500 })
     return () => { if (id !== undefined) window.cancelIdleCallback(id) }
-  }, [android, adminToken, location.pathname])
+  }, [adminToken, location.pathname])
 
   useEffect(() => { setMoreOpen(false) }, [location.pathname])
 
@@ -113,7 +113,7 @@ function AdminMobileLayoutInner() {
   return (
     <NativeMobileAppProvider androidAdmin={android}>
       <MobileShell
-        pagePath={android ? `${adminScope(admin)}:${activeWarehouseId}:${location.pathname}` : undefined}
+        pagePath={`${adminScope(admin)}:${activeWarehouseId}:${location.pathname}`}
         mode="app"
         appNav={waiting ? undefined : nav}
         showNav={!chrome.hideNav && !waiting}
@@ -129,7 +129,7 @@ function AdminMobileLayoutInner() {
         <MobileRouteErrorBoundary label={location.pathname}>
           <PushPermissionNotice status={pushStatus} />
           {waiting ? (whError ? <MobileErrorBlock message="Could not load your workspace." onRetry={retry} /> : <MobileDashboardSkeleton />) :
-            android ? <AttendanceDraftProvider><Outlet /></AttendanceDraftProvider> : <Outlet />}
+            <AttendanceDraftProvider><Outlet /></AttendanceDraftProvider>}
         </MobileRouteErrorBoundary>
       </MobileShell>
 

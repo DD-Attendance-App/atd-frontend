@@ -9,7 +9,7 @@ import { EmployeeNotificationBell } from '../components/NotificationCenter'
 import { useNativeSystemBars } from '../hooks/useNativeSystemBars'
 import { isNativeApp } from '../lib/platform'
 import { initAndroidPush } from '../lib/push-notifications'
-import { isNativeMobileV3 } from '../mobile/integration/useNativeMobileV3'
+import { useMobileShellUi } from '../mobile/integration/mobile-shell-ui'
 import { EmployeeMobileLayout } from '../mobile/layouts/EmployeeMobileLayout'
 
 const NAV = [
@@ -21,7 +21,8 @@ const NAV = [
 ]
 
 export function EmployeeLayout() {
-  if (isNativeMobileV3()) return <EmployeeMobileLayout />
+  const mobileShell = useMobileShellUi()
+  if (mobileShell) return <EmployeeMobileLayout />
   return <EmployeeLayoutDesktop />
 }
 

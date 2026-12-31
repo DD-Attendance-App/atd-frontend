@@ -15,9 +15,10 @@ import { SettingsHubMobileContent } from '../app/admin/SettingsHubMobileContent'
 import { EmployeeSettingsMobileContent } from '../app/employee/EmployeeSettingsMobileContent'
 import { MonthAttendanceCalendar } from '../components/MonthAttendanceCalendar'
 
-vi.mock('./useNativeMobileV3', () => ({
-  useNativeMobileV3: () => true,
-  isNativeMobileV3: () => true,
+vi.mock('./mobile-shell-ui', () => ({
+  useMobileShellUi: () => true,
+  getMobileShellUi: () => true,
+  MOBILE_SHELL_MAX_WIDTH_PX: 767,
 }))
 
 vi.mock('../../auth/AuthContext', () => ({
