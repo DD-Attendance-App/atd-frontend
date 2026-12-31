@@ -1,0 +1,287 @@
+/* Web browser responsive layout — phones & tablets (not native Android app) */
+
+html:not([data-native="true"]) {
+  overflow-x: clip;
+}
+
+html:not([data-native="true"]) body {
+  overflow-x: clip;
+}
+
+html:not([data-native="true"]) #root,
+html:not([data-native="true"]) .app-shell,
+html:not([data-native="true"]) .app-shell__body,
+html:not([data-native="true"]) .app-shell__content,
+html:not([data-native="true"]) .page-stack {
+  min-width: 0;
+  max-width: 100%;
+}
+
+html:not([data-native="true"]) .app-shell__content {
+  box-sizing: border-box;
+}
+
+html:not([data-native="true"]) .auth-screen {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+html:not([data-native="true"]) .auth-screen__inner {
+  width: min(100%, 26rem);
+  margin-inline: auto;
+  box-sizing: border-box;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+html:not([data-native="true"]) .auth-gate {
+  padding-inline: max(12px, env(safe-area-inset-left, 0px))
+    max(12px, env(safe-area-inset-right, 0px));
+}
+
+html:not([data-native="true"]) .auth-gate__split {
+  margin-inline: auto;
+}
+
+/* Tablet: card lists instead of cramped tables (same as phone) */
+@media (min-width: 768px) and (max-width: 899px) {
+  html:not([data-native="true"]) .desktop-only {
+    display: none !important;
+  }
+
+  html:not([data-native="true"]) .mobile-only {
+    display: block !important;
+  }
+
+  html:not([data-native="true"]) .mobile-only.emp-card-grid,
+  html:not([data-native="true"]) .mobile-only.salary-card-grid {
+    display: grid !important;
+  }
+
+  html:not([data-native="true"]) .dash-grid {
+    grid-template-columns: 1fr;
+  }
+
+  html:not([data-native="true"]) .dash-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html:not([data-native="true"]) .dash-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  html:not([data-native="true"]) .page-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  html:not([data-native="true"]) .page-head__main {
+    min-width: 0;
+  }
+
+  html:not([data-native="true"]) .page-head h1 {
+    font-size: clamp(1.2rem, 4vw, 1.5rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  html:not([data-native="true"]) .page-head__sub,
+  html:not([data-native="true"]) .page-head p {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  html:not([data-native="true"]) .page-head__actions {
+    width: 100%;
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  html:not([data-native="true"]) .page-head__actions .btn {
+    flex: 1 1 auto;
+    min-width: min(100%, 9rem);
+    min-height: var(--touch-target, 44px);
+  }
+
+  html:not([data-native="true"]) .page-head__actions .btn--sm {
+    min-height: 40px;
+  }
+
+  html:not([data-native="true"]) .page-sticky,
+  html:not([data-native="true"]) .page-head {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  html:not([data-native="true"]) .web-audit-toolbar {
+    gap: 10px;
+  }
+
+  html:not([data-native="true"]) .web-audit-search {
+    max-width: none;
+    width: 100%;
+  }
+
+  html:not([data-native="true"]) .web-auto-fields {
+    grid-template-columns: 1fr;
+  }
+
+  html:not([data-native="true"]) .web-hol-form {
+    grid-template-columns: 1fr !important;
+  }
+
+  html:not([data-native="true"]) .web-save-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  html:not([data-native="true"]) .web-save-bar__acts {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  html:not([data-native="true"]) .web-save-bar__acts .btn {
+    flex: 1;
+  }
+
+  html:not([data-native="true"]) .web-profile-hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  html:not([data-native="true"]) .web-profile-hero__main {
+    width: 100%;
+  }
+
+  html:not([data-native="true"]) .web-profile-hero__name-row {
+    justify-content: center;
+  }
+
+  html:not([data-native="true"]) .web-profile-meta {
+    grid-template-columns: 1fr;
+  }
+
+  html:not([data-native="true"]) .web-profile-sec__row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  html:not([data-native="true"]) .panel.desktop-only,
+  html:not([data-native="true"]) .web-emp-table,
+  html:not([data-native="true"]) .data-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html:not([data-native="true"]) .data-table {
+    min-width: 640px;
+  }
+}
+
+@media (max-width: 767px) {
+  html:not([data-native="true"]) .app-shell__content {
+    padding-left: max(12px, var(--app-pad));
+    padding-right: max(12px, var(--app-pad));
+  }
+
+  html:not([data-native="true"]) .dash-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  html:not([data-native="true"]) .dash-kpi {
+    min-height: 72px;
+    padding: 12px;
+  }
+
+  html:not([data-native="true"]) .dash-kpi__value {
+    font-size: 1.25rem;
+  }
+
+  html:not([data-native="true"]) .dash-actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  html:not([data-native="true"]) .dash-action {
+    min-height: var(--touch-target, 48px);
+    padding: 12px;
+  }
+
+  html:not([data-native="true"]) .web-audit-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  html:not([data-native="true"]) .web-audit-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  html:not([data-native="true"]) .web-chip {
+    flex-shrink: 0;
+  }
+
+  html:not([data-native="true"]) .modal-sheet {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  html:not([data-native="true"]) .modal-sheet__panel,
+  html:not([data-native="true"]) form.modal-sheet__panel {
+    width: 100%;
+    max-height: min(92dvh, 720px);
+    border-radius: 16px 16px 0 0;
+  }
+
+  html:not([data-native="true"]) .modal-sheet__grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  html:not([data-native="true"]) .emp-pin-card__fields {
+    grid-template-columns: 1fr !important;
+  }
+
+  html:not([data-native="true"]) .settings-nav-row {
+    min-height: var(--touch-target, 48px);
+  }
+}
+
+@media (max-width: 380px) {
+  html:not([data-native="true"]) .dash-actions {
+    grid-template-columns: 1fr;
+  }
+
+  html:not([data-native="true"]) .page-head__actions .btn {
+    min-width: 100%;
+  }
+}
+
+/* Auth gate — single-column card on phones & tablets */
+@media (max-width: 899px) {
+  html:not([data-native="true"]) .auth-gate__promo {
+    display: none !important;
+  }
+
+  html:not([data-native="true"]) .auth-gate__split {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    width: min(100%, 440px);
+    height: auto !important;
+    max-height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom));
+  }
+
+  html:not([data-native="true"]) .auth-gate__form-panel {
+    width: 100%;
+    min-height: 0;
+  }
+}
