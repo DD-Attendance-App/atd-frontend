@@ -50,7 +50,7 @@ describe('desktop attendance automation', () => {
     render(<QueryClientProvider client={client}><AttendanceAutomationPage /></QueryClientProvider>)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Sun' })).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: 'Sat' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save weekly offs' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
     await waitFor(() => expect(writes.some(write => write.body.weekdays)).toBe(true))
     expect(writes.find(write => Array.isArray(write.body.weekdays))?.body).toMatchObject({
       weekdays: [0, 6],

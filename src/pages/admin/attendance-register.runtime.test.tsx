@@ -9,6 +9,11 @@ import { AttendancePage } from './AttendancePage'
 
 const context = vi.hoisted(() => ({ native: false, company: 'company', warehouse: 'site' }))
 vi.mock('../../mobile/integration/useNativeMobileV3', () => ({ useNativeMobileV3: () => context.native }))
+vi.mock('../../mobile/integration/mobile-shell-ui', () => ({
+  MOBILE_SHELL_MAX_WIDTH_PX: 767,
+  getMobileShellUi: () => context.native,
+  useMobileShellUi: () => context.native,
+}))
 vi.mock('../../auth/AuthContext', () => ({
   useAuth: () => ({ admin: { id: 'admin', permissions: ['attendance:edit'], company_id: context.company }, adminToken: 'fixture' }),
 }))

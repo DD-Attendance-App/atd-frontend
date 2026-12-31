@@ -18,6 +18,11 @@ export type DownloadResult = {
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
+/** Baked VITE_API_URL without trailing slash (empty in web dev → Vite proxy). */
+export function getApiBaseUrl(): string {
+  return API_BASE
+}
+
 /** Active company for X-Company-Id (P1-C14). Set from AuthContext. */
 let activeCompanyId: string | null = null
 
@@ -31,6 +36,10 @@ export function getActiveCompanyId() {
 
 function tenantHeaders(): Record<string, string> {
   return activeCompanyId ? { 'X-Company-Id': activeCompanyId } : {}
+}
+
+export function apiAbsoluteUrl(path: string): string {
+  return resolveApiUrl(path)
 }
 
 function resolveApiUrl(path: string): string {

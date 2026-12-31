@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
-import { apiGet, apiPatch } from '../../../lib/api'
+import { apiAbsoluteUrl, apiGet, apiPatch } from '../../../lib/api'
 import { tenantQueryKey } from '../../../lib/tenant-query'
 import { SettingsBackLink } from '../../../components/settings/SettingsBackLink'
 import { Alert, LoadingState, PageHeader, PageStack, PageSticky } from '../../../components/ui'
@@ -49,7 +49,7 @@ function CompanyBrandingDesktop() {
     if (!file || !adminToken) return
     const fd = new FormData()
     fd.append('file', file)
-    const res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api/admin/company/logo`, {
+    const res = await fetch(apiAbsoluteUrl('/api/admin/company/logo'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${adminToken}`, ...(admin?.company_id ? { 'X-Company-Id': admin.company_id } : {}) },
       body: fd,
