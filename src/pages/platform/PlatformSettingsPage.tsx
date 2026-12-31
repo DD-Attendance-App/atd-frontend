@@ -1,5 +1,6 @@
-import { Settings } from 'lucide-react'
+import { Bell, Settings } from 'lucide-react'
 import { PageHeader, PageStack, PageSticky } from '../../components/ui'
+import { SettingsNavRow } from '../../components/settings/SettingsNavRow'
 import { authFeatures, registrationEnabled } from '../../lib/auth-redirect'
 import { useAuthCapabilities } from '../../lib/auth-capabilities'
 
@@ -49,6 +50,15 @@ function PlatformSettingsPageDesktop() {
           </p>
         </div>
       </div>
+      <section className="settings-hub-section">
+        <h2 className="settings-hub-section__title">Device</h2>
+        <SettingsNavRow
+          to="/platform/settings/notifications"
+          icon={<Bell size={18} />}
+          title="Notifications"
+          description="Push alerts on this device"
+        />
+      </section>
     </PageStack>
   )
 }

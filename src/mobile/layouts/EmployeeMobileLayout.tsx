@@ -1,8 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import { androidUi } from '../../lib/android-ui'
 import { useAuth } from '../../auth/AuthContext'
-import { useAndroidPush } from '../../lib/push-notifications'
-import { PushPermissionNotice } from '../../components/PushPermissionNotice'
 import { MobileShell } from '../components/MobileShell'
 import { MobileChromeProvider, useMobileChromeState } from '../integration/MobileChromeContext'
 import { MobileRouteErrorBoundary } from '../integration/MobileRouteErrorBoundary'
@@ -11,12 +9,10 @@ import { EMPLOYEE_TAB_NAV } from './employeeMobileNav'
 import { initialsFromUser } from '../lib/initials'
 
 function EmployeeMobileLayoutInner() {
-  const { employee, empToken } = useAuth()
+  const { employee } = useAuth()
   const location = useLocation()
   const chrome = useMobileChromeState()
   const wh = employee?.warehouse?.name ?? employee?.warehouse_name ?? 'Workspace'
-
-  const pushStatus = useAndroidPush('employee', empToken, employee?.company_id, employee?.id)
 
   return (
     <NativeMobileAppProvider>
@@ -33,7 +29,6 @@ function EmployeeMobileLayoutInner() {
         subPage={chrome.title ? { title: chrome.title, subtitle: chrome.subtitle } : undefined}
       >
         <MobileRouteErrorBoundary label={location.pathname}>
-          <PushPermissionNotice status={pushStatus} />
           <Outlet />
         </MobileRouteErrorBoundary>
       </MobileShell>

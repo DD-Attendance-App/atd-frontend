@@ -1,5 +1,5 @@
 import {
-  Building2, CalendarCheck, Clock, ClipboardList, Info, LogOut, Palette, Shield, User,
+  Bell, Building2, CalendarCheck, Clock, ClipboardList, Info, LogOut, Palette, Shield, User,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
@@ -35,6 +35,7 @@ export function SettingsHubMobileContent() {
       </SettingsSection>
       <SettingsSection title="Preferences">
         <SettingsNavMobile to="/admin/appearance" icon={<Palette size={18} />} title="Appearance" description="Theme, density, text size" />
+        <SettingsNavMobile to="/admin/settings/notifications" icon={<Bell size={18} />} title="Notifications" description="Push alerts on this device" />
       </SettingsSection>
       <SettingsSection title="Application">
         <SettingsNavMobile to="/admin/settings/about" icon={<Info size={18} />} title="About & updates" description="Version, channel, check for updates" />

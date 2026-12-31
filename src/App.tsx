@@ -76,6 +76,15 @@ const PlatformPermissionsPage = lazy(() => import('./pages/platform/PlatformPerm
 const PlatformAuditPage = lazy(() => import('./pages/platform/PlatformAuditPage').then(m => ({ default: m.PlatformAuditPage })))
 const PlatformSettingsPage = lazy(() => import('./pages/platform/PlatformSettingsPage').then(m => ({ default: m.PlatformSettingsPage })))
 const PlatformAboutPage = lazy(() => import('./pages/platform/PlatformAboutPage').then(m => ({ default: m.PlatformAboutPage })))
+const AdminNotificationsSettingsPage = lazy(() =>
+  import('./pages/settings/NotificationsSettingsPage').then(m => ({ default: m.AdminNotificationsSettingsPage })),
+)
+const EmployeeNotificationsSettingsPage = lazy(() =>
+  import('./pages/settings/NotificationsSettingsPage').then(m => ({ default: m.EmployeeNotificationsSettingsPage })),
+)
+const PlatformNotificationsSettingsPage = lazy(() =>
+  import('./pages/settings/NotificationsSettingsPage').then(m => ({ default: m.PlatformNotificationsSettingsPage })),
+)
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -132,6 +141,7 @@ export default function App() {
                   <Route path="appearance" element={<L><AppearancePage /></L>} />
                   <Route path="settings" element={<L><PlatformSettingsPage /></L>} />
                   <Route path="settings/about" element={<L><PlatformAboutPage /></L>} />
+                  <Route path="settings/notifications" element={<L><PlatformNotificationsSettingsPage /></L>} />
                 </Route>
               </Route>
 
@@ -163,6 +173,7 @@ export default function App() {
                     <Route path="settings/about" element={<L><AdminAboutAndUpdatesPage /></L>} />
                     <Route path="settings/updates" element={<Navigate to="/admin/settings/about" replace />} />
                     <Route path="settings/profile" element={<L><AdminProfilePage /></L>} />
+                    <Route path="settings/notifications" element={<L><AdminNotificationsSettingsPage /></L>} />
                   </Route>
                   </Route>
                 </Route>
@@ -180,6 +191,7 @@ export default function App() {
                   <Route path="settings/updates" element={<Navigate to="/employee/settings/about" replace />} />
                   <Route path="settings/appearance" element={<L><EmployeeAppearancePage /></L>} />
                   <Route path="settings/about" element={<L><EmployeeAboutPage /></L>} />
+                  <Route path="settings/notifications" element={<L><EmployeeNotificationsSettingsPage /></L>} />
                 </Route>
               </Route>
 

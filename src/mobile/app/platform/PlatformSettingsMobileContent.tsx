@@ -1,4 +1,4 @@
-import { Info, LogOut, Palette } from 'lucide-react'
+import { Bell, Info, LogOut, Palette } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
 import { authFeatures, registrationEnabled } from '../../../lib/auth-redirect'
@@ -44,6 +44,7 @@ export function PlatformSettingsMobileContent() {
       </SettingsSection>
       <SettingsSection title="Preferences">
         <SettingsNavMobile to="/platform/appearance" icon={<Palette size={18} />} title="Appearance" description="Theme, density, text size" />
+        <SettingsNavMobile to="/platform/settings/notifications" icon={<Bell size={18} />} title="Notifications" description="Push alerts on this device" />
       </SettingsSection>
       <SettingsSection title="Application">
         <SettingsNavMobile to="/platform/settings/about" icon={<Info size={18} />} title="About & updates" description="Version, channel, check for updates" />

@@ -48,6 +48,7 @@ function Shell() {
         <Link to="/admin/settings/attendance">Go attendance</Link>
         <Link to="/admin/settings/leave-bonus">Go leave-bonus</Link>
         <Link to="/admin/settings/about">Go about</Link>
+        <Link to="/admin/settings/notifications">Go notifications</Link>
       </nav>
     </div>
   )
@@ -82,6 +83,7 @@ describe('Settings hubs IA', () => {
     await waitFor(() => expect(within(outlet).getByText('Attendance types')).toBeTruthy())
     expect(within(outlet).getByText('Leave bonus rules')).toBeTruthy()
     expect(within(outlet).getByText('About & updates')).toBeTruthy()
+    expect(within(outlet).getByText('Notifications').closest('a')?.getAttribute('href')).toBe('/admin/settings/notifications')
     expect(within(outlet).queryByText('Help')).toBeNull()
     expect(within(outlet).queryByText('App updates')).toBeNull()
     expect(within(outlet).queryByText('About Attivro')).toBeNull()
@@ -107,6 +109,7 @@ describe('Settings hubs IA', () => {
     const outlet = await screen.findByTestId('outlet')
     await waitFor(() => expect(within(outlet).getByText('My profile')).toBeTruthy())
     expect(within(outlet).getByText('Appearance')).toBeTruthy()
+    expect(within(outlet).getByText('Notifications').closest('a')?.getAttribute('href')).toBe('/employee/settings/notifications')
     expect(within(outlet).getByText('About & updates')).toBeTruthy()
     expect(within(outlet).getByRole('button', { name: /sign out/i })).toBeTruthy()
     expect(within(outlet).queryByText('Help')).toBeNull()

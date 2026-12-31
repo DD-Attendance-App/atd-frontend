@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import {
   CalendarCheck, CalendarDays, ClipboardList, Home, IndianRupee, LogOut, Settings, Wallet,
 } from 'lucide-react'
@@ -8,7 +7,7 @@ import { AccountAvatar } from '../components/ui/AccountAvatar'
 import { EmployeeNotificationBell } from '../components/NotificationCenter'
 import { useNativeSystemBars } from '../hooks/useNativeSystemBars'
 import { isNativeApp } from '../lib/platform'
-import { initAndroidPush } from '../lib/push-notifications'
+import { PushStatusProvider } from '../lib/push-notifications'
 import { useMobileShellUi } from '../mobile/integration/mobile-shell-ui'
 import { EmployeeMobileLayout } from '../mobile/layouts/EmployeeMobileLayout'
 
@@ -21,21 +20,25 @@ const NAV = [
 ]
 
 export function EmployeeLayout() {
+  const { employee, empToken } = useAuth()
   const mobileShell = useMobileShellUi()
-  if (mobileShell) return <EmployeeMobileLayout />
-  return <EmployeeLayoutDesktop />
+  return (
+    <PushStatusProvider
+      audience="employee"
+      authToken={empToken}
+      companyId={employee?.company_id}
+      recipient={employee?.id}
+    >
+      {mobileShell ? <EmployeeMobileLayout /> : <EmployeeLayoutDesktop />}
+    </PushStatusProvider>
+  )
 }
 
 function EmployeeLayoutDesktop() {
-  const { employee, empToken, logout } = useAuth()
+  const { employee, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   useNativeSystemBars('on-dark-surface')
-
-  useEffect(() => {
-    if (!empToken || !isNativeApp()) return
-    void initAndroidPush({ audience: 'employee', authToken: empToken })
-  }, [empToken])
 
   async function onLogout() {
     await logout()

@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Info, LogOut, Palette, User } from 'lucide-react'
+import { Bell, Info, LogOut, Palette, User } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { PageHeader, PageStack, PageSticky } from '../../components/ui'
 import { isNativeApp } from '../../lib/platform'
@@ -52,6 +52,12 @@ function EmployeeSettingsPageDesktop() {
           icon={<Palette size={18} />}
           title="Appearance"
           description="Theme, density, text size, motion"
+        />
+        <SettingsNavRow
+          to="/employee/settings/notifications"
+          icon={<Bell size={18} />}
+          title="Notifications"
+          description="Push alerts on this device"
         />
       </section>
 

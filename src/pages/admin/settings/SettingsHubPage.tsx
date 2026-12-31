@@ -1,5 +1,5 @@
 import {
-  Building2, CalendarCheck, Clock, ClipboardList, Info, LogOut, Palette, Shield, User,
+  Bell, Building2, CalendarCheck, Clock, ClipboardList, Info, LogOut, Palette, Shield, User,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
@@ -49,6 +49,7 @@ function AdminSettingsHubPageDesktop() {
       <section className="settings-hub-section">
         <h2 className="settings-hub-section__title">Preferences</h2>
         <SettingsNavRow to="/admin/appearance" icon={<Palette size={18} />} title="Appearance" description="Theme, density, motion" />
+        <SettingsNavRow to="/admin/settings/notifications" icon={<Bell size={18} />} title="Notifications" description="Push alerts on this device" />
       </section>
 
       <section className="settings-hub-section">

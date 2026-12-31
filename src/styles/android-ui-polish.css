@@ -74,6 +74,18 @@ html[data-mobile-v3] .attivro-mobile-app .m3-banner--danger {
   color: var(--m3-text);
 }
 
+html[data-mobile-v3] .attivro-mobile-app .m3-banner--warn {
+  background: color-mix(in srgb, var(--m3-warn) 14%, var(--m3-surface));
+  border-color: color-mix(in srgb, var(--m3-warn) 38%, var(--m3-border));
+  color: var(--m3-text);
+}
+
+html[data-mobile-v3] .attivro-mobile-app .m3-banner--muted {
+  background: var(--m3-surface-variant);
+  border-color: var(--m3-border);
+  color: var(--m3-text-muted);
+}
+
 html[data-mobile-v3] .attivro-mobile-app .m3-banner button {
   margin-top: 8px;
   min-height: 40px;

@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useMobileShellUi } from '../mobile/integration/mobile-shell-ui'
 import { PlatformMobileLayout } from '../mobile/layouts/PlatformMobileLayout'
 import { PlatformMfaGate } from '../pages/platform/PlatformMfaGate'
+import { PushStatusProvider } from '../lib/push-notifications'
 
 const NAV = [
   { to: '/platform', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -18,9 +19,19 @@ const NAV = [
 ]
 
 export function PlatformLayout() {
+  const { admin, adminToken } = useAuth()
   const mobileShell = useMobileShellUi()
-  if (mobileShell) return <PlatformMobileLayout />
-  return <PlatformLayoutDesktop />
+  const tree = mobileShell ? <PlatformMobileLayout /> : <PlatformLayoutDesktop />
+  return (
+    <PushStatusProvider
+      audience="admin"
+      authToken={adminToken}
+      companyId={admin?.company_id}
+      recipient={admin?.id}
+    >
+      {tree}
+    </PushStatusProvider>
+  )
 }
 
 function PlatformLayoutDesktop() {

@@ -16,8 +16,6 @@ import { NativeMobileAppProvider } from '../integration/NativeMobileAppProvider'
 import { ADMIN_MORE_LINKS, ADMIN_TAB_NAV, adminActiveTab } from './adminMobileNav'
 import { initialsFromUser } from '../lib/initials'
 import { CompanySwitcher } from '../../components/CompanySwitcher'
-import { useAndroidPush } from '../../lib/push-notifications'
-import { PushPermissionNotice } from '../../components/PushPermissionNotice'
 import { androidUi, RowLink } from '../ui/Android'
 import { AttendanceDraftProvider } from '../../hooks/useAttendanceRegister'
 import { Shield } from 'lucide-react'
@@ -46,8 +44,6 @@ function AdminMobileLayoutInner() {
   }, [adminToken, location.pathname])
 
   useEffect(() => { setMoreOpen(false) }, [location.pathname])
-
-  const pushStatus = useAndroidPush('admin', adminToken, admin?.company_id, admin?.id)
 
   const pendingQ = useQuery({
     queryKey: adminQueryKey(admin, 'admin-requests', 'pending', activeWarehouseId),
@@ -127,7 +123,6 @@ function AdminMobileLayoutInner() {
         moreOpen={moreOpen}
       >
         <MobileRouteErrorBoundary label={location.pathname}>
-          <PushPermissionNotice status={pushStatus} />
           {waiting ? (whError ? <MobileErrorBlock message="Could not load your workspace." onRetry={retry} /> : <MobileDashboardSkeleton />) :
             <AttendanceDraftProvider><Outlet /></AttendanceDraftProvider>}
         </MobileRouteErrorBoundary>

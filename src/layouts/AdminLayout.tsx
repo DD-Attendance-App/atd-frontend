@@ -19,7 +19,7 @@ import { useMobileShellUi } from '../mobile/integration/mobile-shell-ui'
 import { AdminMobileLayout } from '../mobile/layouts/AdminMobileLayout'
 import { CompanySwitcher } from '../components/CompanySwitcher'
 import { AdminNotificationBell } from '../components/NotificationCenter'
-import { initAndroidPush } from '../lib/push-notifications'
+import { PushStatusProvider } from '../lib/push-notifications'
 
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean }
 
@@ -49,19 +49,26 @@ const MORE: NavItem[] = [
 ]
 
 export function AdminLayout() {
-  const { admin } = useAuth()
+  const { admin, adminToken } = useAuth()
   const mobileShell = useMobileShellUi()
-  if (mobileShell) {
-    return (
-      <WarehouseProvider key={androidUi() ? adminScope(admin) : undefined}>
-        <AdminMobileLayout />
-      </WarehouseProvider>
-    )
-  }
-  return (
+  const tree = mobileShell ? (
+    <WarehouseProvider key={androidUi() ? adminScope(admin) : undefined}>
+      <AdminMobileLayout />
+    </WarehouseProvider>
+  ) : (
     <WarehouseProvider>
       <AdminLayoutInner />
     </WarehouseProvider>
+  )
+  return (
+    <PushStatusProvider
+      audience="admin"
+      authToken={adminToken}
+      companyId={admin?.company_id}
+      recipient={admin?.id}
+    >
+      {tree}
+    </PushStatusProvider>
   )
 }
 
@@ -76,11 +83,6 @@ function AdminLayoutInner() {
 
   useEffect(() => { setMoreOpen(false) }, [location.pathname])
   useModalNativeBack(moreOpen, () => setMoreOpen(false))
-
-  useEffect(() => {
-    if (!adminToken || !isNativeApp()) return
-    void initAndroidPush({ audience: 'admin', authToken: adminToken })
-  }, [adminToken])
 
   const pendingQ = useQuery({
     queryKey: tenantQueryKey(admin?.company_id, 'admin-requests', 'pending', activeWarehouseId),
