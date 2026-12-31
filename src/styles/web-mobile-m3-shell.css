@@ -44,3 +44,34 @@ html[data-mobile-v3]:not([data-native='true']) .attivro-mobile-app .m3-salary-he
 html[data-mobile-v3]:not([data-native='true']) .attivro-mobile-app .m3-empty {
   padding: 28px 20px;
 }
+
+/* Sheet portals render on document.body — need a anchored overlay on mobile web. */
+html[data-mobile-v3]:not([data-native='true']) .attivro-mobile-app.m3-overlay-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  background: transparent;
+  pointer-events: none;
+  display: block;
+  isolation: isolate;
+}
+
+html[data-mobile-v3]:not([data-native='true']) .m3-overlay-root .m3-sheet-scrim,
+html[data-mobile-v3]:not([data-native='true']) .m3-overlay-root .m3-dialog-scrim {
+  pointer-events: auto;
+  position: fixed;
+  inset: 0;
+}
+
+html[data-mobile-v3]:not([data-native='true']) .attivro-mobile-app .m3-more-sheet {
+  display: grid;
+  gap: 2px;
+}
+
+html[data-mobile-v3]:not([data-native='true']) .attivro-mobile-app .m3-more-sheet .m3-list-row {
+  border-radius: var(--m3-radius-sm);
+}

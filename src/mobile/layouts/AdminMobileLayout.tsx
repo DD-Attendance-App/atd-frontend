@@ -124,7 +124,7 @@ function AdminMobileLayoutInner() {
         subPage={isSubChrome ? { title: chrome.title!, subtitle: chrome.subtitle } : undefined}
         onMoreTab={() => setMoreOpen(true)}
         moreTabActive={moreTabActive}
-        moreOpen={android ? moreOpen : undefined}
+        moreOpen={moreOpen}
       >
         <MobileRouteErrorBoundary label={location.pathname}>
           <PushPermissionNotice status={pushStatus} />

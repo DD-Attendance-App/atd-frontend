@@ -1,14 +1,14 @@
 /**
- * Attivro 2.0.1 — Android native UI polish (Phase B).
- * Scoped to Capacitor Android only; desktop / mobile browser unchanged.
+ * Attivro 2.0.1 — Mobile shell UI polish (Phase B).
+ * Shared M3 / `.at-*` polish when `data-mobile-v3` (Capacitor + mobile browser).
  */
 
-html[data-native="true"][data-native-android="true"] .attivro-mobile-app {
+html[data-mobile-v3] .attivro-mobile-app {
   --m3-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
   --m3-shadow-card: 0 4px 16px rgba(15, 23, 42, 0.08);
 }
 
-html[data-native="true"][data-native-android="true"] .attivro-mobile-app[data-m3-theme='light'] {
+html[data-mobile-v3] .attivro-mobile-app[data-m3-theme='light'] {
   --m3-shadow-card: 0 4px 18px rgba(15, 23, 42, 0.07);
 }
 
@@ -32,7 +32,7 @@ html[data-native="true"][data-native-android="true"] .app-update-toast {
   z-index: 500;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-toast {
+html[data-mobile-v3] .attivro-mobile-app .m3-toast {
   display: flex;
   position: sticky;
   top: 8px;
@@ -48,7 +48,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-toast {
   border: 1px solid color-mix(in srgb, var(--m3-primary) 28%, var(--m3-border));
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-banner {
+html[data-mobile-v3] .attivro-mobile-app .m3-banner {
   margin-bottom: 12px;
   padding: 12px 14px;
   border-radius: var(--m3-radius-sm);
@@ -57,24 +57,24 @@ html[data-native-android="true"] .attivro-mobile-app .m3-banner {
   border: 1px solid var(--m3-border);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-banner--ok {
+html[data-mobile-v3] .attivro-mobile-app .m3-banner--ok {
   background: color-mix(in srgb, var(--m3-success) 14%, var(--m3-surface));
   border-color: color-mix(in srgb, var(--m3-success) 35%, var(--m3-border));
   color: var(--m3-text);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-banner--ok strong,
-html[data-native-android="true"] .attivro-mobile-app .m3-banner--ok p {
+html[data-mobile-v3] .attivro-mobile-app .m3-banner--ok strong,
+html[data-mobile-v3] .attivro-mobile-app .m3-banner--ok p {
   color: var(--m3-text);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-banner--danger {
+html[data-mobile-v3] .attivro-mobile-app .m3-banner--danger {
   background: color-mix(in srgb, var(--m3-error) 12%, var(--m3-surface));
   border-color: color-mix(in srgb, var(--m3-error) 40%, var(--m3-border));
   color: var(--m3-text);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-banner button {
+html[data-mobile-v3] .attivro-mobile-app .m3-banner button {
   margin-top: 8px;
   min-height: 40px;
   padding: 0 12px;
@@ -86,7 +86,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-banner button {
 }
 
 /* ─── Profile ─── */
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-hero {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-hero {
   margin-bottom: 16px;
   padding: 18px 16px;
   border-radius: var(--m3-radius);
@@ -96,7 +96,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-profile-hero {
   box-shadow: var(--m3-shadow-card);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-hero__avatar {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-hero__avatar {
   width: 60px;
   height: 60px;
   border-radius: 50%;
@@ -111,31 +111,31 @@ html[data-native-android="true"] .attivro-mobile-app .m3-profile-hero__avatar {
   box-shadow: var(--m3-shadow-sm);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-hero__name {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-hero__name {
   font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-hero__sub {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-hero__sub {
   margin-top: 4px;
   display: block;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-hero__badge {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-hero__badge {
   margin-top: 8px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-section {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-section {
   margin-bottom: 16px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-detail-row {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-detail-row {
   min-height: 48px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-link__icon {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-link__icon {
   width: 40px;
   height: 40px;
   border-radius: 10px;
@@ -147,48 +147,48 @@ html[data-native-android="true"] .attivro-mobile-app .m3-profile-link__icon {
   flex-shrink: 0;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-signout {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-signout {
   margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid var(--m3-border);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-signout__hint {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-signout__hint {
   margin: 0 0 12px;
   font-size: 0.75rem;
   line-height: 1.45;
   color: var(--m3-text-muted);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-btn--signout {
+html[data-mobile-v3] .attivro-mobile-app .m3-btn--signout {
   background: color-mix(in srgb, var(--m3-error) 10%, var(--m3-surface));
   color: var(--m3-error);
   border: 1px solid color-mix(in srgb, var(--m3-error) 35%, var(--m3-border));
 }
 
 /* ─── Employees toolbar & cards ─── */
-html[data-native-android="true"] .attivro-mobile-app .m3-emp-toolbar {
+html[data-mobile-v3] .attivro-mobile-app .m3-emp-toolbar {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-bottom: 12px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-emp-toolbar__add {
+html[data-mobile-v3] .attivro-mobile-app .m3-emp-toolbar__add {
   grid-column: 1 / -1;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-emp-card {
+html[data-mobile-v3] .attivro-mobile-app .m3-emp-card {
   border-radius: var(--m3-radius-sm);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-emp-card__actions .m3-btn {
+html[data-mobile-v3] .attivro-mobile-app .m3-emp-card__actions .m3-btn {
   min-height: 40px;
   font-size: 0.8125rem;
 }
 
 /* ─── Attendance ─── */
-html[data-native-android="true"] .attivro-mobile-app .m3-att-bulk-row {
+html[data-mobile-v3] .attivro-mobile-app .m3-att-bulk-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -196,13 +196,13 @@ html[data-native-android="true"] .attivro-mobile-app .m3-att-bulk-row {
   margin-bottom: 12px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-select--bulk {
+html[data-mobile-v3] .attivro-mobile-app .m3-select--bulk {
   flex: 1 1 120px;
   min-width: 0;
   max-width: 100%;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-collapse {
+html[data-mobile-v3] .attivro-mobile-app .m3-collapse {
   margin-bottom: 12px;
   border-radius: var(--m3-radius-sm);
   border: 1px solid var(--m3-border);
@@ -210,7 +210,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-collapse {
   overflow: hidden;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-collapse__head {
+html[data-mobile-v3] .attivro-mobile-app .m3-collapse__head {
   width: 100%;
   display: flex;
   align-items: center;
@@ -227,12 +227,12 @@ html[data-native-android="true"] .attivro-mobile-app .m3-collapse__head {
   letter-spacing: 0.04em;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-collapse__body {
+html[data-mobile-v3] .attivro-mobile-app .m3-collapse__body {
   padding: 0 14px 14px;
   border-top: 1px solid var(--m3-border);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-legend-chip {
+html[data-mobile-v3] .attivro-mobile-app .m3-legend-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -244,27 +244,27 @@ html[data-native-android="true"] .attivro-mobile-app .m3-legend-chip {
   max-width: 100%;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-legend-chip--muted-fill {
+html[data-mobile-v3] .attivro-mobile-app .m3-legend-chip--muted-fill {
   border-color: var(--m3-border);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 
 /* ─── Salary ─── */
-html[data-native-android="true"] .attivro-mobile-app .m3-salary-hero {
+html[data-mobile-v3] .attivro-mobile-app .m3-salary-hero {
   margin-bottom: 12px;
   box-shadow: var(--m3-shadow-card);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-salary-row-link {
+html[data-mobile-v3] .attivro-mobile-app .m3-salary-row-link {
   box-shadow: var(--m3-shadow-sm);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-payslip-btn {
+html[data-mobile-v3] .attivro-mobile-app .m3-payslip-btn {
   margin-bottom: 12px;
 }
 
 /* ─── Global polish ─── */
-html[data-native-android="true"] .attivro-mobile-app .m3-empty {
+html[data-mobile-v3] .attivro-mobile-app .m3-empty {
   padding: 28px 16px;
   text-align: center;
   color: var(--m3-text-muted);
@@ -272,26 +272,26 @@ html[data-native-android="true"] .attivro-mobile-app .m3-empty {
   line-height: 1.5;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-empty strong {
+html[data-mobile-v3] .attivro-mobile-app .m3-empty strong {
   display: block;
   color: var(--m3-text);
   font-size: var(--m3-body);
   margin-bottom: 4px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .modal-sheet__panel {
+html[data-mobile-v3] .attivro-mobile-app .modal-sheet__panel {
   border-radius: 20px 20px 0 0;
   max-height: min(88%, calc(var(--android-shell-h, 100vh) - 48px));
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-field-hint--ok {
+html[data-mobile-v3] .attivro-mobile-app .m3-field-hint--ok {
   padding: 8px 10px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--m3-success) 12%, var(--m3-surface));
   color: var(--m3-text);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-field-hint--error {
+html[data-mobile-v3] .attivro-mobile-app .m3-field-hint--error {
   padding: 8px 10px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--m3-error) 10%, var(--m3-surface));
@@ -300,29 +300,29 @@ html[data-native-android="true"] .attivro-mobile-app .m3-field-hint--error {
 
 /* ═══════════════ Phase C — native redesign ═══════════════ */
 
-html[data-native-android="true"] .attivro-mobile-app .m3-input-row input:focus,
-html[data-native-android="true"] .attivro-mobile-app .m3-input-row textarea:focus,
-html[data-native-android="true"] .attivro-mobile-app input:focus,
-html[data-native-android="true"] .attivro-mobile-app select:focus,
-html[data-native-android="true"] .attivro-mobile-app textarea:focus {
+html[data-mobile-v3] .attivro-mobile-app .m3-input-row input:focus,
+html[data-mobile-v3] .attivro-mobile-app .m3-input-row textarea:focus,
+html[data-mobile-v3] .attivro-mobile-app input:focus,
+html[data-mobile-v3] .attivro-mobile-app select:focus,
+html[data-mobile-v3] .attivro-mobile-app textarea:focus {
   outline: none;
   box-shadow: none;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-input-row:focus-within,
-html[data-native-android="true"] .attivro-mobile-app .m3-search:focus-within,
-html[data-native-android="true"] .attivro-mobile-app .m3-select:focus {
+html[data-mobile-v3] .attivro-mobile-app .m3-input-row:focus-within,
+html[data-mobile-v3] .attivro-mobile-app .m3-search:focus-within,
+html[data-mobile-v3] .attivro-mobile-app .m3-select:focus {
   outline: 2px solid color-mix(in srgb, var(--m3-primary) 50%, transparent);
   outline-offset: 0;
   border-color: var(--m3-primary);
   box-shadow: none;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .auth-field__control:focus-within {
+html[data-mobile-v3] .attivro-mobile-app .auth-field__control:focus-within {
   outline: none;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-switch-row {
+html[data-mobile-v3] .attivro-mobile-app .m3-switch-row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -330,11 +330,11 @@ html[data-native-android="true"] .attivro-mobile-app .m3-switch-row {
   padding: 10px 0;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-switch-row.is-disabled {
+html[data-mobile-v3] .attivro-mobile-app .m3-switch-row.is-disabled {
   opacity: 0.5;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-switch-row__copy {
+html[data-mobile-v3] .attivro-mobile-app .m3-switch-row__copy {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -342,18 +342,18 @@ html[data-native-android="true"] .attivro-mobile-app .m3-switch-row__copy {
   gap: 2px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-switch-row__label {
+html[data-mobile-v3] .attivro-mobile-app .m3-switch-row__label {
   font-weight: 700;
   font-size: var(--m3-body);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-switch-row__desc {
+html[data-mobile-v3] .attivro-mobile-app .m3-switch-row__desc {
   font-size: 0.75rem;
   color: var(--m3-text-muted);
   line-height: 1.35;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-switch {
+html[data-mobile-v3] .attivro-mobile-app .m3-switch {
   width: 48px;
   height: 28px;
   border: none;
@@ -364,11 +364,11 @@ html[data-native-android="true"] .attivro-mobile-app .m3-switch {
   padding: 0;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-switch.is-on {
+html[data-mobile-v3] .attivro-mobile-app .m3-switch.is-on {
   background: var(--m3-primary);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-switch__thumb {
+html[data-mobile-v3] .attivro-mobile-app .m3-switch__thumb {
   position: absolute;
   top: 3px;
   left: 3px;
@@ -384,17 +384,17 @@ html[data-native-android="true"][data-motion="reduced"] .attivro-mobile-app .m3-
   transition: none;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-switch.is-on .m3-switch__thumb {
+html[data-mobile-v3] .attivro-mobile-app .m3-switch.is-on .m3-switch__thumb {
   transform: translateX(20px);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-weekstrip {
+html[data-mobile-v3] .attivro-mobile-app .m3-weekstrip {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-weekstrip__day {
+html[data-mobile-v3] .attivro-mobile-app .m3-weekstrip__day {
   min-height: 40px;
   border: 1px solid var(--m3-border);
   border-radius: 10px;
@@ -405,13 +405,13 @@ html[data-native-android="true"] .attivro-mobile-app .m3-weekstrip__day {
   padding: 0;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-weekstrip__day.is-on {
+html[data-mobile-v3] .attivro-mobile-app .m3-weekstrip__day.is-on {
   background: var(--m3-primary);
   border-color: var(--m3-primary);
   color: var(--m3-on-primary);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-search {
+html[data-mobile-v3] .attivro-mobile-app .m3-search {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -424,7 +424,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-search {
   color: var(--m3-text-muted);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-search input {
+html[data-mobile-v3] .attivro-mobile-app .m3-search input {
   flex: 1;
   border: none;
   background: transparent;
@@ -433,14 +433,14 @@ html[data-native-android="true"] .attivro-mobile-app .m3-search input {
   color: var(--m3-text);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-stat-strip {
+html[data-mobile-v3] .attivro-mobile-app .m3-stat-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin: 10px 0 12px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-stat {
+html[data-mobile-v3] .attivro-mobile-app .m3-stat {
   background: var(--m3-surface);
   border: 1px solid var(--m3-border);
   border-radius: 12px;
@@ -448,14 +448,14 @@ html[data-native-android="true"] .attivro-mobile-app .m3-stat {
   text-align: center;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-stat__value {
+html[data-mobile-v3] .attivro-mobile-app .m3-stat__value {
   font-size: 1.25rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-stat__label {
+html[data-mobile-v3] .attivro-mobile-app .m3-stat__label {
   margin-top: 2px;
   font-size: 0.625rem;
   font-weight: 700;
@@ -464,18 +464,18 @@ html[data-native-android="true"] .attivro-mobile-app .m3-stat__label {
   color: var(--m3-text-muted);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-stat--ok .m3-stat__value { color: var(--m3-success); }
-html[data-native-android="true"] .attivro-mobile-app .m3-stat--warn .m3-stat__value { color: var(--m3-error); }
-html[data-native-android="true"] .attivro-mobile-app .m3-stat--danger .m3-stat__value { color: var(--m3-warn); }
+html[data-mobile-v3] .attivro-mobile-app .m3-stat--ok .m3-stat__value { color: var(--m3-success); }
+html[data-mobile-v3] .attivro-mobile-app .m3-stat--warn .m3-stat__value { color: var(--m3-error); }
+html[data-mobile-v3] .attivro-mobile-app .m3-stat--danger .m3-stat__value { color: var(--m3-warn); }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-date-nav {
+html[data-mobile-v3] .attivro-mobile-app .m3-date-nav {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 4px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-date-nav__pill {
+html[data-mobile-v3] .attivro-mobile-app .m3-date-nav__pill {
   flex: 1;
   min-height: 44px;
   border-radius: 12px;
@@ -486,25 +486,25 @@ html[data-native-android="true"] .attivro-mobile-app .m3-date-nav__pill {
   overflow: hidden;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-action-pair {
+html[data-mobile-v3] .attivro-mobile-app .m3-action-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-bottom: 12px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-action-pair .m3-btn {
+html[data-mobile-v3] .attivro-mobile-app .m3-action-pair .m3-btn {
   min-height: 44px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-emp-mark {
+html[data-mobile-v3] .attivro-mobile-app .m3-emp-mark {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 12px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-emp-cycle {
+html[data-mobile-v3] .attivro-mobile-app .m3-emp-cycle {
   display: block;
   width: 100%;
   text-align: left;
@@ -516,13 +516,13 @@ html[data-native-android="true"] .attivro-mobile-app .m3-emp-cycle {
   color: inherit;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-mark-pills {
+html[data-mobile-v3] .attivro-mobile-app .m3-mark-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-mark-pill {
+html[data-mobile-v3] .attivro-mobile-app .m3-mark-pill {
   min-width: 36px;
   min-height: 36px;
   padding: 0 10px;
@@ -532,12 +532,12 @@ html[data-native-android="true"] .attivro-mobile-app .m3-mark-pill {
   font-size: 0.75rem;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-mark-pill.is-on {
+html[data-mobile-v3] .attivro-mobile-app .m3-mark-pill.is-on {
   outline: 2px solid var(--m3-text);
   outline-offset: 1px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-list-check {
+html[data-mobile-v3] .attivro-mobile-app .m3-list-check {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -551,7 +551,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-list-check {
   font: inherit;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-check {
+html[data-mobile-v3] .attivro-mobile-app .m3-check {
   width: 22px;
   height: 22px;
   border-radius: 6px;
@@ -559,7 +559,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-check {
   flex-shrink: 0;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-check.is-on {
+html[data-mobile-v3] .attivro-mobile-app .m3-check.is-on {
   background: var(--m3-primary);
   border-color: var(--m3-primary);
 }
@@ -583,12 +583,12 @@ html[data-native="true"][data-native-android="true"] dialog.m3-overlay-root::bac
   background: transparent;
 }
 
-html[data-native-android="true"] .m3-overlay-root .m3-sheet-scrim {
+html[data-mobile-v3] .m3-overlay-root .m3-sheet-scrim {
   padding: max(12px, var(--safe-top, 0px)) var(--safe-right, 0px) 0 var(--safe-left, 0px);
   overscroll-behavior: none;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-sheet-scrim__hit {
+html[data-mobile-v3] .attivro-mobile-app .m3-sheet-scrim__hit {
   position: absolute;
   inset: 0;
   border: none;
@@ -596,7 +596,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-sheet-scrim__hit {
   touch-action: none;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-sheet--raised {
+html[data-mobile-v3] .attivro-mobile-app .m3-sheet--raised {
   position: relative;
   z-index: 1;
   display: flex;
@@ -606,7 +606,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-sheet--raised {
   padding: 8px 0 var(--safe-bottom, 0px);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-sheet__head {
+html[data-mobile-v3] .attivro-mobile-app .m3-sheet__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -615,18 +615,18 @@ html[data-native-android="true"] .attivro-mobile-app .m3-sheet__head {
   padding: 0 16px 8px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-sheet__title {
+html[data-mobile-v3] .attivro-mobile-app .m3-sheet__title {
   font-weight: 800;
   font-size: 1.0625rem;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-sheet__sub {
+html[data-mobile-v3] .attivro-mobile-app .m3-sheet__sub {
   margin: 4px 0 0;
   font-size: 0.75rem;
   color: var(--m3-text-muted);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-sheet__body {
+html[data-mobile-v3] .attivro-mobile-app .m3-sheet__body {
   flex: 1 1 auto;
   min-height: 48px;
   overflow: auto;
@@ -635,19 +635,19 @@ html[data-native-android="true"] .attivro-mobile-app .m3-sheet__body {
   padding: 0 16px 12px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-sheet__foot {
+html[data-mobile-v3] .attivro-mobile-app .m3-sheet__foot {
   flex-shrink: 0;
   padding: 12px 16px;
   border-top: 1px solid var(--m3-border);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-avatar-wrap {
+html[data-mobile-v3] .attivro-mobile-app .m3-avatar-wrap {
   position: relative;
   margin: 0 auto;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-avatar-img,
-html[data-native-android="true"] .attivro-mobile-app .m3-avatar-fallback {
+html[data-mobile-v3] .attivro-mobile-app .m3-avatar-img,
+html[data-mobile-v3] .attivro-mobile-app .m3-avatar-fallback {
   border-radius: 50%;
   object-fit: cover;
   display: flex;
@@ -658,7 +658,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-avatar-fallback {
   color: var(--m3-primary);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-avatar-edit {
+html[data-mobile-v3] .attivro-mobile-app .m3-avatar-edit {
   position: absolute;
   right: -2px;
   bottom: -2px;
@@ -674,12 +674,12 @@ html[data-native-android="true"] .attivro-mobile-app .m3-avatar-edit {
   padding: 0;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-profile-hero--center {
+html[data-mobile-v3] .attivro-mobile-app .m3-profile-hero--center {
   text-align: center;
   padding: 22px 16px 18px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-pin-status {
+html[data-mobile-v3] .attivro-mobile-app .m3-pin-status {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -687,41 +687,41 @@ html[data-native-android="true"] .attivro-mobile-app .m3-pin-status {
   padding: 10px 0;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-policy-card .m3-switch-row {
+html[data-mobile-v3] .attivro-mobile-app .m3-policy-card .m3-switch-row {
   border-bottom: 1px solid var(--m3-border);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-policy-card .m3-switch-row:last-child {
+html[data-mobile-v3] .attivro-mobile-app .m3-policy-card .m3-switch-row:last-child {
   border-bottom: none;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-body {
+html[data-mobile-v3] .attivro-mobile-app .m3-body {
   padding-bottom: 12px;
 }
 
 @media (max-width: 360px) {
-  html[data-native-android="true"] .attivro-mobile-app .m3-stat-strip {
+  html[data-mobile-v3] .attivro-mobile-app .m3-stat-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* Phase C - remaining screens + WebView focus */
-html[data-native-android="true"] .attivro-mobile-app {
+html[data-mobile-v3] .attivro-mobile-app {
   -webkit-tap-highlight-color: transparent;
 }
 
-html[data-native-android="true"] .attivro-mobile-app *:focus {
+html[data-mobile-v3] .attivro-mobile-app *:focus {
   outline-color: color-mix(in srgb, var(--m3-primary) 50%, transparent);
 }
 
-html[data-native-android="true"] .attivro-mobile-app input:focus,
-html[data-native-android="true"] .attivro-mobile-app textarea:focus,
-html[data-native-android="true"] .attivro-mobile-app select:focus {
+html[data-mobile-v3] .attivro-mobile-app input:focus,
+html[data-mobile-v3] .attivro-mobile-app textarea:focus,
+html[data-mobile-v3] .attivro-mobile-app select:focus {
   outline: none;
   box-shadow: none;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-segment {
+html[data-mobile-v3] .attivro-mobile-app .m3-segment {
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -729,7 +729,7 @@ html[data-native-android="true"] .attivro-mobile-app .m3-segment {
   background: color-mix(in srgb, var(--m3-text) 6%, var(--m3-surface));
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-segment button {
+html[data-mobile-v3] .attivro-mobile-app .m3-segment button {
   flex: 1;
   min-height: 36px;
   border: 0;
@@ -739,29 +739,29 @@ html[data-native-android="true"] .attivro-mobile-app .m3-segment button {
   text-transform: capitalize;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-segment button.is-active {
+html[data-mobile-v3] .attivro-mobile-app .m3-segment button.is-active {
   background: var(--m3-surface);
   color: var(--m3-primary);
   box-shadow: var(--m3-shadow-sm);
 }
 
-html[data-native-android="true"] .attivro-mobile-app .m3-radio-list button {
+html[data-mobile-v3] .attivro-mobile-app .m3-radio-list button {
   min-height: 48px;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .page-header,
-html[data-native-android="true"] .attivro-mobile-app .page-stack > .page-sticky {
+html[data-mobile-v3] .attivro-mobile-app .page-header,
+html[data-mobile-v3] .attivro-mobile-app .page-stack > .page-sticky {
   display: none;
 }
 
-html[data-native-android="true"] .attivro-mobile-app .glass-card {
+html[data-mobile-v3] .attivro-mobile-app .glass-card {
   background: var(--m3-surface);
   border: 1px solid var(--m3-border);
   box-shadow: none;
   border-radius: var(--m3-radius);
 }
 
-html[data-native-android="true"] .attivro-mobile-app input[type='checkbox'] {
+html[data-mobile-v3] .attivro-mobile-app input[type='checkbox'] {
   appearance: none;
   width: 20px;
   height: 20px;
@@ -771,7 +771,7 @@ html[data-native-android="true"] .attivro-mobile-app input[type='checkbox'] {
   vertical-align: middle;
 }
 
-html[data-native-android="true"] .attivro-mobile-app input[type='checkbox']:checked {
+html[data-mobile-v3] .attivro-mobile-app input[type='checkbox']:checked {
   background: var(--m3-primary);
   border-color: var(--m3-primary);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' d='M3 8.5l3 3 7-7'/%3E%3C/svg%3E");
